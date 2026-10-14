@@ -1,0 +1,112 @@
+// SPDX-FileCopyrightText: 2026 Brandon Cary
+// SPDX-License-Identifier: Apache-2.0
+
+package org.opensurvey.core.survey
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.time.Clock
+import java.util.UUID
+
+/**
+ * Reference [JobStore] held in memory. Defines the expected behaviour for the Room
+ * implementation and backs tests and UI previews. Not durable.
+ */
+public class InMemoryJobStore(
+    override val job: JobInfo,
+    private val clock: Clock = Clock.systemUTC(),
+) : JobStore {
+    private data class PointRow(
+        val name: String,
+        val currentObservationId: String,
+        val deleted: Boolean,
+        val source: PointSource,
+    )
+
+    private val mutex = Mutex()
+    private val observationsById = LinkedHashMap<String, StoredObservation>()
+    private val rows = MutableStateFlow<Map<String, PointRow>>(emptyMap())
+    private val settings = HashMap<String, String>()
+
+    /** Deleted points with their reason, for the audit trail. */
+    public val deletions: MutableList<Pair<String, String>> = mutableListOf()
+
+    override fun points(): Flow<List<SurveyPoint>> = rows.asStateFlow().map { snapshot ->
+        snapshot.values.filter { !it.deleted }.map { toPoint(it) }.sortedByDescending { it.lastObservedAt }
+    }
+
+    override suspend fun point(name: String): SurveyPoint? = mutex.withLock {
+        rows.value[name]?.takeIf { !it.deleted }?.let(::toPoint)
+    }
+
+    override suspend fun pointNames(): Set<String> = mutex.withLock {
+        rows.value.values.filter { !it.deleted }.map { it.name }.toSet()
+    }
+
+    override suspend fun store(measured: MeasuredPoint, addToExisting: Boolean): StoreResult = mutex.withLock {
+        val name = measured.request.pointName.trim()
+        val existing = rows.value[name]?.takeIf { !it.deleted }
+        if (existing != null && !addToExisting) return@withLock StoreResult.NameExists(name)
+
+        val obs = StoredObservation(UUID.randomUUID().toString(), name, clock.instant(), measured)
+        observationsById[obs.id] = obs
+        rows.value = rows.value + (name to PointRow(name, obs.id, deleted = false, source = PointSource.GNSS))
+        StoreResult.Stored(obs.id, name, isNewPoint = existing == null)
+    }
+
+    override suspend fun observations(pointName: String): List<StoredObservation> = mutex.withLock {
+        observationsById.values.filter { it.pointName == pointName }
+    }
+
+    override suspend fun deletePoint(name: String, reason: String): Boolean = mutex.withLock {
+        val row = rows.value[name]?.takeIf { !it.deleted } ?: return@withLock false
+        rows.value = rows.value + (name to row.copy(deleted = true))
+        deletions += name to reason
+        true
+    }
+
+    override suspend fun setting(key: String): String? = mutex.withLock { settings[key] }
+
+    override suspend fun putSetting(key: String, value: String): Unit = mutex.withLock { settings[key] = value }
+
+    override suspend fun close() {}
+
+    private fun toPoint(row: PointRow): SurveyPoint {
+        val obs = observationsById.getValue(row.currentObservationId)
+        val m = obs.measured
+        return SurveyPoint(
+            name = row.name,
+            code = m.request.code,
+            attributes = m.request.attributes,
+            latitude = m.latitude,
+            longitude = m.longitude,
+            ellipsoidHeight = m.groundEllipsoidHeight,
+            horizontalSigma = m.horizontalSigma,
+            verticalSigma = m.verticalSigma,
+            observationCount = observationsById.values.count { it.pointName == row.name },
+            lastObservedAt = obs.storedAt,
+            source = row.source,
+        )
+    }
+}
+
+public class InMemoryJobLibrary(private val clock: Clock = Clock.systemUTC()) : JobLibrary {
+    private val stores = LinkedHashMap<String, InMemoryJobStore>()
+    private val list = MutableStateFlow<List<JobInfo>>(emptyList())
+
+    override fun jobs(): Flow<List<JobInfo>> = list.asStateFlow()
+
+    override suspend fun create(name: String): JobInfo {
+        require(name.isNotBlank()) { "Job name is required" }
+        val info = JobInfo(UUID.randomUUID().toString(), name.trim(), clock.instant())
+        stores[info.id] = InMemoryJobStore(info, clock)
+        list.value = listOf(info) + list.value
+        return info
+    }
+
+    override suspend fun open(id: String): JobStore = stores[id] ?: throw NoSuchElementException("No job $id")
+}

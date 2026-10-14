@@ -1,0 +1,49 @@
+// SPDX-FileCopyrightText: 2026 Brandon Cary
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package org.opensurvey.data.job
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
+import java.io.File
+
+/** One job = one SQLite file. Copy it, email it, open it in any SQLite tool. */
+@Database(
+    entities = [
+        JobMetaEntity::class,
+        ObservationEntity::class,
+        EpochEntity::class,
+        PointEntity::class,
+        PointHistoryEntity::class,
+        SettingEntity::class,
+    ],
+    version = 1,
+    exportSchema = true,
+)
+abstract class JobDatabase : RoomDatabase() {
+    abstract fun dao(): JobDao
+
+    companion object {
+        fun open(context: Context, file: File): JobDatabase =
+            Room.databaseBuilder(context.applicationContext, JobDatabase::class.java, file.absolutePath)
+                .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
+                .addCallback(DurabilityCallback)
+                .build()
+    }
+}
+
+/**
+ * Durability settings applied on every open:
+ * - synchronous=FULL: a committed transaction survives power loss / battery death, not just
+ *   an app crash. Costs a few ms per shot, which is nothing next to a lost point.
+ * - foreign_keys=ON: epochs can never exist without their observation.
+ */
+internal object DurabilityCallback : RoomDatabase.Callback() {
+    override fun onOpen(db: SupportSQLiteDatabase) {
+        db.query("PRAGMA synchronous = FULL").close()
+        db.query("PRAGMA foreign_keys = ON").close()
+    }
+}

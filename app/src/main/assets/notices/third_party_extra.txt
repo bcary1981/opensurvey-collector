@@ -1,0 +1,5 @@
+Components not distributed through Maven are listed here with their license and notice.
+Every native library, data file or font added to the app must be added to this file in the
+same change (see CONTRIBUTING.md, "Licensing").
+
+None at this time.
