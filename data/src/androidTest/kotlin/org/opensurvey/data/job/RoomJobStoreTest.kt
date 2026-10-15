@@ -20,6 +20,7 @@ import org.opensurvey.core.survey.AntennaSetup
 import org.opensurvey.core.survey.JobInfo
 import org.opensurvey.core.survey.KeyedCoordinate
 import org.opensurvey.core.survey.ObservationRole
+import org.opensurvey.core.survey.PointEdit
 import org.opensurvey.core.survey.MeasureRequest
 import org.opensurvey.core.survey.MeasuredPoint
 import org.opensurvey.core.survey.ObservedEpoch
@@ -130,6 +131,21 @@ class RoomJobStoreTest {
         assertEquals(1, again.point("100")!!.observationCount)
         assertTrue(again.deletePoint("CP1", "wrong zone"))
         assertNull(again.keyedPoint("CP1"))
+        again.close()
+    }
+
+    @Test fun editsRecomputeWithoutTouchingTheObservation() = runBlocking {
+        val s = openStore()
+        s.store(measured("100", h = 1609.344))
+        assertTrue(s.editPoint("100", PointEdit(code = "IP", attributes = mapOf("Set" to "rebar"), antennaHeightMeters = 1.8), "rod was 1.8"))
+        s.close()
+        val again = openStore()
+        val p = again.point("100")!!
+        assertEquals("IP", p.code)
+        assertEquals(mapOf("Set" to "rebar"), p.attributes)
+        assertEquals(1609.344 - 1.8, p.ellipsoidHeight, 1e-9)
+        assertEquals(1.8, p.antennaHeightMeters!!, 0.0)
+        assertEquals("EP", again.observations("100").single().measured.request.code)
         again.close()
     }
 }

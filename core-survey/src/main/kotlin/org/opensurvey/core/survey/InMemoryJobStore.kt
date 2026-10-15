@@ -25,6 +25,7 @@ public class InMemoryJobStore(
         val currentObservationId: String,
         val deleted: Boolean,
         val source: PointSource,
+        val edit: PointEdit? = null,
     )
 
     private val mutex = Mutex()
@@ -99,6 +100,26 @@ public class InMemoryJobStore(
         observationsById.values.filter { it.pointName == pointName }
     }
 
+    override suspend fun editPoint(name: String, edit: PointEdit, reason: String): Boolean = mutex.withLock {
+        val row = rows.value[name]?.takeIf { !it.deleted }
+        if (row != null) {
+            val old = row.edit ?: PointEdit()
+            val merged = PointEdit(
+                edit.code ?: old.code,
+                edit.attributes ?: old.attributes,
+                edit.antennaHeightMeters ?: old.antennaHeightMeters,
+            )
+            rows.value = rows.value + (name to row.copy(edit = merged))
+            return@withLock true
+        }
+        val k = liveKeyed(name) ?: return@withLock false
+        val v = k.value.copy(code = edit.code ?: k.value.code, attributes = edit.attributes ?: k.value.attributes)
+        val n = StoredKeyed(UUID.randomUUID().toString(), clock.instant(), v)
+        keyedById[n.id] = n
+        keyedRows.value = keyedRows.value + (name to (n.id to false))
+        true
+    }
+
     override suspend fun deletePoint(name: String, reason: String): Boolean = mutex.withLock {
         val row = rows.value[name]?.takeIf { !it.deleted }
         if (row != null) {
@@ -120,13 +141,17 @@ public class InMemoryJobStore(
     private fun toPoint(row: PointRow): SurveyPoint {
         val obs = observationsById.getValue(row.currentObservationId)
         val m = obs.measured
+        val e = row.edit
+        val antenna = e?.antennaHeightMeters ?: m.request.antenna.heightToArpMeters
         return SurveyPoint(
             name = row.name,
-            code = m.request.code,
-            attributes = m.request.attributes,
+            code = e?.code ?: m.request.code,
+            attributes = e?.attributes ?: m.request.attributes,
             latitude = m.latitude,
             longitude = m.longitude,
-            ellipsoidHeight = m.groundEllipsoidHeight,
+            ellipsoidHeight = if (e?.antennaHeightMeters == null) m.groundEllipsoidHeight
+            else m.antennaEllipsoidHeight - m.request.antenna.phaseCenterOffsetMeters - antenna,
+            antennaHeightMeters = antenna,
             horizontalSigma = m.horizontalSigma,
             verticalSigma = m.verticalSigma,
             observationCount = observationsById.values.count { it.pointName == row.name && it.role == ObservationRole.NORMAL },

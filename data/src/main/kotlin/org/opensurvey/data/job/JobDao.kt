@@ -12,9 +12,12 @@ import kotlinx.coroutines.flow.Flow
 
 /** A point joined to its current observation, for the points list. */
 private const val POINT_ROWS = """
-    SELECT p.name AS name, o.code AS code, o.attributesJson AS attributesJson,
+    SELECT p.name AS name, COALESCE(p.codeOverride, o.code) AS code,
+           COALESCE(p.attributesOverrideJson, o.attributesJson) AS attributesJson,
            o.latitude AS latitude, o.longitude AS longitude,
-           o.groundEllipsoidHeight AS groundEllipsoidHeight,
+           CASE WHEN p.antennaHeightOverride IS NULL THEN o.groundEllipsoidHeight
+                ELSE o.antennaEllipsoidHeight - o.phaseCenterOffset - p.antennaHeightOverride END AS groundEllipsoidHeight,
+           COALESCE(p.antennaHeightOverride, o.antennaHeightToArp) AS antennaHeight,
            o.horizontalSigma AS horizontalSigma, o.verticalSigma AS verticalSigma,
            (SELECT COUNT(*) FROM observation c WHERE c.pointName = p.name AND c.role = 'NORMAL') AS observationCount,
            o.storedAtMillis AS storedAtMillis, p.source AS source

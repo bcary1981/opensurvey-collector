@@ -8,6 +8,7 @@ import org.opensurvey.core.geodesy.LambertConformalParams
 import org.opensurvey.core.geodesy.Projection
 import org.opensurvey.core.geodesy.ProjectionCatalog
 import org.opensurvey.core.geodesy.ProjectionDef
+import org.opensurvey.core.geodesy.SiteCalibration
 import org.opensurvey.core.geodesy.Spcs83Feet
 import org.opensurvey.core.geodesy.TransverseMercatorParams
 
@@ -21,18 +22,74 @@ public data class CoordinateSystem(
     public val unit: LengthUnit,
     /** File name of an imported geoid grid, or null to report ellipsoid heights. */
     public val geoidId: String? = null,
+    /** Site calibration from projected grid to the local grid, in the job unit; null for none. */
+    public val calibration: CalibrationParams? = null,
 ) {
-    public fun encode(): String = listOf(VERSION, projectionId, unit.name, geoidId.orEmpty()).joinToString("|")
+    public fun encode(): String =
+        listOf(VERSION, projectionId, unit.name, geoidId.orEmpty(), calibration?.encode().orEmpty()).joinToString("|")
+
+    /** Same projection, unit and geoid, ignoring any calibration. */
+    public val base: CoordinateSystem get() = copy(calibration = null)
 
     public companion object {
-        private const val VERSION = "v1"
+        private const val VERSION = "v2"
 
+        /** Reads v2 and the earlier v1 (no calibration). Junk gives null. */
         public fun decode(s: String?): CoordinateSystem? {
             val f = s?.split('|') ?: return null
-            if (f.size != 4 || f[0] != VERSION) return null
+            val ok = (f.size == 4 && f[0] == "v1") || (f.size == 5 && f[0] == VERSION)
+            if (!ok) return null
             val unit = runCatching { LengthUnit.valueOf(f[2]) }.getOrNull() ?: return null
             if (ProjectionCatalog.find(f[1]) == null) return null
-            return CoordinateSystem(f[1], unit, f[3].ifBlank { null })
+            val cal = if (f.size == 5 && f[4].isNotBlank()) CalibrationParams.decode(f[4]) ?: return null else null
+            return CoordinateSystem(f[1], unit, f[3].ifBlank { null }, cal)
+        }
+    }
+}
+
+/**
+ * The parameters of a solved site calibration, kept with the coordinate system. All values are
+ * in the job unit: horizontal is a similarity about the centroids, vertical an inclined plane
+ * (see [SiteCalibration]).
+ */
+public data class CalibrationParams(
+    public val a: Double,
+    public val b: Double,
+    public val measuredCentroidE: Double,
+    public val measuredCentroidN: Double,
+    public val localCentroidE: Double,
+    public val localCentroidN: Double,
+    public val verticalShift: Double,
+    public val slopeNorth: Double,
+    public val slopeEast: Double,
+    public val horizontalPoints: Int,
+    public val verticalPoints: Int,
+) {
+    public val hasVertical: Boolean get() = verticalPoints > 0
+
+    public fun toSiteCalibration(): SiteCalibration = SiteCalibration(
+        a, b, measuredCentroidE, measuredCentroidN, localCentroidE, localCentroidN,
+        verticalShift, slopeNorth, slopeEast, emptyList(), horizontalPoints, verticalPoints,
+    )
+
+    public fun encode(): String = listOf(
+        a, b, measuredCentroidE, measuredCentroidN, localCentroidE, localCentroidN, verticalShift, slopeNorth, slopeEast,
+    ).joinToString(",") { it.toString() } + ",$horizontalPoints,$verticalPoints"
+
+    public companion object {
+        public fun of(c: SiteCalibration): CalibrationParams = CalibrationParams(
+            c.a, c.b, c.measuredCentroidE, c.measuredCentroidN, c.localCentroidE, c.localCentroidN,
+            c.verticalShift, c.slopeNorth, c.slopeEast, c.horizontalPointCount, c.verticalPointCount,
+        )
+
+        public fun decode(s: String): CalibrationParams? {
+            val f = s.split(',')
+            if (f.size != 11) return null
+            val d = f.take(9).map { it.toDoubleOrNull() ?: return null }
+            if (d.any { !it.isFinite() }) return null
+            val h = f[9].toIntOrNull() ?: return null
+            val v = f[10].toIntOrNull() ?: return null
+            return CalibrationParams(d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7], d[8], h, v)
         }
     }
 }
@@ -64,8 +121,13 @@ public class GridConverter(
     public val projectionDef: ProjectionDef = ProjectionCatalog.find(system.projectionId)
         ?: throw IllegalArgumentException("Unknown projection ${system.projectionId}")
     private val projection: Projection = projectionDef.create()
+    private val calibration: SiteCalibration? = system.calibration?.toSiteCalibration()
 
     public val hasGeoid: Boolean get() = geoid != null
+    public val isCalibrated: Boolean get() = calibration != null
+
+    /** The same system without its calibration: the projected grid a calibration is solved from. */
+    public fun withoutCalibration(): GridConverter = if (calibration == null) this else GridConverter(system.base, geoid)
 
     /**
      * False origin in the job unit. NGS defines SPCS 83 in metres with rounded false origins
@@ -100,11 +162,19 @@ public class GridConverter(
         val g = projection.forward(latitude, longitude)
         val ortho = geoid?.orthometricHeight(latitude, longitude, ellipsoidHeight)
         val u = system.unit
+        val n = u.fromMeters(g.northing - falseOriginM.second) + falseOrigin.second
+        val e = u.fromMeters(g.easting - falseOriginM.first) + falseOrigin.first
+        val h = u.fromMeters(ortho ?: ellipsoidHeight)
+        val type = if (ortho != null) HeightType.ORTHOMETRIC else HeightType.ELLIPSOIDAL
+        val cal = calibration ?: return GridCoordinate(n, e, h, type)
+        val local = cal.toLocal(e, n)
+        val vertical = system.calibration!!.hasVertical
         return GridCoordinate(
-            northing = u.fromMeters(g.northing - falseOriginM.second) + falseOrigin.second,
-            easting = u.fromMeters(g.easting - falseOriginM.first) + falseOrigin.first,
-            elevation = u.fromMeters(ortho ?: ellipsoidHeight),
-            heightType = if (ortho != null) HeightType.ORTHOMETRIC else HeightType.ELLIPSOIDAL,
+            northing = local.northing,
+            easting = local.easting,
+            elevation = if (vertical) cal.toLocalHeight(e, n, h) else h,
+            // A vertical calibration turns either height into local elevations.
+            heightType = if (vertical) HeightType.ORTHOMETRIC else type,
         )
     }
 
@@ -116,10 +186,19 @@ public class GridConverter(
      * outside it, it is taken as an ellipsoid height, matching what [convert] reports there.
      */
     public fun toGeodetic(northing: Double, easting: Double, elevation: Double?): GeodeticPosition {
-        val (nM, eM) = toProjectionMeters(northing, easting)
+        var gn = northing
+        var ge = easting
+        var z = elevation
+        calibration?.let { cal ->
+            val p = cal.toGrid(easting, northing)
+            gn = p.northing
+            ge = p.easting
+            if (z != null && system.calibration!!.hasVertical) z -= cal.toLocalHeight(ge, gn, 0.0)
+        }
+        val (nM, eM) = toProjectionMeters(gn, ge)
         val g = projection.inverse(eM, nM)
         val n = geoid?.geoidHeight(g.latitude, g.longitude)
-        val hM = elevation?.let { system.unit.toMeters(it) }
+        val hM = z?.let { system.unit.toMeters(it) }
         return GeodeticPosition(
             latitude = g.latitude,
             longitude = g.longitude,
@@ -128,7 +207,7 @@ public class GridConverter(
         )
     }
 
-    /** Job-unit grid to the projection's own metric grid (northing, easting). */
+    /** Job-unit projected grid (before calibration) to the projection's own metric grid (northing, easting). */
     public fun toProjectionMeters(northing: Double, easting: Double): Pair<Double, Double> {
         val u = system.unit
         return (u.toMeters(northing - falseOrigin.second) + falseOriginM.second) to
@@ -145,10 +224,17 @@ public class GridConverter(
     /**
      * Re-expresses a grid coordinate entered under [from] in this job's system. Works when both
      * use the same projection (only the unit or its false origin differs); null otherwise.
+     * With a calibration on either side only the unit is converted.
      */
     public fun fromOtherUnit(from: CoordinateSystem, northing: Double, easting: Double, elevation: Double?): GridValues? {
         if (from.projectionId != system.projectionId) return null
-        val other = if (from == system) this else GridConverter(from, null)
+        // Keyed values are local grid as entered: a calibration added or changed later doesn't move them.
+        if (from.unit == system.unit) return GridValues(northing, easting, elevation)
+        if (from.calibration != null || system.calibration != null) {
+            val k = from.unit.metersPerUnit / system.unit.metersPerUnit
+            return GridValues(northing * k, easting * k, elevation?.let { it * k })
+        }
+        val other = GridConverter(from, null)
         val (nM, eM) = other.toProjectionMeters(northing, easting)
         val (n, e) = fromProjectionMeters(nM, eM)
         val z = elevation?.let { system.unit.fromMeters(from.unit.toMeters(it)) }

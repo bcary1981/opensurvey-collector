@@ -32,7 +32,24 @@ public data class SurveyPoint(
     public val observationCount: Int,
     public val lastObservedAt: Instant,
     public val source: PointSource,
+    /** Antenna height (mark to ARP) in force for the current observation, after any edit. */
+    public val antennaHeightMeters: Double? = null,
 )
+
+/**
+ * A correction to a measured point. Null fields are left as they are. The raw observation is
+ * never rewritten: the edit is recorded with its reason and the position is recomputed from it
+ * (a new antenna height moves the ground height by the difference).
+ */
+public data class PointEdit(
+    public val code: String? = null,
+    public val attributes: Map<String, String>? = null,
+    public val antennaHeightMeters: Double? = null,
+) {
+    init {
+        require(antennaHeightMeters == null || antennaHeightMeters in 0.0..100.0) { "Antenna height must be between 0 and 100 m" }
+    }
+}
 
 public data class StoredObservation(
     public val id: String,
@@ -96,6 +113,14 @@ public interface JobStore {
 
     /** Every observation of [pointName], including check shots, oldest first. */
     public suspend fun observations(pointName: String): List<StoredObservation>
+
+    /**
+     * Corrects a measured point's code, attributes or antenna height ([PointEdit]); for a keyed
+     * point, its code and attributes (coordinates are changed with [storeKeyed] and replace).
+     * Adding a new observation to the point later clears the edit. Returns false if there is no
+     * live point with that name.
+     */
+    public suspend fun editPoint(name: String, edit: PointEdit, reason: String): Boolean
 
     /** Soft delete of a measured or keyed point. Returns false if there was no live point with that name. */
     public suspend fun deletePoint(name: String, reason: String): Boolean

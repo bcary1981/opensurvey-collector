@@ -24,12 +24,14 @@ import java.io.File
         KeyedEntity::class,
         KeyedPointEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
     autoMigrations = [
         // v2: keyed/computed points and check shots. Adds two tables and observation.role
         // (existing shots become NORMAL). Nothing is dropped or rewritten.
         AutoMigration(from = 1, to = 2),
+        // v3: field corrections on point (code, attributes, antenna height), nullable columns.
+        AutoMigration(from = 2, to = 3),
     ],
 )
 abstract class JobDatabase : RoomDatabase() {

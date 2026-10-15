@@ -164,6 +164,7 @@ internal fun PointRow.toDomain() = SurveyPoint(
     observationCount = observationCount,
     lastObservedAt = Instant.ofEpochMilli(storedAtMillis),
     source = runCatching { PointSource.valueOf(source) }.getOrDefault(PointSource.GNSS),
+    antennaHeightMeters = antennaHeight,
 )
 
 internal fun ObservationEntity.roleOf(): ObservationRole =

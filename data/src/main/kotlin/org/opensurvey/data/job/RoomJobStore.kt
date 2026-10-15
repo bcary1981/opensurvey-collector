@@ -16,6 +16,7 @@ import org.opensurvey.core.survey.JobStore
 import org.opensurvey.core.survey.KeyedCoordinate
 import org.opensurvey.core.survey.MeasuredPoint
 import org.opensurvey.core.survey.ObservationRole
+import org.opensurvey.core.survey.PointEdit
 import org.opensurvey.core.survey.PointSource
 import org.opensurvey.core.survey.StoreResult
 import org.opensurvey.core.survey.StoredKeyed
@@ -135,6 +136,37 @@ class RoomJobStore internal constructor(
             val epochs = dao.epochsFor(o.id).map { it.toDomain() }
             StoredObservation(o.id, o.pointName, Instant.ofEpochMilli(o.storedAtMillis), o.toDomain(epochs), o.roleOf())
         }
+
+    override suspend fun editPoint(name: String, edit: PointEdit, reason: String): Boolean = writeLock.withLock {
+        val now = clock.millis()
+        db.withTransaction {
+            val p = dao.pointEntity(name)?.takeIf { !it.deleted }
+            if (p != null) {
+                dao.upsertPoint(
+                    p.copy(
+                        codeOverride = edit.code ?: p.codeOverride,
+                        attributesOverrideJson = edit.attributes?.toJson() ?: p.attributesOverrideJson,
+                        antennaHeightOverride = edit.antennaHeightMeters ?: p.antennaHeightOverride,
+                        updatedAtMillis = now,
+                    ),
+                )
+            } else {
+                val k = dao.keyedPointEntity(name)?.takeIf { !it.deleted } ?: return@withTransaction false
+                val cur = dao.liveKeyedOne(name)?.toDomain() ?: return@withTransaction false
+                val id = UUID.randomUUID().toString()
+                val v = cur.value.copy(code = edit.code ?: cur.value.code, attributes = edit.attributes ?: cur.value.attributes)
+                dao.insertKeyed(v.toEntity(id, now))
+                dao.upsertKeyedPoint(k.copy(currentKeyedId = id, updatedAtMillis = now))
+            }
+            val what = buildList {
+                edit.code?.let { add("code=$it") }
+                edit.attributes?.let { add("attributes=${it.toJson()}") }
+                edit.antennaHeightMeters?.let { add("antenna_m=$it") }
+            }.joinToString("; ")
+            dao.insertHistory(PointHistoryEntity(pointName = name, action = "edit", observationId = null, reason = "$what | $reason", atMillis = now))
+            true
+        }
+    }
 
     override suspend fun deletePoint(name: String, reason: String): Boolean = writeLock.withLock {
         db.withTransaction {

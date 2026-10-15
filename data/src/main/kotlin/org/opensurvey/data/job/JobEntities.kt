@@ -105,6 +105,10 @@ data class PointEntity(
     val source: String,
     val createdAtMillis: Long,
     val updatedAtMillis: Long,
+    /** Field corrections to the current observation (schema v3); null = as measured. */
+    val codeOverride: String? = null,
+    val attributesOverrideJson: String? = null,
+    val antennaHeightOverride: Double? = null,
 )
 
 @Entity(tableName = "point_history", indices = [Index("pointName")])
@@ -168,4 +172,5 @@ data class PointRow(
     val observationCount: Int,
     val storedAtMillis: Long,
     val source: String,
+    val antennaHeight: Double,
 )

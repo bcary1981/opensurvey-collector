@@ -73,6 +73,8 @@ public data class JobPoint(
     public val observationCount: Int,
     public val storedAt: Instant,
     public val note: String = "",
+    /** Measured points: the antenna height in force. */
+    public val antennaHeightMeters: Double? = null,
 ) {
     public val hasGrid: Boolean get() = northing != null && easting != null
 }
@@ -93,6 +95,7 @@ public object JobPoints {
                 latitude = p.latitude, longitude = p.longitude, ellipsoidHeight = p.ellipsoidHeight,
                 horizontalSigma = p.horizontalSigma, verticalSigma = p.verticalSigma,
                 observationCount = p.observationCount, storedAt = p.lastObservedAt,
+                antennaHeightMeters = p.antennaHeightMeters,
             )
         }
         for (k in keyed) out += keyedToJobPoint(k, converter)
@@ -115,11 +118,11 @@ public object JobPoints {
                 }
             }
         }
-        if (v.latitude != null && v.longitude != null) {
-            geo = GeodeticPosition(v.latitude, v.longitude, v.ellipsoidHeight, HeightType.ELLIPSOIDAL)
-        } else if (converter != null && grid != null) {
-            geo = converter.toGeodetic(grid.northing, grid.easting, grid.elevation)
-        }
+        // Placed from the grid through today's system (calibration and geoid included), falling
+        // back to the position worked out when the point was entered.
+        geo = if (converter != null && grid != null) converter.toGeodetic(grid.northing, grid.easting, grid.elevation)
+        else if (v.latitude != null && v.longitude != null) GeodeticPosition(v.latitude, v.longitude, v.ellipsoidHeight, HeightType.ELLIPSOIDAL)
+        else null
         return JobPoint(
             name = v.name, code = v.code, attributes = v.attributes, source = v.source,
             northing = grid?.northing, easting = grid?.easting, elevation = grid?.elevation,

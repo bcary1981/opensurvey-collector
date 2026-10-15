@@ -151,3 +151,49 @@ class CsvImportTest {
         assertEquals(null, CsvImport.parse("A,1,2\n", CsvImport.Order.PNE).points.single().elevation)
     }
 }
+
+class ReportsAndLocatorsTest {
+    private fun p(name: String, n: Double, attrs: Map<String, String> = emptyMap(), src: PointSource = PointSource.GNSS, t: Long = 0) = JobPoint(
+        name, "", attrs, src, n, 100.0, 50.0, HeightType.ORTHOMETRIC, null, null, null, 0.01, 0.02, 1, Instant.ofEpochSecond(t),
+    )
+    private val h = ReportHeader("Job <1>", Instant.parse("2026-10-14T12:00:00Z"), "Test zone (US survey feet)", "sft", java.time.ZoneOffset.UTC)
+
+    @Test fun `stakeout report flags misses over tolerance`() {
+        val pts = listOf(
+            p("D1", 1000.0, src = PointSource.IMPORTED),
+            p("500", 1000.01, mapOf("stake_point" to "D1", "dN" to "0.010", "dE" to "-0.020", "cut_fill" to "0.150"), t = 1),
+            p("501", 1000.2, mapOf("stake_point" to "D1", "dN" to "0.200", "dE" to "0.000"), t = 2),
+            p("502", 5.0, t = 3),
+        )
+        val html = Reports.stakeout(h, pts, tolerance = 0.07)
+        assertTrue(html.startsWith("<!doctype html>"))
+        assertEquals(1, Regex("<td class=out>OUT</td>").findAll(html).count())
+        assertEquals(1, Regex("<td class=ok>OK</td>").findAll(html).count())
+        assertTrue(html.contains("Job &lt;1&gt;"))
+        assertTrue(html.contains("<td class=n>1000.000</td>")) // design northing looked up
+    }
+
+    @Test fun `survey report lists points, checks and calibration`() {
+        val pts = listOf(p("1", 10.0), p("2", 20.0, src = PointSource.KEYED, t = 1))
+        val checks = listOf(CheckRow("2", Instant.parse("2026-10-14T13:00:00Z"), 0.01, -0.01, 0.2))
+        val html = Reports.survey(h, pts, checks, checkTolerance = 0.05)
+        assertTrue(html.contains("<td class=out>OUT</td>")) // 0.2 vertical is over 1.5 × 0.05
+        assertTrue(html.contains("2026-10-14 13:00:00 Z"))
+        assertEquals(2 + 1, Regex("<tr><td>").findAll(html).count())
+    }
+
+    @Test fun `locator output by label and by column`() {
+        val r = LocatorFormat.Labelled.parse("DEPTH=1.23m CUR=45mA FREQ=33kHz SIG 87")!!
+        assertEquals(1.23, r.depth!!, 0.0)
+        assertEquals("m", r.depthUnit)
+        assertEquals(45.0, r.current!!, 0.0)
+        assertEquals(33000.0, r.frequency!!, 0.0) // kHz converted to Hz
+        assertEquals(87.0, r.signal!!, 0.0)
+        assertEquals(mapOf("Depth" to "1.230", "Depth_unit" to "m", "Current_mA" to "45", "Frequency_Hz" to "33000", "Signal" to "87"), r.attributes())
+        assertEquals(null, LocatorFormat.Labelled.parse("hello"))
+        val c = LocatorFormat.Columns(depth = 1, current = 2, frequency = 3).parse("\$LOC,4.5ft,120,8192*3A")!!
+        assertEquals(4.5, c.depth!!, 0.0)
+        assertEquals("ft", c.depthUnit)
+        assertEquals(8192.0, c.frequency!!, 0.0)
+    }
+}

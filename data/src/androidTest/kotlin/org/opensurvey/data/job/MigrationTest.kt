@@ -12,7 +12,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** A job file written by v1 of the app opens in v2 with every shot intact. */
+/** A job file written by v1 of the app opens in the current version with every shot intact. */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
     private val name = "migration-test.job"
@@ -25,7 +25,7 @@ class MigrationTest {
         FrameworkSQLiteOpenHelperFactory(),
     )
 
-    @Test fun v1ToV2KeepsShotsAndMarksThemNormal() {
+    @Test fun v1ToV3KeepsShotsAndMarksThemNormal() {
         helper.createDatabase(name, 1).use { db ->
             db.execSQL(
                 """INSERT INTO observation (id, pointName, storedAtMillis, startMillis, endMillis, code, attributesJson,
@@ -38,13 +38,14 @@ class MigrationTest {
             )
             db.execSQL("INSERT INTO point (name, currentObservationId, deleted, source, createdAtMillis, updatedAtMillis) VALUES ('100', 'o1', 0, 'GNSS', 1, 1)")
         }
-        helper.runMigrationsAndValidate(name, 2, true).use { db ->
+        helper.runMigrationsAndValidate(name, 3, true).use { db ->
             db.query("SELECT role, groundEllipsoidHeight FROM observation WHERE id = 'o1'").use { c ->
                 c.moveToFirst()
                 assertEquals("NORMAL", c.getString(0))
                 assertEquals(1607.3, c.getDouble(1), 1e-9)
             }
             db.query("SELECT COUNT(*) FROM keyed_point").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+            db.query("SELECT codeOverride FROM point WHERE name = '100'").use { c -> c.moveToFirst(); assertEquals(true, c.isNull(0)) }
         }
     }
 }
