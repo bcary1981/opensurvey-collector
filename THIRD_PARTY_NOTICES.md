@@ -13,6 +13,11 @@ Approved without discussion: **Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause.**
 Main runtime dependencies today, all Apache-2.0: Kotlin standard library, kotlinx.coroutines,
 AndroidX (Core, Activity, Lifecycle, Room), Jetpack Compose and Material 3.
 
+Development-time only (not shipped): **PROJ** (MIT), through pyproj, generates the SPCS 83 zone table
+(`tools/gen_spcs83.py`) and the reference values the geodesy tests compare against. The zone parameters
+themselves are defined by the U.S. National Geodetic Survey (NOAA Manual NOS NGS 5), a U.S. Government work.
+GEOID18 grids (also NGS, public domain) will be downloaded by users per area; none are bundled.
+
 Non-Maven components (native libraries, data grids, fonts) go in
 `app/src/main/assets/notices/third_party_extra.txt`. None yet.
 
@@ -36,8 +41,10 @@ so where one fits, we use it or its Android-native equivalent. Nothing of Trimbl
 | Boost, JsonCpp, gzstream | C++ utilities, JSON, gzip streams | Kotlin standard library, org.json, java.util.zip | Covered |
 | libunwindstack (Apache-2.0) | Native crash stack traces | Only matters once we ship native code; Android's own tombstones first | Later |
 
-Planned components not on their list: PROJ (MIT) with PROJ-data grids (licenses vary per grid,
-check each one), GEOID18 (US Government work), MapLibre Native (BSD-2-Clause), GeographicLib (MIT).
+Planned components not on their list: MapLibre Native (BSD-2-Clause); GEOID18 grids (US Government
+work, downloaded per area). Map projections are our own pure-Kotlin code (`:core-geodesy`), verified
+against PROJ. PROJ itself (MIT) with PROJ-data grids (licenses vary per grid, check each one) is still
+planned via the NDK, but only for time-dependent datum transformations between frames.
 
 ## Obligations by license type
 

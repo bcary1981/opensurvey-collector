@@ -13,6 +13,7 @@ Current state: Phase 1 through milestone 2. A crew can connect a receiver, run N
 | Module | What it does | Android? |
 | --- | --- | --- |
 | `:core-nmea` | Streaming NMEA 0183 framer, checksum, decoders for GGA, GST, GSA, RMC, GSV, and `GnssStateAggregator` (pairs precisions to positions by UTC epoch) | No, pure Kotlin |
+| `:core-geodesy` | Transverse Mercator (Krüger series) and Lambert Conformal Conic, all 122 SPCS 83 State Plane zones and UTM, scale factor and convergence, elevation and combined factors, NGS geoid grid reader (GEOID18 format), and site calibration (2D similarity + inclined plane) with residuals. Matches PROJ to within 0.001 mm | No, pure Kotlin |
 | `:core-survey` | Survey styles (Topo, Rapid point, Observed control), per-epoch tolerance checks, `MeasureSession` (averaging, fix-loss restart, timeout, spread check), antenna setup, length units, point auto-naming, the `JobStore` contract with an in-memory reference, geodetic CSV export | No, pure Kotlin |
 | `:platform-ntrip` | NTRIP v1/v2 client, source table, GGA uplink, RTCM 3 monitor | No, plain JVM |
 | `:platform-gnss` | Bluetooth SPP transport, `GnssConnectionManager`, raw logger, foreground `GnssService` owning the receiver link and NTRIP, `GnssHub` | Yes |
@@ -103,7 +104,7 @@ Copyright © 2026 Brandon Cary.
 
 | Part | License | Why |
 | --- | --- | --- |
-| `:core-nmea`, `:core-survey`, `:platform-ntrip` | [Apache-2.0](LICENSES/Apache-2.0.txt) | Reusable building blocks: any tool, open or commercial, can adopt our parsers and survey maths |
+| `:core-nmea`, `:core-geodesy`, `:core-survey`, `:platform-ntrip`, `tools/` | [Apache-2.0](LICENSES/Apache-2.0.txt) | Reusable building blocks: any tool, open or commercial, can adopt our parsers and survey maths |
 | `:platform-gnss`, `:data`, `:app`, project files | [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt) | The collector itself stays free: anyone who ships a modified version must share its source |
 
 Every file carries an SPDX header or is covered by `REUSE.toml`; `reuse lint` passes. Apache-2.0 code can be

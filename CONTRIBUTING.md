@@ -31,7 +31,7 @@ If you're unsure whether something is clean, ask before you write the code.
 ## Your contribution's license
 
 Contributions are licensed under the license of the module they go into (inbound = outbound):
-Apache-2.0 for `:core-nmea`, `:core-survey` and `:platform-ntrip`; GPL-3.0-or-later for everything else.
+Apache-2.0 for `:core-nmea`, `:core-geodesy`, `:core-survey`, `:platform-ntrip` and `tools/`; GPL-3.0-or-later for everything else.
 New source files start with the SPDX header used in that module, and `reuse lint` must pass.
 
 ## Sign-off
