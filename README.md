@@ -18,12 +18,13 @@ Current state: Phase 3 (design data and instruments) done. A crew can connect a 
 | `:core-codes` | Feature libraries: point/line/polygon codes, typed attributes (text, number with range and decimals, pick list, date, photo) with validation and carried-forward defaults, code search, and automatic linework from control words that work on every line code: ST, END, CLO, POC, MP, PI, PT, POL (see [docs/linework-codes.md](docs/linework-codes.md)), string numbers, several codes per point. Library files: our JSON format, CSV code lists, and FXL import (codes, groups, attributes, control codes; every skipped item reported) | No, pure Kotlin |
 | `:core-survey` | Survey styles (Topo, Rapid point, Observed control), per-epoch tolerance checks, `MeasureSession` (averaging, fix-loss restart, timeout, spread check), antenna setup, length units, point auto-naming, grid conversion both ways, keyed/computed/imported points stored in grid as entered, check shots, continuous-topo trigger, the `JobStore` contract with an in-memory reference, PNEZD and geodetic CSV export | No, pure Kotlin |
 | `:core-design` | Alignments (lines, arcs, clothoid spirals, station/offset both ways, vertical profiles with parabolic curves), TIN surfaces (Delaunay, elevation lookup, exact and gridded volumes), LandXML import of alignments, profiles and surfaces | No, pure Kotlin |
+| `:core-pipeline` | **Pipe Ledger**: joint tally (mill data, manifest checks, PUPs, renames), weld map (welds, bends, loose ends, cut-outs, direction-aware defaults, pipeline order), as-built links (X-ray number → joints, heats, welder) and store checks (joint length, depth of cover, station/offset, corridor), pipeline COGO (deflection, crossing angle and clearance, averaged laser, corridor surface points), crew merges and HTML reports | No, pure Kotlin |
 | `:core-instruments` | Leica GeoCOM client (measure, orientation, turn to, ATR) and laser rangefinder parsing | No, pure Kotlin |
 | `:core-io` | Exchange formats: DXF R12 (a layer per code, 3D polylines, true arcs), LandXML 1.2 (CgPoints, lines, curves), KML, GeoJSON, and CSV point import in the common column orders | No, pure Kotlin |
 | `:platform-ntrip` | NTRIP v1/v2 client, source table, GGA uplink, RTCM 3 monitor; NTRIP server (base relay) and RTCM frame extraction | No, plain JVM |
 | `:platform-gnss` | Bluetooth SPP transport, `GnssConnectionManager`, raw logger, foreground `GnssService` owning the receiver link and NTRIP, `GnssHub` | Yes |
 | `:data` | Room implementation of `JobStore`: one SQLite file per job, WAL + `synchronous=FULL`, append-only observations, epochs and keyed coordinates, soft deletes with history, rolling backups. Schema v2 (keyed points, check shots) migrates v1 files automatically | Yes |
-| `:app` | **Receiver**: connect, live solution, NTRIP, utility locator. **Map**: MapLibre with streets (OpenFreeMap) or USGS imagery/topo, job points, linework and rover; tap a point to stake it; save areas for offline use. **Measure**: jobs, coordinate system, feature library, code suggestions, attribute forms with photos, topo / check / continuous, locator readings, point actions (stake, edit, photo, delete), import, export and reports. **Stake**: point and line stakeout with bullseye and as-staked records. **COGO**: key in, inverse, bearing–distance, intersections, from-line, area, taped sides, volumes, site calibration. **Total station**: Leica GeoCOM setup, measure, stake. Receiver tab also holds the locator, laser and base relay | Yes |
+| `:app` | **Receiver**: connect, live solution, NTRIP, utility locator. **Map**: MapLibre with streets (OpenFreeMap) or USGS imagery/topo, job points, linework and rover; tap a point to stake it; save areas for offline use. **Measure**: jobs, coordinate system, feature library, code suggestions, attribute forms with photos, topo / check / continuous, locator readings, point actions (stake, edit, photo, delete), import, export and reports. **Stake**: point and line stakeout with bullseye and as-staked records. **COGO**: key in, inverse, bearing–distance, intersections, from-line, area, taped sides, volumes, site calibration. **Pipe Ledger**: tally, weld map, pipeline COGO, crew merges and reports ([docs/pipeline.md](docs/pipeline.md)). **Total station**: Leica GeoCOM setup, measure, stake. Receiver tab also holds the locator, laser and base relay | Yes |
 
 ## Build and run
 
@@ -35,7 +36,7 @@ Current state: Phase 3 (design data and instruments) done. A crew can connect a 
 Without an Android SDK, only the JVM modules are included:
 
 ```
-./gradlew :core-nmea:test :core-geodesy:test :core-cogo:test :core-codes:test :core-survey:test :core-io:test :core-design:test :core-instruments:test :platform-ntrip:test
+./gradlew :core-nmea:test :core-geodesy:test :core-cogo:test :core-codes:test :core-survey:test :core-io:test :core-design:test :core-instruments:test :core-pipeline:test :platform-ntrip:test
 ```
 
 With a phone or emulator attached, the Room store's on-device tests:
@@ -80,9 +81,10 @@ With a phone or emulator attached, the Room store's on-device tests:
 1. **Files → Import design** with the project's LandXML (alignment with profile, and a surface). The alignment shows on the map. **Stake → Alignment**: walk the centreline and read station, offset and cut/fill; enter a station and offset to stake it. **Stake → Surface** gives cut/fill to the DTM anywhere on it.
 2. **COGO → Volumes**: the surface against a pad elevation; **Taped sides**: two shot building corners and the taped lengths.
 3. If corrections come from a PPP/RTX service, set **Receiver positions are in → ITRF2014/2020** in the coordinate system; check a NAD83 control point.
-4. **Total station**: connect a Leica instrument, set up on a known point with a backsight (check the distance and height errors) or by resection, measure and store, then stake a point with **Turn to point** and the in/out, left/right display.
-5. **Receiver → Laser rangefinder**, then Measure → **Laser offset**: each shot stores a point offset from the rod.
-6. **Receiver → Base station relay**: with a base receiver connected and sending RTCM 3, relay it to a caster mountpoint; connect a rover to that mountpoint.
+4. **Pipeline as-built** ([docs/pipeline.md](docs/pipeline.md)): in **Pipe Ledger**, import the tally (or mill data), check joints and map welds as the string goes together; then in Measure, with the **OpenSurvey Pipeline** library, choose WELD: the next weld's joints, heats and welder fill in, and joint length, cover and corridor are checked on store.
+5. **Total station**: connect a Leica instrument, set up on a known point with a backsight (check the distance and height errors) or by resection, measure and store, then stake a point with **Turn to point** and the in/out, left/right display.
+6. **Receiver → Laser rangefinder**, then Measure → **Laser offset**: each shot stores a point offset from the rod.
+7. **Receiver → Base station relay**: with a base receiver connected and sending RTCM 3, relay it to a caster mountpoint; connect a rover to that mountpoint.
 
 ### Exports
 
@@ -107,12 +109,13 @@ With a phone or emulator attached, the Room store's on-device tests:
 
 ## Test status
 
-217 JVM tests pass:
+236 JVM tests pass:
 
 - `:core-nmea` (36): framing, binary interleave, checksums, hemispheres, precision, multi-constellation, epoch pairing.
 - `:core-geodesy` (23): TM and LCC against PROJ, all State Plane zones in metres and EPSG feet, UTM, scale and convergence, geoid grids, site calibration, ITRF2014→NAD83(2011) against PROJ, custom projections.
 - `:core-cogo` (31): angle formats, every intersection, arcs and polylines, areas and subdivision, curve and triangle solutions, averaging, traverse adjustment, stakeout deltas, total station setup and reduction, resection (with and without distances), taped sides.
-- `:core-codes` (19): attribute validation, library rules, code parsing, linework and every control word, JSON round trip, CSV code lists, FXL import, DTDs refused, the shipped standard library.
+- `:core-codes` (20): attribute validation, library rules, code parsing, linework and every control word, JSON round trip, CSV code lists, FXL import, DTDs refused, the shipped standard and pipeline libraries.
+- `:core-pipeline` (18): tally CSV round trip, search by last digits, PUPs, manifest differences, renames; weld-map defaults both directions, validation, pipeline order, cut-outs; linked attributes by name, weld fill, joint length, cover (ground shot, surface, minimum by station), corridor; crew merges; reports; deflection, crossing, averaged laser, corridor points.
 - `:core-survey` (46): measurement sessions and tolerances, units, antenna offsets, grid conversion both ways, receiver datum, site calibration, point edits, keyed points, check shots, continuous trigger, PNEZD and geodetic CSV, the full `JobStore` contract.
 - `:core-io` (15): arcs as exact bulges, curves from POC/PI/MP/PT, linework checks (POL straightness, PI tangency, shots off the curve), DXF, LandXML, KML, GeoJSON, CSV import, survey and stakeout reports, locator parsing.
 - `:core-design` (7): line–arc–line stationing, station/offset off every element and the ends, clothoid against the series solution, vertical curves, TIN elevations and exact volumes, surface against surface, LandXML import with spirals, pntRef and faces.

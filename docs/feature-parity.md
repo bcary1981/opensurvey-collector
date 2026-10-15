@@ -168,5 +168,6 @@ proprietary protocol, service or licence
 | P1 (done) | GNSS foundation | NMEA, NTRIP, Bluetooth, jobs, Measure Topo, PNEZD, State Plane, geoid |
 | P2 | Field-complete GNSS collector | Done: map with offline areas, stakeout UI, COGO UI, site calibration, feature library + attribute forms, continuous/check points, point editing, photos, utility locators, CSV import, DXF/KML/LandXML/GeoJSON, survey and stakeout reports |
 | P3 | Design and instruments | Done: alignments, surfaces and volumes, ITRF→NAD83 and custom projections, Leica total stations, laser offsets, base relay, taped sides. Carried forward: CAD toolbar, layer manager, data quality graph, PROJ grids, own map files |
+| P3b | Pipeline as-built (Pipe Ledger) | Done: tally with manifest checks and PUPs, weld map, X-ray number fills joints and heats, joint-length/cover/corridor checks, deflection and crossing COGO, crew merges, tally/weld map/as-built reports, OpenSurvey Pipeline library (JSON + FXL). Carried forward: exclusion/inclusion zone polygons from files, joint label printing |
 | P4 | Specialist | Post-processing (RTKLIB), echo sounders, cadastral checks, WFS |
 | P5 | Ecosystem | Self-hosted sync, desktop app, BIM/IFC |
