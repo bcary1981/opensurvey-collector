@@ -36,7 +36,7 @@ proprietary protocol, service or licence
 | Total stations (conventional, robotic) | 🗓️ P3 | Leica GeoCOM (published); others as protocols are documented |
 | Laser rangefinders | 🗓️ P3 | Bluetooth laser offsets (common NMEA-like and LTI protocols) |
 | Echo sounders | 🗓️ P4 | NMEA depth sentences (DBT/DPT) |
-| Utility locators | 🗓️ P2 | Bluetooth locator output to point attributes (depth, current, frequency) — key for SUE and pipeline crews |
+| Utility locators | ✅ generic · 🗓️ model presets | Bluetooth locator output read by labels or columns into point attributes (depth, current, frequency, signal); presets per model from real sample output |
 
 ### 2. Projects, jobs, transfer
 
@@ -59,7 +59,7 @@ proprietary protocol, service or licence
 | Geoid models | ✅ | NGS GEOID18 `.bin` import; other geoids via PROJ GTX later |
 | Ground coordinate systems (project height, scale) | 🗓️ P2 | Combined factor already computed; add ground scaling about a project origin |
 | Scale factor only / no projection jobs | 🗓️ P2 | Local assumed coordinates |
-| Site calibration (horizontal + vertical) | ✅ engine · 🗓️ P2 UI | `SiteCalibration`: similarity + inclined plane, residuals, exclusions |
+| Site calibration (horizontal + vertical) | ✅ | COGO → Calibrate: pairs, residuals, warnings, apply; stored in the job's coordinate system |
 | Units (length, angle, grade, temperature, pressure) | ✅ length · 🗓️ P2 others | `LengthUnit`, angle formats in `:core-cogo` |
 | Feature library (codes, attributes, control codes, symbology) | ✅ | `:core-codes`: neutral library, typed attributes, configurable control codes |
 | Import FXL libraries, CSV code lists | ✅ | Best-effort FXL reader; anything it can't carry over is listed. Carlson/Topcon formats from sample files | Importers built from sample files users share |
@@ -72,7 +72,7 @@ proprietary protocol, service or licence
 | Capability | Status | Open-source approach |
 | --- | --- | --- |
 | Map of job points and rover | ✅ | MapLibre Native (BSD-2), plan view for local grids |
-| Background maps (street, imagery) | ✅ online · 🗓️ P2 offline | OpenFreeMap streets, USGS imagery and topo; offline PMTiles and user WMS/WMTS next |
+| Background maps (street, imagery) | ✅ online and saved areas · 🗓️ P3 own files | OpenFreeMap streets, USGS imagery and topo, saved for offline use by area; user PMTiles/WMS/WMTS next |
 | Linked CSV, DXF, Shapefile, LandXML, KML | 🗓️ P2 | Own DXF/LandXML parsers; Shapefile via a permissive reader |
 | Web feature services (WFS) | 🗓️ P4 | Standard OGC requests |
 | Layer manager, filters, limit box | 🗓️ P2–P3 | |
@@ -146,13 +146,13 @@ proprietary protocol, service or licence
 | Capability | Status | Open-source approach |
 | --- | --- | --- |
 | Point list with search, soft delete with reasons | ✅ | |
-| Edit codes, attributes, antenna heights (recomputes) | 🗓️ P2 | Observations are raw, so edits recompute safely ➕ |
+| Edit codes, attributes, antenna heights (recomputes) | ✅ ➕ | Raw observations untouched; edits recorded with a reason; keyed coordinates replaced with history |
 | Import CSV (custom column order) | ✅ PNEZD, PENZD, PNEZ, PNE, NEZP | |
 | Export PNEZD CSV (default), lat/long CSV | ✅ | |
 | Export DXF, KML, LandXML, Shapefile | ✅ DXF, KML, LandXML, GeoJSON · 🗓️ Shapefile | |
 | Custom export formats | 🗓️ P2 ➕ | XSLT over an open XML job export (Android XSLT) — shareable stylesheets |
-| Survey, stakeout and traverse reports | 🗓️ P2 | HTML/PDF from XSLT |
-| Photos and media linked to points/attributes | 🗓️ P2 | Android camera, EXIF geotag via AndroidX ExifInterface |
+| Survey, stakeout and traverse reports | ✅ survey, stakeout · 🗓️ traverse | Self-contained HTML (print or save as PDF): points, check shots, calibration residuals, staked deltas against tolerance |
+| Photos and media linked to points/attributes | ✅ | Camera into the job's media folder, EXIF geotag, linked by attribute |
 
 ### Not possible as free software
 
@@ -166,7 +166,7 @@ proprietary protocol, service or licence
 | Phase | Theme | Highlights |
 | --- | --- | --- |
 | P1 (done) | GNSS foundation | NMEA, NTRIP, Bluetooth, jobs, Measure Topo, PNEZD, State Plane, geoid |
-| P2 | Field-complete GNSS collector | Done: map, stakeout UI, COGO UI, feature library + attribute forms, continuous/check points, CSV import, DXF/KML/LandXML/GeoJSON. Next: calibration UI, photos, utility locators, point editing, reports, offline maps |
+| P2 | Field-complete GNSS collector | Done: map with offline areas, stakeout UI, COGO UI, site calibration, feature library + attribute forms, continuous/check points, point editing, photos, utility locators, CSV import, DXF/KML/LandXML/GeoJSON, survey and stakeout reports |
 | P3 | Design and instruments | Alignments, surfaces, PROJ for datums, total stations (GeoCOM), base station relay, CAD toolbar |
 | P4 | Specialist | Post-processing (RTKLIB), echo sounders, cadastral checks, WFS |
 | P5 | Ecosystem | Self-hosted sync, desktop app, BIM/IFC |
