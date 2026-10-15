@@ -47,7 +47,7 @@ import org.opensurvey.collector.session.JobSession
 import org.opensurvey.collector.ui.PointPicker
 import org.opensurvey.core.cogo.Angles
 import org.opensurvey.core.cogo.Areas
-import org.opensurvey.core.cogo.BaselineFrom
+
 import org.opensurvey.core.cogo.Cogo
 import org.opensurvey.core.cogo.Coord
 import org.opensurvey.core.survey.JobPoint
@@ -294,7 +294,7 @@ private fun Baseline(vm: CogoViewModel, points: List<JobPoint>, unit: LengthUnit
     val b = coordOf(points, end)
     val d = along.toDoubleOrNull()
     if (a != null && b != null && d != null && a.horizontalDistanceTo(b) > 0) {
-        val c = Cogo.fromBaseline(a, b, d, offset.toDoubleOrNull() ?: 0.0, null, BaselineFrom.START)
+        val c = Cogo.fromBaseline(a, b, d, offset.toDoubleOrNull() ?: 0.0, null, Cogo.BaselineFrom.START)
         ResultWithStore(vm, c.copy(z = null), unit, "From line $start-$end: ${f(d)} along, ${f(offset.toDoubleOrNull() ?: 0.0)} offset")
     }
 }

@@ -121,7 +121,7 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
     val form by vm.form.collectAsStateWithLifecycle()
     val ui by vm.ui.collectAsStateWithLifecycle()
     val points by vm.allPoints.collectAsStateWithLifecycle()
-    val library by vm.library.collectAsStateWithLifecycle()
+    val library by vm.featureLibrary.collectAsStateWithLifecycle()
     val gnss by GnssHub.gnss.collectAsStateWithLifecycle(GnssState())
     val cs by vm.coordinateSystem.collectAsStateWithLifecycle()
     val converter by vm.converter.collectAsStateWithLifecycle()

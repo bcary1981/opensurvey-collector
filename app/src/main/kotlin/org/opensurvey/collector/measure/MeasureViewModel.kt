@@ -119,7 +119,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
     private val _store = JobSession.store
     val store: StateFlow<JobStore?> = _store.asStateFlow()
     val allPoints = JobSession.points
-    val library: StateFlow<FeatureLibrary?> = JobSession.library.asStateFlow()
+    val featureLibrary: StateFlow<FeatureLibrary?> = JobSession.library.asStateFlow()
     private val libraries = Libraries(app)
     val points: Flow<List<SurveyPoint>> = _store.flatMapLatest { it?.points() ?: flowOf(emptyList()) }
 
