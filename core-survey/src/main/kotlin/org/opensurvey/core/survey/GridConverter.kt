@@ -129,6 +129,9 @@ public class GridConverter(
     /** The same system without its calibration: the projected grid a calibration is solved from. */
     public fun withoutCalibration(): GridConverter = if (calibration == null) this else GridConverter(system.base, geoid)
 
+    /** The same system and geoid with [params] as its calibration (null removes it). */
+    public fun withCalibration(params: CalibrationParams?): GridConverter = GridConverter(system.copy(calibration = params), geoid)
+
     /**
      * False origin in the job unit. NGS defines SPCS 83 in metres with rounded false origins
      * (Colorado 914 401.8289 m, North Carolina 609 601.22 m), while the foot versions of the

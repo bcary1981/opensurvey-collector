@@ -86,7 +86,7 @@ class CogoViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 private enum class Tool(val label: String) {
-    KEY_IN("Key in"), INVERSE("Inverse"), TRAVERSE("Brg–dist"), INTERSECT("Intersect"), BASELINE("From line"), AREA("Area")
+    KEY_IN("Key in"), INVERSE("Inverse"), TRAVERSE("Brg–dist"), INTERSECT("Intersect"), BASELINE("From line"), AREA("Area"), CALIBRATE("Calibrate")
 }
 
 private enum class IntersectKind(val label: String) { BB("Brg–brg"), BD("Brg–dist"), DD("Dist–dist"), FOUR("4-point") }
@@ -120,6 +120,7 @@ fun CogoScreen(vm: CogoViewModel) {
             Tool.INTERSECT -> Intersect(vm, points, unit)
             Tool.BASELINE -> Baseline(vm, points, unit)
             Tool.AREA -> Area(points, unit)
+            Tool.CALIBRATE -> CalibrationPanel()
         }
         message?.let { (text, ok) ->
             Row(verticalAlignment = Alignment.CenterVertically) {

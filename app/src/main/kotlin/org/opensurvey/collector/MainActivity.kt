@@ -172,6 +172,7 @@ private fun StatusScreen() {
                     OutlinedButton(onClick = { GnssHub.disconnect(context) }) { Text("Disconnect") }
                     Readouts(gnss, stats)
                     NtripPanel(gnss)
+                    org.opensurvey.collector.locator.LocatorPanel(context.pairedDevices().map { it.name to it.address })
                 }
             }
         }

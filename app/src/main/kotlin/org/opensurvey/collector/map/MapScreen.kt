@@ -63,7 +63,6 @@ private const val LYR_POINTS = "os-points-circle"
 private const val LYR_LABELS = "os-points-label"
 private const val LYR_LINES = "os-lines-line"
 private const val LYR_ROVER = "os-rover-circle"
-private const val GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf"
 private const val FONT = "Noto Sans Regular"
 
 /** The live map objects, created by the MapView and kept for the life of this screen. */
@@ -82,6 +81,8 @@ fun MapScreen(vm: MapViewModel, onStake: (String) -> Unit) {
     val basemap by vm.basemap.collectAsStateWithLifecycle()
     val follow by vm.follow.collectAsStateWithLifecycle()
     var selected by remember { mutableStateOf<String?>(null) }
+    var offlineOpen by remember { mutableStateOf(false) }
+    val offlineAreas by vm.offline.areas.collectAsStateWithLifecycle()
     // Bumped whenever a style finishes loading, so the data effects run again on the new style.
     var styleVersion by remember { mutableIntStateOf(0) }
     val holder = remember { MapHolder() }
@@ -129,14 +130,14 @@ fun MapScreen(vm: MapViewModel, onStake: (String) -> Unit) {
             map.addOnCameraMoveStartedListener { reason ->
                 if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) vm.setFollow(false)
             }
-            loadStyle(map, vm.basemap.value) { style -> holder.style = style; styleVersion++ }
+            loadStyle(context, map, vm.basemap.value) { style -> holder.style = style; styleVersion++ }
         }
     }
 
     LaunchedEffect(basemap) {
         val map = holder.map ?: return@LaunchedEffect
         holder.style = null
-        loadStyle(map, basemap) { style -> holder.style = style; styleVersion++ }
+        loadStyle(context, map, basemap) { style -> holder.style = style; styleVersion++ }
     }
 
     LaunchedEffect(layers, styleVersion) {
@@ -196,6 +197,7 @@ fun MapScreen(vm: MapViewModel, onStake: (String) -> Unit) {
                         else map.animateCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.from(b[2], b[3], b[0], b[1]), 80))
                     }
                 }) { Text("Whole job (${layers.count})") }
+                OutlinedButton(onClick = { vm.offline.refresh(); offlineOpen = true }) { Text("Offline") }
             }
             selected?.let { name ->
                 Card(Modifier.fillMaxWidth()) {
@@ -203,6 +205,41 @@ fun MapScreen(vm: MapViewModel, onStake: (String) -> Unit) {
                         Text(name, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         Button(onClick = { vm.stake(name); onStake(name); selected = null }) { Text("Stake") }
                         TextButton(onClick = { selected = null }) { Text("Close") }
+                    }
+                }
+            }
+            if (offlineOpen) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Offline areas", fontWeight = FontWeight.SemiBold)
+                        if (offlineAreas.isEmpty()) Text("None saved yet.", style = MaterialTheme.typography.bodySmall)
+                        offlineAreas.forEach { a ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                val pct = if (a.required > 0) (100 * a.completed / a.required) else 0
+                                Text(
+                                    "${a.name} · ${a.basemap} · " + when {
+                                        a.error != null -> a.error
+                                        a.done -> "%.1f MB".format(java.util.Locale.US, a.bytes / 1e6)
+                                        else -> "$pct %"
+                                    },
+                                    modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                                )
+                                if (a.id >= 0) TextButton(onClick = { vm.offline.delete(a.id) }) { Text("Delete") }
+                            }
+                        }
+                        var note by remember { mutableStateOf<String?>(null) }
+                        note?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = {
+                                val map = holder.map
+                                if (map != null) {
+                                    val name = java.time.LocalDate.now().toString() + " " + (offlineAreas.size + 1)
+                                    note = vm.offline.save(name, basemap, map.projection.visibleRegion.latLngBounds, map.cameraPosition.zoom - 2)
+                                }
+                            }) { Text("Save this view (${basemap.label})") }
+                            TextButton(onClick = { offlineOpen = false }) { Text("Close") }
+                        }
+                        Text("Saves the visible area down to full detail. Job points and linework are always on the device.", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -219,27 +256,16 @@ private fun fixColor(f: FixQuality): String = when (f) {
     else -> "#B3261E"
 }
 
-/** Sets the basemap, then adds the job layers on top. Called again for every basemap change. */
-private fun loadStyle(map: MapLibreMap, basemap: Basemap, onLoaded: (Style) -> Unit) {
-    val builder = when (basemap) {
-        Basemap.STREETS -> Style.Builder().fromUri("https://tiles.openfreemap.org/styles/liberty")
-        Basemap.IMAGERY -> Style.Builder().fromJson(rasterStyle("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}", basemap.attribution))
-        Basemap.TOPO -> Style.Builder().fromJson(rasterStyle("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}", basemap.attribution))
-        Basemap.NONE -> Style.Builder().fromJson(
-            """{"version":8,"glyphs":"$GLYPHS","sources":{},"layers":[{"id":"bg","type":"background","paint":{"background-color":"#F4F1EA"}}]}""",
-        )
-    }
-    map.setStyle(builder) { style ->
+/**
+ * Sets the basemap, then adds the job layers on top. Called again for every basemap change.
+ * The same style URI is used for offline areas, so saved tiles are found again.
+ */
+private fun loadStyle(context: android.content.Context, map: MapLibreMap, basemap: Basemap, onLoaded: (Style) -> Unit) {
+    map.setStyle(Style.Builder().fromUri(OfflineMaps.styleUri(context, basemap))) { style ->
         addJobLayers(style)
         onLoaded(style)
     }
 }
-
-private fun rasterStyle(tiles: String, attribution: String): String = """
-    {"version":8,"glyphs":"$GLYPHS",
-     "sources":{"base":{"type":"raster","tiles":["$tiles"],"tileSize":256,"maxzoom":16,"attribution":"$attribution"}},
-     "layers":[{"id":"bg","type":"background","paint":{"background-color":"#DDDDDD"}},{"id":"base","type":"raster","source":"base"}]}
-""".trimIndent()
 
 private fun addJobLayers(style: Style) {
     val empty = FeatureCollection.fromFeatures(emptyList())

@@ -28,11 +28,11 @@ import org.opensurvey.core.io.LineGeometry
 import org.opensurvey.core.survey.PointSource
 
 /** Background maps. All free to use without a key; each carries its required attribution. */
-enum class Basemap(val label: String, val attribution: String) {
-    STREETS("Streets", "© OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors"),
-    IMAGERY("Imagery (US)", "USGS The National Map: Orthoimagery"),
-    TOPO("Topo (US)", "USGS The National Map"),
-    NONE("Plain", ""),
+enum class Basemap(val label: String, val attribution: String, val maxZoom: Int) {
+    STREETS("Streets", "© OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors", 14),
+    IMAGERY("Imagery (US)", "USGS The National Map: Orthoimagery", 16),
+    TOPO("Topo (US)", "USGS The National Map", 16),
+    NONE("Plain", "", 0),
 }
 
 data class MapRover(val latitude: Double, val longitude: Double, val fix: FixQuality)
@@ -91,6 +91,8 @@ class MapViewModel(app: Application) : AndroidViewModel(app) {
         val lon = s.longitude
         if (lat == null || lon == null || s.fixQuality == FixQuality.INVALID) null else MapRover(lat, lon, s.fixQuality)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val offline = OfflineMaps(app)
 
     fun stake(name: String) {
         JobSession.stakeTarget.value = name

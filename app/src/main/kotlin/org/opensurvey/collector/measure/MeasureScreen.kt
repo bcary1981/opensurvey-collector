@@ -67,6 +67,7 @@ import org.opensurvey.core.codes.AttributeDef
 import org.opensurvey.core.codes.FeatureLibrary
 import org.opensurvey.core.codes.FeatureType
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.SuggestionChip
 import org.opensurvey.platform.gnss.GnssHub
@@ -135,6 +136,25 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
         uri?.let { vm.importLibrary(it) }
     }
     var libraryMenu by remember { mutableStateOf(false) }
+    var acting by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<String?>(null) }
+    // Camera: the file being written, what it belongs to, and whether it's for the form (true) or a stored point.
+    var pendingPhoto by remember { mutableStateOf<Triple<java.io.File, String, Boolean>?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val p = pendingPhoto
+        pendingPhoto = null
+        if (p != null) {
+            if (ok && p.first.length() > 0) {
+                if (p.third) vm.formPhoto(p.second, p.first) else vm.attachPhoto(p.second, p.first)
+            } else p.first.delete()
+        }
+    }
+    fun takePhoto(forPoint: String, target: String, isForm: Boolean) {
+        vm.newPhotoFile(forPoint)?.let { (file, uri) ->
+            pendingPhoto = Triple(file, target, isForm)
+            camera.launch(uri)
+        }
+    }
     var importOrder by remember { mutableStateOf(org.opensurvey.core.io.CsvImport.Order.PNEZD) }
     val pointImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { vm.importPoints(it, importOrder) }
@@ -232,7 +252,10 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
         library?.let { lib -> CodeSuggestions(lib, form.code, enabled = !measuring, onPick = vm::setCode) }
         library?.let { lib ->
             val attrs = remember(lib, form.code) { codeAttributes(lib, form.code) }
-            if (attrs.isNotEmpty()) AttributeForm(attrs, form.attributes, enabled = !measuring, onChange = vm::setAttribute)
+            if (attrs.isNotEmpty()) AttributeForm(
+                attrs, form.attributes, enabled = !measuring, onChange = vm::setAttribute,
+                onPhoto = { attr -> takePhoto(form.pointName, attr, isForm = true) },
+            )
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
@@ -279,6 +302,18 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
         }
         if (form.mode != MeasureMode.CONTINUOUS) Text(styleSummary(form.style), style = MaterialTheme.typography.bodySmall)
 
+        val locatorState by org.opensurvey.collector.locator.LocatorLink.state.collectAsStateWithLifecycle()
+        val locatorReading by org.opensurvey.collector.locator.LocatorLink.latest.collectAsStateWithLifecycle()
+        if (locatorState is org.opensurvey.collector.locator.LocatorState.Connected) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Locator: " + (locatorReading?.reading?.attributes()?.entries?.joinToString("  ") { "${it.key} ${it.value}" } ?: "no reading yet"),
+                    modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
+                )
+                FilterChip(form.attachLocator, { vm.updateForm(form.copy(attachLocator = !form.attachLocator)) }, { Text("Attach") }, enabled = !measuring)
+            }
+        }
+
         // Measure / progress
         when (val u = ui) {
             is MeasureUi.Measuring -> MeasuringCard(u.progress, form.style, onCancel = vm::cancelMeasure)
@@ -322,10 +357,10 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
             filter, { filter = it }, Modifier.fillMaxWidth(),
             label = { Text("Find point or code") }, singleLine = true,
         )
-        Text("Tap a point to stake it, long-press to delete it. Deleted points stay in the job history.", style = MaterialTheme.typography.bodySmall)
+        Text("Tap a point to stake, edit, photograph or delete it. Edits and deletions are kept in the job history.", style = MaterialTheme.typography.bodySmall)
       }
       }
-      items(shown, key = { it.name }) { p -> PointRow(p, converter?.system?.unit?.symbol.orEmpty(), onTap = { onStake(p.name) }, onLongPress = { deleting = p.name }) }
+      items(shown, key = { it.name }) { p -> PointRow(p, converter?.system?.unit?.symbol.orEmpty(), onTap = { acting = p.name }, onLongPress = { acting = p.name }) }
     }
 
     if (editingCs) {
@@ -352,6 +387,37 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
                     TextButton(onClick = vm::storeUnderNewName) { Text("New name") }
                 }
             },
+        )
+    }
+
+    acting?.let { name ->
+        AlertDialog(
+            onDismissRequest = { acting = null },
+            title = { Text(name) },
+            text = { Text("What would you like to do with this point?") },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = { acting = null; onStake(name) }) { Text("Stake") }
+                    TextButton(onClick = { acting = null; editing = name }) { Text("Edit") }
+                    TextButton(onClick = { acting = null; takePhoto(name, name, isForm = false) }) { Text("Add photo") }
+                    TextButton(onClick = { acting = null; deleting = name }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                    TextButton(onClick = { acting = null }) { Text("Cancel") }
+                }
+            },
+        )
+    }
+
+    editing?.let { name ->
+        val p = points.firstOrNull { it.name == name }
+        if (p == null) editing = null
+        else PointEditDialog(
+            p, library, converter?.system?.unit ?: org.opensurvey.core.survey.LengthUnit.METER,
+            onSave = { code, attrs, antenna, reason ->
+                vm.editPoint(name, code, attrs, antenna, converter?.system?.unit ?: org.opensurvey.core.survey.LengthUnit.METER, reason)
+                editing = null
+            },
+            onMove = { n, e, z, reason -> vm.editKeyedCoordinates(name, n, e, z, reason); editing = null },
+            onDismiss = { editing = null },
         )
     }
 
@@ -409,7 +475,7 @@ private fun CoordinateSystemRow(cs: CoordinateSystem?, converter: GridConverter?
                 Text("Coordinate system not set", color = MaterialTheme.colorScheme.error)
                 Text("Needed for Northing/Easting and PNEZD export", style = MaterialTheme.typography.bodySmall)
             } else {
-                Text(converter.projectionDef.name, fontWeight = FontWeight.SemiBold)
+                Text(converter.projectionDef.name + if (converter.isCalibrated) " · calibrated" else "", fontWeight = FontWeight.SemiBold)
                 Text(
                     "${MeasureViewModel.unitName(cs.unit)} · " + (cs.geoidId?.let { "geoid $it" } ?: "no geoid (ellipsoid heights)") +
                         (converter.outputEpsg?.let { " · EPSG:$it" } ?: ""),
@@ -502,7 +568,7 @@ private fun CodeSuggestions(lib: FeatureLibrary, field: String, enabled: Boolean
 
 /** One field per library attribute, checked as the crew types. */
 @Composable
-private fun AttributeForm(attrs: List<AttributeDef>, values: Map<String, String>, enabled: Boolean, onChange: (String, String) -> Unit) {
+private fun AttributeForm(attrs: List<AttributeDef>, values: Map<String, String>, enabled: Boolean, onChange: (String, String) -> Unit, onPhoto: (String) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Attributes", fontWeight = FontWeight.SemiBold)
@@ -518,7 +584,13 @@ private fun AttributeForm(attrs: List<AttributeDef>, values: Map<String, String>
                         }
                         if (a.allowOther) OutlinedTextField(v, { onChange(a.name, it) }, Modifier.fillMaxWidth(), label = { Text("Other") }, singleLine = true, enabled = enabled)
                     }
-                    is AttributeDef.Photo -> Text("$label: photos arrive in a later update", style = MaterialTheme.typography.bodySmall)
+                    is AttributeDef.Photo -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "$label: " + v.ifBlank { "none" }, modifier = Modifier.weight(1f), maxLines = 1,
+                            color = if (problem != null) MaterialTheme.colorScheme.error else Color.Unspecified,
+                        )
+                        OutlinedButton(enabled = enabled, onClick = { onPhoto(a.name) }) { Text(if (v.isBlank()) "Take photo" else "Retake") }
+                    }
                     is AttributeDef.Date -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             v, { onChange(a.name, it) }, Modifier.weight(1f), label = { Text(label) }, singleLine = true, enabled = enabled,
@@ -551,3 +623,70 @@ private fun styleSummary(s: SurveyStyle): String = buildList {
     s.maxPdop?.let { add("PDOP ≤ $it") }
     add(s.allowedFixes.joinToString("/") { it.label })
 }.joinToString(" · ")
+
+/**
+ * Corrects a point. Measured points: code, attributes, antenna height (the position is
+ * recomputed from the raw observation). Keyed points: code, attributes and coordinates.
+ * A reason is required and stays in the job history.
+ */
+@Composable
+private fun PointEditDialog(
+    p: JobPoint,
+    library: FeatureLibrary?,
+    unit: org.opensurvey.core.survey.LengthUnit,
+    onSave: (String, Map<String, String>, String?, String) -> Unit,
+    onMove: (String, String, String, String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var code by remember(p.name) { mutableStateOf(p.code) }
+    var attrs by remember(p.name) { mutableStateOf(p.attributes) }
+    var antenna by remember(p.name) { mutableStateOf(p.antennaHeightMeters?.let { "%.3f".format(Locale.US, unit.fromMeters(it)) }.orEmpty()) }
+    var n by remember(p.name) { mutableStateOf(p.northing?.let { "%.4f".format(Locale.US, it) }.orEmpty()) }
+    var e by remember(p.name) { mutableStateOf(p.easting?.let { "%.4f".format(Locale.US, it) }.orEmpty()) }
+    var z by remember(p.name) { mutableStateOf(p.elevation?.let { "%.4f".format(Locale.US, it) }.orEmpty()) }
+    var reason by remember(p.name) { mutableStateOf("") }
+    val measured = p.source == PointSource.GNSS
+    val defs = remember(library, code) { library?.let { codeAttributes(it, code) }.orEmpty() }
+    val extra = attrs.keys.filter { k -> defs.none { it.name == k } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit ${p.name}") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(code, { code = it }, label = { Text("Code") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters))
+                defs.filter { it !is AttributeDef.Photo }.forEach { a ->
+                    val v = attrs[a.name].orEmpty()
+                    val problem = a.validate(v)
+                    OutlinedTextField(v, { attrs = attrs + (a.name to it) }, label = { Text(a.name + if (a.required) " *" else "") },
+                        singleLine = true, isError = problem != null, supportingText = problem?.let { { Text(it) } })
+                }
+                extra.forEach { k ->
+                    OutlinedTextField(attrs[k].orEmpty(), { attrs = attrs + (k to it) }, label = { Text(k) }, singleLine = true)
+                }
+                if (measured) {
+                    OutlinedTextField(antenna, { antenna = it }, label = { Text("Antenna height to ARP (${unit.symbol})") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                } else {
+                    Text("Coordinates (${unit.symbol})", fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(n, { n = it }, label = { Text("Northing") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                    OutlinedTextField(e, { e = it }, label = { Text("Easting") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                    OutlinedTextField(z, { z = it }, label = { Text("Elevation") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                }
+                OutlinedTextField(reason, { reason = it }, label = { Text("Reason (kept with the point) *") }, singleLine = true)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = reason.isNotBlank(), onClick = {
+                val origN = p.northing?.let { "%.4f".format(Locale.US, it) }.orEmpty()
+                val origE = p.easting?.let { "%.4f".format(Locale.US, it) }.orEmpty()
+                val origZ = p.elevation?.let { "%.4f".format(Locale.US, it) }.orEmpty()
+                if (!measured && (n != origN || e != origE || z != origZ)) onMove(n, e, z, reason)
+                if (code != p.code || attrs != p.attributes || (measured && antenna.isNotBlank())) {
+                    onSave(code, attrs, if (measured) antenna else null, reason)
+                } else if (measured || (n == origN && e == origE && z == origZ)) onDismiss()
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}

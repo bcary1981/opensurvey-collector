@@ -100,6 +100,7 @@ object JobSession {
         source: PointSource,
         note: String,
         replace: Boolean = false,
+        attributes: Map<String, String> = emptyMap(),
     ): StoreResult {
         val s = checkNotNull(store.value) { "Open a job first" }
         val conv = converter.value
@@ -108,7 +109,7 @@ object JobSession {
             KeyedCoordinate(
                 name = name.trim(), northing = n, easting = e, elevation = z,
                 coordinateSystem = conv?.system?.encode().orEmpty(),
-                code = code.trim(), source = source, note = note,
+                code = code.trim(), attributes = attributes, source = source, note = note,
                 latitude = geo?.latitude, longitude = geo?.longitude, ellipsoidHeight = geo?.ellipsoidHeight,
             ),
             replace,

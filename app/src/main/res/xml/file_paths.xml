@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Brandon Cary -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Folders the camera app may write photos into, and that reports and shares may point at. -->
+<paths>
+    <external-files-path name="media" path="media/" />
+    <external-files-path name="reports" path="reports/" />
+</paths>

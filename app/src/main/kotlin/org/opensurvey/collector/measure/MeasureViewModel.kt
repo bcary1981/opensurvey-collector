@@ -89,6 +89,8 @@ data class MeasureForm(
     /** Continuous: distance between points (job unit or metres) and/or seconds. */
     val continuousDistance: String = "5",
     val continuousSeconds: String = "",
+    /** Add the utility locator's latest reading to the shot's attributes. */
+    val attachLocator: Boolean = true,
     /** As typed, in [antennaUnit]. */
     val antennaHeight: String = "2.000",
     val antennaUnit: LengthUnit = LengthUnit.METER,
@@ -275,8 +277,15 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setCoordinateSystem(cs: CoordinateSystem) = viewModelScope.launch {
         val store = _store.value ?: return@launch
-        store.putSetting(JobSettings.COORDINATE_SYSTEM, cs.encode())
-        applyCoordinateSystem(cs)
+        // A calibration only holds for the projection, unit and geoid it was solved in.
+        val old = _coordinateSystem.value
+        val keep = old?.calibration?.takeIf { old.projectionId == cs.projectionId && old.unit == cs.unit && old.geoidId == cs.geoidId }
+        val next = cs.copy(calibration = cs.calibration ?: keep)
+        store.putSetting(JobSettings.COORDINATE_SYSTEM, next.encode())
+        applyCoordinateSystem(next)
+        if (old?.calibration != null && keep == null) {
+            _ui.value = MeasureUi.Problem("The site calibration was removed because the projection, unit or geoid changed. Solve it again under COGO → Calibrate.")
+        }
     }
 
     private suspend fun applyCoordinateSystem(cs: CoordinateSystem?) {
@@ -357,13 +366,14 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         lib?.validate(f.code, attrs)?.takeIf { it.isNotEmpty() }?.let { problems ->
             return problem(problems.values.joinToString("; "))
         }
-        if (f.mode == MeasureMode.CONTINUOUS) return startContinuous(store, manager, f, attrs)
+        val locator = if (f.attachLocator) org.opensurvey.collector.locator.LocatorLink.freshReading()?.attributes().orEmpty() else emptyMap()
+        if (f.mode == MeasureMode.CONTINUOUS) return startContinuous(store, manager, f, attrs + locator)
         val request = try {
             val height = f.antennaHeight.trim().toDoubleOrNull() ?: error("Enter the antenna height")
             MeasureRequest(
                 pointName = f.pointName.trim(),
                 code = f.code.trim(),
-                attributes = attrs,
+                attributes = attrs + locator,
                 antenna = AntennaSetup(f.antennaUnit.toMeters(height)),
                 style = f.style,
             )
@@ -550,6 +560,8 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         KML("KML for Google Earth", "kml", "application/vnd.google-earth.kml+xml", "", true),
         GEOJSON("GeoJSON (GIS)", "geojson", "application/geo+json", "", true),
         GEODETIC("Latitude / longitude / ellipsoid height (CSV)", "csv", "text/csv", "_geodetic", false),
+        SURVEY_REPORT("Survey report (HTML, print to PDF)", "html", "text/html", "_survey_report", false),
+        STAKE_REPORT("Stakeout report (HTML, print to PDF)", "html", "text/html", "_stakeout_report", true),
     }
 
     /** Grid formats need the job's coordinate system. */
@@ -577,6 +589,28 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
             ExportFormat.LANDXML -> data().let { d -> LandXmlExport.write(d) to "Exported ${d.gridPoints.size} points and ${d.linework.size} lines to LandXML" }
             ExportFormat.KML -> data().let { d -> KmlExport.write(d) to "Exported ${d.points.size} points and ${d.linework.size} lines to KML" }
             ExportFormat.GEOJSON -> data().let { d -> GeoJsonExport.write(d) to "Exported ${d.points.size} points and ${d.linework.size} lines to GeoJSON" }
+            ExportFormat.SURVEY_REPORT -> {
+                val checks = ArrayList<org.opensurvey.core.io.CheckRow>()
+                for (p in all) {
+                    for (o in store.observations(p.name).filter { it.role == org.opensurvey.core.survey.ObservationRole.CHECK }) {
+                        val g = conv?.convert(o.measured.latitude, o.measured.longitude, o.measured.groundEllipsoidHeight) ?: continue
+                        val d = CheckDeltas.of(p, g) ?: continue
+                        checks += org.opensurvey.core.io.CheckRow(p.name, o.storedAt, d.dNorth, d.dEast, d.dElevation)
+                    }
+                }
+                val pairs = org.opensurvey.core.survey.Calibrations.decode(store.setting(org.opensurvey.collector.cogo.CalibrationViewModel.KEY_PAIRS))
+                val cal = if (conv?.isCalibrated == true && pairs.isNotEmpty()) {
+                    (org.opensurvey.core.survey.Calibrations.solve(pairs, all, conv.withoutCalibration()) as? org.opensurvey.core.survey.CalibrationOutcome.Solved)?.calibration
+                } else null
+                val tol = conv?.system?.unit?.let { if (it == LengthUnit.METER) 0.03 else 0.10 }
+                org.opensurvey.core.io.Reports.survey(header(store, conv), all, checks.sortedBy { it.at }, cal, tol) to
+                    "Survey report: ${all.size} points, ${checks.size} check shot(s)"
+            }
+            ExportFormat.STAKE_REPORT -> {
+                val tol = conv?.system?.unit?.let { if (it == LengthUnit.METER) 0.02 else 0.07 } ?: 0.02
+                org.opensurvey.core.io.Reports.stakeout(header(store, conv), all, tol) to
+                    "Stakeout report: ${all.count { it.attributes.containsKey("stake_point") || it.attributes.containsKey("stake_line") }} staked point(s)"
+            }
         }
         val ok = withContext(Dispatchers.IO) {
             runCatching {
@@ -620,6 +654,75 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         }
         _ui.value = MeasureUi.Stored("Imported $stored point(s) from $fileName" + if (notes.isEmpty()) "" else ". " + notes.joinToString(". "))
     }
+
+    // --- Editing and photos ---------------------------------------------------------------
+
+    /**
+     * Corrects a point's code, attributes and (measured points) antenna height. The reason is
+     * required and kept in the job history; raw observations are never rewritten.
+     */
+    fun editPoint(name: String, code: String, attributes: Map<String, String>, antennaHeight: String?, unit: LengthUnit, reason: String) = viewModelScope.launch {
+        val store = _store.value ?: return@launch
+        if (reason.isBlank()) return@launch problem("Give a reason for the edit; it is kept with the point")
+        val antennaM = antennaHeight?.trim()?.takeIf { it.isNotEmpty() }?.let { t ->
+            t.toDoubleOrNull()?.let(unit::toMeters) ?: return@launch problem("Antenna height must be a number")
+        }
+        val lib = JobSession.library.value
+        lib?.validate(code, attributes)?.takeIf { it.isNotEmpty() }?.let { return@launch problem(it.values.joinToString("; ")) }
+        val ok = runCatching {
+            store.editPoint(name, org.opensurvey.core.survey.PointEdit(code.trim(), attributes.filterValues { it.isNotBlank() }, antennaM), reason.trim())
+        }.getOrElse { return@launch problem(it.message ?: "Edit failed") }
+        _ui.value = if (ok) MeasureUi.Stored("Edited $name (recorded with the reason)") else MeasureUi.Problem("No point $name")
+    }
+
+    /** New grid values for a keyed point; the old ones stay on record. */
+    fun editKeyedCoordinates(name: String, n: String, e: String, z: String, reason: String) = viewModelScope.launch {
+        val store = _store.value ?: return@launch
+        if (reason.isBlank()) return@launch problem("Give a reason for the edit")
+        val nn = n.toDoubleOrNull(); val ee = e.toDoubleOrNull()
+        if (nn == null || ee == null) return@launch problem("Northing and easting must be numbers")
+        val zz = if (z.isBlank()) null else z.toDoubleOrNull() ?: return@launch problem("Elevation must be a number")
+        val cur = store.keyedPoint(name)?.value ?: return@launch problem("$name is not a keyed point")
+        val r = JobSession.storeKeyed(name, nn, ee, zz, cur.code, cur.source, "${cur.note} · edited: ${reason.trim()}".trim(' ', '·'), replace = true, attributes = cur.attributes)
+        _ui.value = if (r is StoreResult.Stored) MeasureUi.Stored("Moved $name (previous values kept in the job file)") else MeasureUi.Problem("Not stored")
+    }
+
+    fun newPhotoFile(pointName: String): Pair<File, Uri>? {
+        val store = _store.value ?: return null
+        return runCatching { org.opensurvey.collector.session.Photos.newFile(getApplication(), store.job.name, pointName) }.getOrNull()
+    }
+
+    /** A photo taken for an existing point: geotagged with the point and linked by attribute. */
+    fun attachPhoto(pointName: String, file: File) = viewModelScope.launch {
+        val store = _store.value ?: return@launch
+        val p = JobSession.find(allPoints.value, pointName) ?: return@launch problem("No point $pointName")
+        withContext(Dispatchers.IO) { org.opensurvey.collector.session.Photos.geotag(file, p.latitude, p.longitude, p.ellipsoidHeight) }
+        val attr = org.opensurvey.collector.session.Photos.nextAttribute(p.attributes)
+        store.editPoint(pointName, org.opensurvey.core.survey.PointEdit(attributes = p.attributes + (attr to file.name)), "photo added")
+        _ui.value = MeasureUi.Stored("Photo ${file.name} linked to $pointName")
+    }
+
+    /** A photo taken in the attribute form before the shot: tagged with where the rod is now. */
+    fun formPhoto(attribute: String, file: File) = viewModelScope.launch {
+        val s = GnssHub.manager.value?.gnss?.value
+        withContext(Dispatchers.IO) { org.opensurvey.collector.session.Photos.geotag(file, s?.latitude, s?.longitude, s?.ellipsoidHeight) }
+        setAttribute(attribute, file.name)
+    }
+
+    private fun header(store: JobStore, conv: GridConverter?) = org.opensurvey.core.io.ReportHeader(
+        jobName = store.job.name,
+        generatedAt = java.time.Instant.now(),
+        coordinateSystem = conv?.let { c ->
+            listOfNotNull(
+                c.projectionDef.name,
+                unitName(c.system.unit),
+                c.system.geoidId?.let { "geoid $it" } ?: "ellipsoid heights (no geoid)",
+                c.outputEpsg?.let { "EPSG:$it" },
+                if (c.isCalibrated) "site calibration applied" else null,
+            ).joinToString(" · ")
+        } ?: "No coordinate system (geodetic only)",
+        unitSymbol = conv?.system?.unit?.symbol ?: "m",
+    )
 
     fun dismissMessage() {
         if (_ui.value is MeasureUi.Stored || _ui.value is MeasureUi.Problem) _ui.value = MeasureUi.Ready
