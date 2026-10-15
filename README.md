@@ -109,13 +109,13 @@ With a phone or emulator attached, the Room store's on-device tests:
 
 ## Test status
 
-236 JVM tests pass:
+238 JVM tests pass:
 
 - `:core-nmea` (36): framing, binary interleave, checksums, hemispheres, precision, multi-constellation, epoch pairing.
 - `:core-geodesy` (23): TM and LCC against PROJ, all State Plane zones in metres and EPSG feet, UTM, scale and convergence, geoid grids, site calibration, ITRF2014→NAD83(2011) against PROJ, custom projections.
 - `:core-cogo` (31): angle formats, every intersection, arcs and polylines, areas and subdivision, curve and triangle solutions, averaging, traverse adjustment, stakeout deltas, total station setup and reduction, resection (with and without distances), taped sides.
 - `:core-codes` (20): attribute validation, library rules, code parsing, linework and every control word, JSON round trip, CSV code lists, FXL import, DTDs refused, the shipped standard and pipeline libraries.
-- `:core-pipeline` (18): tally CSV round trip, search by last digits, PUPs, manifest differences, renames; weld-map defaults both directions, validation, pipeline order, cut-outs; linked attributes by name, weld fill, joint length, cover (ground shot, surface, minimum by station), corridor; crew merges; reports; deflection, crossing, averaged laser, corridor points.
+- `:core-pipeline` (20): tally CSV round trip, search by last digits, cut pipe and -A/-B/-C PUPs, joints laid out of tally order, manifest differences, renames; weld-map defaults both directions, validation, pipeline order, cut-outs; linked attributes by name, weld fill, joint length, cover (ground shot, surface, minimum by station), corridor; crew merges; reports; deflection, crossing, averaged laser, corridor points.
 - `:core-survey` (46): measurement sessions and tolerances, units, antenna offsets, grid conversion both ways, receiver datum, site calibration, point edits, keyed points, check shots, continuous trigger, PNEZD and geodetic CSV, the full `JobStore` contract.
 - `:core-io` (15): arcs as exact bulges, curves from POC/PI/MP/PT, linework checks (POL straightness, PI tangency, shots off the curve), DXF, LandXML, KML, GeoJSON, CSV import, survey and stakeout reports, locator parsing.
 - `:core-design` (7): line–arc–line stationing, station/offset off every element and the ends, clothoid against the series solution, vertical curves, TIN elevations and exact volumes, surface against surface, LandXML import with spirals, pntRef and faces.
