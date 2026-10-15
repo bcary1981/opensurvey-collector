@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import org.opensurvey.core.survey.GridCoordinate
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -61,8 +60,15 @@ import org.opensurvey.core.survey.GridConverter
 import org.opensurvey.core.survey.HeightType
 import org.opensurvey.core.survey.JobInfo
 import org.opensurvey.core.survey.MeasureProgress
-import org.opensurvey.core.survey.SurveyPoint
+import org.opensurvey.core.survey.JobPoint
+import org.opensurvey.core.survey.PointSource
 import org.opensurvey.core.survey.SurveyStyle
+import org.opensurvey.core.codes.AttributeDef
+import org.opensurvey.core.codes.FeatureLibrary
+import org.opensurvey.core.codes.FeatureType
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.SuggestionChip
 import org.opensurvey.platform.gnss.GnssHub
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -70,7 +76,7 @@ import java.util.Locale
 
 /** Measure tab: job picker until a job is open, then the topo workflow. */
 @Composable
-fun MeasureScreen(vm: MeasureViewModel) {
+fun MeasureScreen(vm: MeasureViewModel, onStake: (String) -> Unit = {}) {
     val store by vm.store.collectAsStateWithLifecycle()
     val current = store
     if (current == null) {
@@ -78,7 +84,7 @@ fun MeasureScreen(vm: MeasureViewModel) {
         val ui by vm.ui.collectAsStateWithLifecycle()
         JobPicker(jobs, (ui as? MeasureUi.Problem)?.message, onCreate = vm::createJob, onOpen = vm::openJob)
     } else {
-        MeasureWorkspace(vm, current.job)
+        MeasureWorkspace(vm, current.job, onStake)
     }
 }
 
@@ -111,22 +117,29 @@ private fun JobPicker(jobs: List<JobInfo>, error: String?, onCreate: (String) ->
 }
 
 @Composable
-private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo) {
+private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (String) -> Unit) {
     val form by vm.form.collectAsStateWithLifecycle()
     val ui by vm.ui.collectAsStateWithLifecycle()
-    val points by vm.points.collectAsStateWithLifecycle(emptyList())
+    val points by vm.allPoints.collectAsStateWithLifecycle()
+    val library by vm.library.collectAsStateWithLifecycle()
     val gnss by GnssHub.gnss.collectAsStateWithLifecycle(GnssState())
     val cs by vm.coordinateSystem.collectAsStateWithLifecycle()
     val converter by vm.converter.collectAsStateWithLifecycle()
-    var exportFormat by remember { mutableStateOf(MeasureViewModel.ExportFormat.PNEZD) }
-    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        uri?.let { vm.exportCsv(it, exportFormat) }
+    // One file-save launcher per format, so each gets its own file type.
+    val exporters = MeasureViewModel.ExportFormat.entries.associateWith { f ->
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(f.mime)) { uri ->
+            uri?.let { vm.exportCsv(it, f) }
+        }
     }
+    val libraryPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { vm.importLibrary(it) }
+    }
+    var libraryMenu by remember { mutableStateOf(false) }
     var exportMenu by remember { mutableStateOf(false) }
     var editingCs by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<String?>(null) }
     val safeName = job.name.replace(Regex("[^A-Za-z0-9._-]+"), "_")
-    val measuring = ui is MeasureUi.Measuring
+    val measuring = ui is MeasureUi.Measuring || ui is MeasureUi.Continuous
     var filter by remember { mutableStateOf("") }
 
     // Keep the display on while a shot is being collected; the crew may not touch the screen.
@@ -141,13 +154,9 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo) {
         if (ui is MeasureUi.Stored) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }
 
-    // Grid coordinates are computed once per change of points or coordinate system, not per frame.
-    val rows: List<Pair<SurveyPoint, GridCoordinate?>> = remember(points, converter) {
-        points.map { it to converter?.convert(it) }
-    }
-    val shown = remember(rows, filter) {
+    val shown = remember(points, filter) {
         val q = filter.trim()
-        if (q.isEmpty()) rows else rows.filter { (p, _) -> p.name.contains(q, true) || p.code.contains(q, true) }
+        if (q.isEmpty()) points else points.filter { p -> p.name.contains(q, true) || p.code.contains(q, true) }
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -164,9 +173,7 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo) {
                             enabled = vm.canExport(f),
                             onClick = {
                                 exportMenu = false
-                                exportFormat = f
-                                val suffix = if (f == MeasureViewModel.ExportFormat.PNEZD) "_PNEZD" else "_geodetic"
-                                exporter.launch("$safeName$suffix.${f.extension}")
+                                exporters.getValue(f).launch("$safeName${f.suffix}.${f.extension}")
                             },
                         )
                     }
@@ -176,6 +183,26 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo) {
         }
 
         CoordinateSystemRow(cs, converter, enabled = !measuring, onEdit = { editingCs = true })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(library?.let { "Codes: ${it.name}" } ?: "No feature library", fontWeight = FontWeight.SemiBold)
+                Text(
+                    library?.let { "${it.codes.size} codes · control ${it.control.start}/${it.control.end}/${it.control.close}/${it.control.arcStart}/${it.control.arcEnd}" }
+                        ?: "Load a library (JSON, FXL or CSV code list) for code lists, attributes and linework",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Box {
+                TextButton(enabled = !measuring, onClick = { libraryMenu = true }) { Text("Library") }
+                DropdownMenu(expanded = libraryMenu, onDismissRequest = { libraryMenu = false }) {
+                    DropdownMenuItem(text = { Text("Load from file…") }, onClick = { libraryMenu = false; libraryPicker.launch(arrayOf("*/*")) })
+                    vm.libraryIds().forEach { id ->
+                        DropdownMenuItem(text = { Text(id) }, onClick = { libraryMenu = false; vm.selectLibrary(id) })
+                    }
+                    if (library != null) DropdownMenuItem(text = { Text("No library") }, onClick = { libraryMenu = false; vm.selectLibrary(null) })
+                }
+            }
+        }
         LiveSolution(gnss, converter, poleM = form.antennaHeight.toDoubleOrNull()?.let(form.antennaUnit::toMeters))
 
         // Form
@@ -186,10 +213,15 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
             )
             OutlinedTextField(
-                form.code, { vm.updateForm(form.copy(code = it)) }, Modifier.weight(1f),
+                form.code, { vm.setCode(it) }, Modifier.weight(1f),
                 label = { Text("Code") }, singleLine = true, enabled = !measuring,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
             )
+        }
+        library?.let { lib -> CodeSuggestions(lib, form.code, enabled = !measuring, onPick = vm::setCode) }
+        library?.let { lib ->
+            val attrs = remember(lib, form.code) { codeAttributes(lib, form.code) }
+            if (attrs.isNotEmpty()) AttributeForm(attrs, form.attributes, enabled = !measuring, onChange = vm::setAttribute)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
@@ -200,6 +232,31 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo) {
             OutlinedButton(enabled = !measuring, onClick = vm::cycleAntennaUnit) { Text(form.antennaUnit.symbol) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MeasureMode.entries.forEach { m ->
+                FilterChip(
+                    selected = form.mode == m,
+                    enabled = !measuring,
+                    onClick = { vm.updateForm(form.copy(mode = m)) },
+                    label = { Text(m.label) },
+                )
+            }
+        }
+        if (form.mode == MeasureMode.CONTINUOUS) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    form.continuousDistance, { vm.updateForm(form.copy(continuousDistance = it)) }, Modifier.weight(1f),
+                    label = { Text("Every (${converter?.system?.unit?.symbol ?: "m"})") }, singleLine = true, enabled = !measuring,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+                OutlinedTextField(
+                    form.continuousSeconds, { vm.updateForm(form.copy(continuousSeconds = it)) }, Modifier.weight(1f),
+                    label = { Text("or every (s)") }, singleLine = true, enabled = !measuring,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+            }
+            Text("One-epoch points while you walk, named from ${form.pointName} on, with this code.", style = MaterialTheme.typography.bodySmall)
+        }
+        if (form.mode != MeasureMode.CONTINUOUS) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SurveyStyle.PRESETS.forEach { s ->
                 FilterChip(
                     selected = form.style.name == s.name,
@@ -209,16 +266,33 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo) {
                 )
             }
         }
-        Text(styleSummary(form.style), style = MaterialTheme.typography.bodySmall)
+        if (form.mode != MeasureMode.CONTINUOUS) Text(styleSummary(form.style), style = MaterialTheme.typography.bodySmall)
 
         // Measure / progress
         when (val u = ui) {
             is MeasureUi.Measuring -> MeasuringCard(u.progress, form.style, onCancel = vm::cancelMeasure)
+            is MeasureUi.Continuous -> Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Continuous: ${u.stored} point(s) stored" + (u.last?.let { ", last $it" } ?: ""), fontWeight = FontWeight.SemiBold)
+                    u.waiting?.let { Text("Waiting: $it", color = MaterialTheme.colorScheme.error) }
+                    Button(onClick = vm::cancelMeasure, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("Stop", fontSize = 18.sp) }
+                }
+            }
             else -> Button(
                 onClick = vm::measure,
                 modifier = Modifier.fillMaxWidth().height(64.dp),
-            ) { Text("Measure ${form.pointName}", fontSize = 20.sp) }
+            ) {
+                Text(
+                    when (form.mode) {
+                        MeasureMode.TOPO -> "Measure ${form.pointName}"
+                        MeasureMode.CHECK -> "Check ${form.pointName}"
+                        MeasureMode.CONTINUOUS -> "Start continuous"
+                    },
+                    fontSize = 20.sp,
+                )
+            }
         }
+        if (form.mode == MeasureMode.CHECK) Text("Measures an existing point and reports the differences. The point itself is not changed.", style = MaterialTheme.typography.bodySmall)
         when (val u = ui) {
             is MeasureUi.Stored -> Message(u.summary, MaterialTheme.colorScheme.primary, vm::dismissMessage)
             is MeasureUi.Problem -> Message(u.message, MaterialTheme.colorScheme.error, vm::dismissMessage)
@@ -237,10 +311,10 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo) {
             filter, { filter = it }, Modifier.fillMaxWidth(),
             label = { Text("Find point or code") }, singleLine = true,
         )
-        Text("Long-press a point to delete it. Deleted points stay in the job history.", style = MaterialTheme.typography.bodySmall)
+        Text("Tap a point to stake it, long-press to delete it. Deleted points stay in the job history.", style = MaterialTheme.typography.bodySmall)
       }
       }
-      items(shown, key = { it.first.name }) { (p, g) -> PointRow(p, g, onLongPress = { deleting = p.name }) }
+      items(shown, key = { it.name }) { p -> PointRow(p, converter?.system?.unit?.symbol.orEmpty(), onTap = { onStake(p.name) }, onLongPress = { deleting = p.name }) }
     }
 
     if (editingCs) {
@@ -360,26 +434,101 @@ private fun Message(text: String, color: Color, onDismiss: () -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PointRow(p: SurveyPoint, g: GridCoordinate?, onLongPress: () -> Unit) {
-    Column(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = onLongPress).padding(vertical = 6.dp)) {
+private fun PointRow(p: JobPoint, unit: String, onTap: () -> Unit, onLongPress: () -> Unit) {
+    Column(Modifier.fillMaxWidth().combinedClickable(onClick = onTap, onLongClick = onLongPress).padding(vertical = 6.dp)) {
         Row {
             Text(p.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text(p.code, modifier = Modifier.weight(1f))
-            if (g == null) Text("h %.3f m".format(Locale.US, p.ellipsoidHeight), fontFamily = FontFamily.Monospace)
+            if (!p.hasGrid && p.ellipsoidHeight != null) Text("h %.3f m".format(Locale.US, p.ellipsoidHeight), fontFamily = FontFamily.Monospace)
         }
-        if (g != null) {
-            Text(
-                "N %.3f  E %.3f  %s %.3f".format(Locale.US, g.northing, g.easting, if (g.heightType == HeightType.ORTHOMETRIC) "Z" else "h", g.elevation),
-                fontFamily = FontFamily.Monospace,
-            )
+        if (p.hasGrid) {
+            val z = p.elevation?.let { "  %s %.3f".format(Locale.US, if (p.heightType == HeightType.ELLIPSOIDAL) "h" else "Z", it) } ?: ""
+            Text("N %.3f  E %.3f%s %s".format(Locale.US, p.northing, p.easting, z, unit), fontFamily = FontFamily.Monospace)
+        }
+        if (p.attributes.isNotEmpty()) {
+            Text(p.attributes.entries.joinToString("  ") { "${it.key}=${it.value}" }, style = MaterialTheme.typography.bodySmall, maxLines = 2)
         }
         Text(
-            "H ${m(p.horizontalSigma)}  V ${m(p.verticalSigma)}" + if (p.observationCount > 1) "  · ${p.observationCount} obs" else "",
+            when (p.source) {
+                PointSource.GNSS -> "H ${m(p.horizontalSigma)}  V ${m(p.verticalSigma)}" + if (p.observationCount > 1) "  · ${p.observationCount} obs" else ""
+                PointSource.KEYED -> "Keyed in"
+                PointSource.COMPUTED -> "Computed" + if (p.note.isNotBlank()) ": ${p.note}" else ""
+                PointSource.IMPORTED -> "Imported"
+            },
             style = MaterialTheme.typography.bodySmall,
             fontFamily = FontFamily.Monospace,
+            maxLines = 1,
         )
     }
     HorizontalDivider()
+}
+
+/** Codes from the library that start with the last word typed; tap to complete it. */
+@Composable
+private fun CodeSuggestions(lib: FeatureLibrary, field: String, enabled: Boolean, onPick: (String) -> Unit) {
+    val words = field.trimEnd().split(Regex("\\s+"))
+    val last = if (field.endsWith(" ")) "" else words.lastOrNull().orEmpty()
+    val matches = remember(lib, last) {
+        if (last.isEmpty() || lib.find(last) != null) emptyList() else lib.search(last, limit = 12)
+    }
+    if (matches.isEmpty()) return
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        matches.forEach { c ->
+            SuggestionChip(
+                enabled = enabled,
+                onClick = { onPick((words.dropLast(1) + c.code).joinToString(" ")) },
+                label = {
+                    Text(
+                        c.code + when (c.type) { FeatureType.LINE -> " ⟋"; FeatureType.POLYGON -> " ▱"; else -> "" } +
+                            if (c.description.isNotBlank()) " · ${c.description}" else "",
+                        maxLines = 1,
+                    )
+                },
+            )
+        }
+    }
+}
+
+/** One field per library attribute, checked as the crew types. */
+@Composable
+private fun AttributeForm(attrs: List<AttributeDef>, values: Map<String, String>, enabled: Boolean, onChange: (String, String) -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Attributes", fontWeight = FontWeight.SemiBold)
+            attrs.forEach { a ->
+                val v = values[a.name].orEmpty()
+                val problem = a.validate(v)
+                val label = a.name + if (a.required) " *" else ""
+                when (a) {
+                    is AttributeDef.Choice -> {
+                        Text(label, style = MaterialTheme.typography.bodySmall, color = if (problem != null) MaterialTheme.colorScheme.error else Color.Unspecified)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            a.options.forEach { o -> FilterChip(v.equals(o, true), { onChange(a.name, if (v.equals(o, true)) "" else o) }, { Text(o) }, enabled = enabled) }
+                        }
+                        if (a.allowOther) OutlinedTextField(v, { onChange(a.name, it) }, Modifier.fillMaxWidth(), label = { Text("Other") }, singleLine = true, enabled = enabled)
+                    }
+                    is AttributeDef.Photo -> Text("$label: photos arrive in a later update", style = MaterialTheme.typography.bodySmall)
+                    is AttributeDef.Date -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            v, { onChange(a.name, it) }, Modifier.weight(1f), label = { Text(label) }, singleLine = true, enabled = enabled,
+                            placeholder = { Text("yyyy-mm-dd") }, isError = problem != null,
+                            supportingText = problem?.let { { Text(it) } },
+                        )
+                        OutlinedButton(enabled = enabled, onClick = { onChange(a.name, java.time.LocalDate.now().toString()) }) { Text("Today") }
+                    }
+                    is AttributeDef.Number -> OutlinedTextField(
+                        v, { onChange(a.name, it) }, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, enabled = enabled,
+                        isError = problem != null, supportingText = problem?.let { { Text(it) } },
+                        keyboardOptions = KeyboardOptions(keyboardType = if (a.integer) KeyboardType.Number else KeyboardType.Decimal),
+                    )
+                    is AttributeDef.Text -> OutlinedTextField(
+                        v, { onChange(a.name, it) }, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, enabled = enabled,
+                        isError = problem != null, supportingText = problem?.let { { Text(it) } },
+                    )
+                }
+            }
+        }
+    }
 }
 
 private fun m(v: Double?) = v?.let { "%.3f".format(Locale.US, it) } ?: "—"

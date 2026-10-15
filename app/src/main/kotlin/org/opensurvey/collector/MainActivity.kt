@@ -31,8 +31,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,6 +40,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.opensurvey.collector.about.AboutScreen
 import org.opensurvey.collector.measure.MeasureScreen
 import org.opensurvey.collector.measure.MeasureViewModel
+import org.opensurvey.collector.cogo.CogoScreen
+import org.opensurvey.collector.cogo.CogoViewModel
+import org.opensurvey.collector.session.JobSession
+import org.opensurvey.collector.stakeout.StakeoutScreen
+import org.opensurvey.collector.stakeout.StakeoutViewModel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -96,21 +101,32 @@ private fun Context.pairedDevices(): List<PairedReceiver> {
         .sortedBy { it.name.lowercase() }
 }
 
+private enum class Screen(val label: String) { RECEIVER("Receiver"), MEASURE("Measure"), STAKE("Stake"), COGO("COGO"), ABOUT("About") }
+
 @Composable
 private fun AppRoot() {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // View models live as long as the activity, so switching tabs never loses work in progress.
     val measureVm: MeasureViewModel = viewModel()
+    val stakeVm: StakeoutViewModel = viewModel()
+    val cogoVm: CogoViewModel = viewModel()
+    val stake: (String) -> Unit = { name ->
+        JobSession.stakeTarget.value = name
+        tab = Screen.STAKE.ordinal
+    }
     Scaffold { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            TabRow(selectedTabIndex = tab) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Receiver") })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Measure") })
-                Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("About") })
+            ScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp) {
+                Screen.entries.forEach { s ->
+                    Tab(selected = tab == s.ordinal, onClick = { tab = s.ordinal }, text = { Text(s.label) })
+                }
             }
-            when (tab) {
-                0 -> StatusScreen()
-                1 -> MeasureScreen(measureVm) // scrolls itself (lazy list of points)
-                else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            when (Screen.entries[tab]) {
+                Screen.RECEIVER -> StatusScreen()
+                Screen.MEASURE -> MeasureScreen(measureVm, onStake = stake) // scrolls itself (lazy list of points)
+                Screen.STAKE -> StakeoutScreen(stakeVm)
+                Screen.COGO -> CogoScreen(cogoVm)
+                Screen.ABOUT -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
                     AboutScreen()
                 }
             }

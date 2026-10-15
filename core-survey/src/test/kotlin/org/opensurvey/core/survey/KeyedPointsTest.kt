@@ -105,6 +105,18 @@ class KeyedPointsTest {
         assertEquals(LengthUnit.US_SURVEY_FOOT.toMeters(g.elevation + 0.5), inMetres.elevation!!, 1e-9)
     }
 
+    @Test fun `PNEZD of all points includes keyed ones and matches the measured-only export`() = runBlocking {
+        val s = store()
+        val conv = GridConverter(sft, flatGeoid())
+        s.store(measured("100"))
+        s.storeKeyed(KeyedCoordinate("CP1", 1000.0, 2000.0, null, sft.encode(), code = "CTRL", attributes = mapOf("Set" to "rebar, cap")))
+        val all = JobPoints.combine(s.points().first(), s.keyedPoints().first(), conv)
+        val text = CsvExport.pnezdAll(all).text
+        val lines = text.split("\r\n").filter { it.isNotEmpty() }
+        assertEquals(CsvExport.pnezd(s.points().first(), conv).text.trimEnd(), lines[0])
+        assertEquals("CP1,1000.0000,2000.0000,,\"CTRL Set=rebar, cap\"", lines[1])
+    }
+
     @Test fun `keyed point validation`() {
         assertThrows(IllegalArgumentException::class.java) { KeyedCoordinate(" ", 1.0, 1.0, null, "") }
         assertThrows(IllegalArgumentException::class.java) { KeyedCoordinate("A", Double.NaN, 1.0, null, "") }

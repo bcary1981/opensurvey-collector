@@ -48,10 +48,37 @@ public object CsvExport {
         return Export(sb.toString(), ellipsoidOnly)
     }
 
+    /**
+     * PNEZD for every point in the job, measured and keyed, in the order they were stored.
+     * Points without grid coordinates are left out; a keyed point without elevation gets an
+     * empty elevation field.
+     */
+    public fun pnezdAll(points: List<JobPoint>, decimals: Int = 4, header: Boolean = false): Export {
+        require(decimals in 0..8)
+        val fmt = "%.${decimals}f"
+        val sb = StringBuilder()
+        if (header) sb.append(PNEZD_HEADER.joinToString(",")).append("\r\n")
+        val ellipsoidOnly = mutableListOf<String>()
+        for (p in points.filter { it.hasGrid }.sortedBy { it.storedAt }) {
+            if (p.heightType == HeightType.ELLIPSOIDAL) ellipsoidOnly += p.name
+            val row = listOf(
+                p.name,
+                fmt.format(Locale.US, p.northing),
+                fmt.format(Locale.US, p.easting),
+                p.elevation?.let { fmt.format(Locale.US, it) }.orEmpty(),
+                attribute(p.code, p.attributes),
+            )
+            sb.append(row.joinToString(",") { escape(it) }).append("\r\n")
+        }
+        return Export(sb.toString(), ellipsoidOnly)
+    }
+
     /** Code plus attributes, e.g. `VALVE Size=8in Material=Steel`. */
-    public fun attribute(p: SurveyPoint): String = buildList {
-        if (p.code.isNotBlank()) add(p.code.trim())
-        p.attributes.entries.sortedBy { it.key }.forEach { (k, v) -> if (v.isNotBlank()) add("$k=${v.trim()}") }
+    public fun attribute(p: SurveyPoint): String = attribute(p.code, p.attributes)
+
+    public fun attribute(code: String, attributes: Map<String, String>): String = buildList {
+        if (code.isNotBlank()) add(code.trim())
+        attributes.entries.sortedBy { it.key }.forEach { (k, v) -> if (v.isNotBlank()) add("$k=${v.trim()}") }
     }.joinToString(" ")
 
     public val GEODETIC_HEADER: List<String> = listOf(

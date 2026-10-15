@@ -24,7 +24,20 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.opensurvey.collector.session.JobSession
+import org.opensurvey.collector.session.Libraries
+import org.opensurvey.collector.session.Shots
+import org.opensurvey.core.codes.FeatureLibrary
+import org.opensurvey.core.codes.Json
+import org.opensurvey.core.codes.LibraryImport
 import org.opensurvey.core.geodesy.GeoidGrid
+import org.opensurvey.core.io.DxfExport
+import org.opensurvey.core.io.ExportData
+import org.opensurvey.core.io.GeoJsonExport
+import org.opensurvey.core.io.KmlExport
+import org.opensurvey.core.io.LandXmlExport
+import org.opensurvey.core.survey.CheckDeltas
+import org.opensurvey.core.survey.ContinuousTrigger
 import org.opensurvey.core.survey.AntennaSetup
 import org.opensurvey.core.survey.CoordinateSystem
 import org.opensurvey.core.survey.GridConverter
@@ -54,17 +67,39 @@ sealed interface MeasureUi {
     /** Measurement finished but the name exists: ask before storing. */
     data class ConfirmDuplicate(val point: MeasuredPoint) : MeasureUi
     data class Stored(val summary: String) : MeasureUi
+    /** Continuous topo running: points stored so far, and why the last epoch wasn't used. */
+    data class Continuous(val stored: Int, val last: String?, val waiting: String?) : MeasureUi
     data class Problem(val message: String) : MeasureUi
+}
+
+enum class MeasureMode(val label: String) {
+    TOPO("Topo"),
+    /** Measure an existing point to check it; never changes it. */
+    CHECK("Check"),
+    /** Store a point every so many metres / seconds while walking. */
+    CONTINUOUS("Continuous"),
 }
 
 data class MeasureForm(
     val pointName: String = "1",
     val code: String = "",
+    /** Attribute values for the code's library attributes, as typed. */
+    val attributes: Map<String, String> = emptyMap(),
+    val mode: MeasureMode = MeasureMode.TOPO,
+    /** Continuous: distance between points (job unit or metres) and/or seconds. */
+    val continuousDistance: String = "5",
+    val continuousSeconds: String = "",
     /** As typed, in [antennaUnit]. */
     val antennaHeight: String = "2.000",
     val antennaUnit: LengthUnit = LengthUnit.METER,
     val style: SurveyStyle = SurveyStyle.TOPO,
 )
+
+/** Attributes asked for by every library code in a code field ("MH VALVE" asks for both). */
+fun codeAttributes(lib: FeatureLibrary, codeField: String): List<org.opensurvey.core.codes.AttributeDef> =
+    org.opensurvey.core.codes.CodeParser.parse(codeField, lib).features
+        .flatMap { it.feature?.attributes.orEmpty() }
+        .distinctBy { it.name }
 
 /** Process-wide job library (one per app process, so job files are opened once). */
 object JobLibraryHolder {
@@ -80,11 +115,18 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
 
     val jobs: Flow<List<JobInfo>> = library.jobs()
 
-    private val _store = MutableStateFlow<JobStore?>(null)
+    // The open job is shared with Stakeout, COGO and the map.
+    private val _store = JobSession.store
     val store: StateFlow<JobStore?> = _store.asStateFlow()
+    val allPoints = JobSession.points
+    val library: StateFlow<FeatureLibrary?> = JobSession.library.asStateFlow()
+    private val libraries = Libraries(app)
     val points: Flow<List<SurveyPoint>> = _store.flatMapLatest { it?.points() ?: flowOf(emptyList()) }
 
     private val _form = MutableStateFlow(MeasureForm())
+
+    /** Last value used for each attribute name, carried forward to the next point. */
+    private var lastAttributes: Map<String, String> = emptyMap()
     val form: StateFlow<MeasureForm> = _form.asStateFlow()
 
     private val _ui = MutableStateFlow<MeasureUi>(MeasureUi.Ready)
@@ -93,11 +135,11 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
     private var session: MeasureSession? = null
     private var measureJob: Job? = null
 
-    private val _coordinateSystem = MutableStateFlow<CoordinateSystem?>(null)
+    private val _coordinateSystem = JobSession.coordinateSystem
     val coordinateSystem: StateFlow<CoordinateSystem?> = _coordinateSystem.asStateFlow()
 
     /** Grid conversion for the open job, or null until its coordinate system is set. */
-    private val _converter = MutableStateFlow<GridConverter?>(null)
+    private val _converter = JobSession.converter
     val converter: StateFlow<GridConverter?> = _converter.asStateFlow()
 
     private val geoidDir: File
@@ -108,7 +150,13 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
             // Pick up job files copied in over USB, and repair a lost or damaged job list.
             runCatching { library.refresh() }
             // Reopen the last job after a restart or crash, right where the crew left off.
-            prefs.getString(KEY_LAST_JOB, null)?.let { id -> open(id) }
+            prefs.getString(KEY_LAST_JOB, null)?.let { id -> if (_store.value == null) open(id) }
+        }
+        // Stakeout and COGO move the shared next name on; follow it unless the crew is mid-shot.
+        viewModelScope.launch {
+            JobSession.nextPointName.collect { n ->
+                if (measureJob?.isActive != true && _form.value.pointName != n) _form.value = _form.value.copy(pointName = n)
+            }
         }
     }
 
@@ -128,6 +176,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         _store.value = null
         _coordinateSystem.value = null
         _converter.value = null
+        JobSession.library.value = null
         prefs.edit().remove(KEY_LAST_JOB).apply()
     }
 
@@ -141,15 +190,81 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putString(KEY_LAST_JOB, id).apply()
         val unit = s.setting(KEY_ANTENNA_UNIT)?.let { runCatching { LengthUnit.valueOf(it) }.getOrNull() } ?: LengthUnit.METER
         val heightM = s.setting(JobSettings.ANTENNA_HEIGHT_M)?.toDoubleOrNull() ?: 2.0
+        val next = s.setting(JobSettings.NEXT_POINT_NAME) ?: "1"
+        JobSession.nextPointName.value = next
+        JobSession.library.value = s.setting(JobSettings.FEATURE_LIBRARY)?.let { libraries.load(it) }
+        val lastAttrs = s.setting(JobSettings.LAST_ATTRIBUTES)?.let { parseAttributes(it) }.orEmpty()
+        lastAttributes = lastAttrs
         _form.value = MeasureForm(
-            pointName = s.setting(JobSettings.NEXT_POINT_NAME) ?: "1",
+            pointName = next,
             code = s.setting(JobSettings.LAST_CODE).orEmpty(),
             antennaHeight = formatHeight(unit.fromMeters(heightM)),
             antennaUnit = unit,
             style = SurveyStyle.PRESETS.firstOrNull { it.name == s.setting(JobSettings.STYLE) } ?: SurveyStyle.TOPO,
         )
+        _form.value = _form.value.let { it.copy(attributes = defaultsFor(it.code)) }
+        syncAntenna()
         applyCoordinateSystem(CoordinateSystem.decode(s.setting(JobSettings.COORDINATE_SYSTEM)))
         _ui.value = MeasureUi.Ready
+    }
+
+    // --- Feature library -----------------------------------------------------------------
+
+    fun libraryIds(): List<String> = libraries.list()
+
+    fun importLibrary(uri: Uri) = viewModelScope.launch {
+        val (id, result) = runCatching { libraries.import(uri) }.getOrElse {
+            return@launch problem("Library not loaded: ${it.message ?: "unreadable file"}")
+        }
+        useLibrary(id, result)
+    }
+
+    fun selectLibrary(id: String?) = viewModelScope.launch {
+        val store = _store.value ?: return@launch
+        if (id == null) {
+            store.putSetting(JobSettings.FEATURE_LIBRARY, "")
+            JobSession.library.value = null
+            return@launch
+        }
+        val lib = libraries.load(id) ?: return@launch problem("Library $id can't be read")
+        useLibrary(id, LibraryImport(lib, emptyList()))
+    }
+
+    private suspend fun useLibrary(id: String, result: LibraryImport) {
+        _store.value?.putSetting(JobSettings.FEATURE_LIBRARY, id)
+        JobSession.library.value = result.library
+        _form.value = _form.value.let { it.copy(attributes = defaultsFor(it.code)) }
+        val w = result.warnings
+        _ui.value = MeasureUi.Stored(
+            "Library \"${result.library.name}\": ${result.library.codes.size} codes" +
+                if (w.isEmpty()) "" else ". ${w.size} note(s): " + w.take(3).joinToString("; ") + if (w.size > 3) "…" else "",
+        )
+    }
+
+    private fun defaultsFor(code: String): Map<String, String> =
+        JobSession.library.value?.defaults(code, lastAttributes).orEmpty()
+
+    /** Sets the code; attributes switch to that code's, pre-filled with the last values used. */
+    fun setCode(code: String) {
+        val f = _form.value
+        val lib = JobSession.library.value
+        val names = lib?.let { l -> codeAttributes(l, code).map { it.name }.toSet() }.orEmpty()
+        val kept = f.attributes.filterKeys { it in names }
+        _form.value = f.copy(code = code, attributes = defaultsFor(code) + kept)
+    }
+
+    fun setAttribute(name: String, value: String) {
+        _form.value = _form.value.let { it.copy(attributes = it.attributes + (name to value)) }
+    }
+
+    private fun parseAttributes(json: String): Map<String, String> =
+        runCatching { (Json.parse(json) as Map<*, *>).entries.associate { (k, v) -> k.toString() to v.toString() } }.getOrDefault(emptyMap())
+
+    private fun syncAntenna() {
+        val f = _form.value
+        f.antennaHeight.trim().toDoubleOrNull()?.let { h ->
+            runCatching { AntennaSetup(f.antennaUnit.toMeters(h)) }.getOrNull()?.let { JobSession.antenna.value = it }
+        }
     }
 
     // --- Coordinate system ----------------------------------------------------------------
@@ -212,6 +327,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
 
     fun updateForm(f: MeasureForm) {
         _form.value = f
+        syncAntenna()
     }
 
     /** Cycles m → ift → sft, converting the typed height so the physical height is unchanged. */
@@ -223,6 +339,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
             antennaUnit = next,
             antennaHeight = meters?.let { formatHeight(next.fromMeters(it)) } ?: f.antennaHeight,
         )
+        syncAntenna()
     }
 
     // --- Measuring ----------------------------------------------------------------------
@@ -235,11 +352,18 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
             return problem("Connect the receiver first")
         }
         val f = _form.value
+        val lib = JobSession.library.value
+        val attrs = lib?.let { l -> codeAttributes(l, f.code).mapNotNull { a -> f.attributes[a.name]?.trim()?.takeIf { it.isNotEmpty() }?.let { a.name to it } }.toMap() }.orEmpty()
+        lib?.validate(f.code, attrs)?.takeIf { it.isNotEmpty() }?.let { problems ->
+            return problem(problems.values.joinToString("; "))
+        }
+        if (f.mode == MeasureMode.CONTINUOUS) return startContinuous(store, manager, f, attrs)
         val request = try {
             val height = f.antennaHeight.trim().toDoubleOrNull() ?: error("Enter the antenna height")
             MeasureRequest(
                 pointName = f.pointName.trim(),
                 code = f.code.trim(),
+                attributes = attrs,
                 antenna = AntennaSetup(f.antennaUnit.toMeters(height)),
                 style = f.style,
             )
@@ -270,7 +394,8 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
                         is MeasureProgress.Failed -> _ui.value = MeasureUi.Problem(p.reason)
                         is MeasureProgress.Completed -> {
                             watchdog.cancel() // the shot is in hand; storing doesn't need the link
-                            save(store, p.point, addToExisting = false)
+                            if (f.mode == MeasureMode.CHECK) saveCheck(store, p.point)
+                            else save(store, p.point, addToExisting = false)
                         }
                     }
                 }
@@ -281,7 +406,80 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
     fun cancelMeasure() {
         session?.cancel()
         measureJob?.cancel()
-        if (_ui.value is MeasureUi.Measuring) _ui.value = MeasureUi.Ready
+        if (_ui.value is MeasureUi.Measuring || _ui.value is MeasureUi.Continuous) _ui.value = MeasureUi.Ready
+    }
+
+    /** Check shot: stored as a check observation, compared with the point's coordinates. */
+    private suspend fun saveCheck(store: JobStore, point: MeasuredPoint) {
+        val name = point.request.pointName
+        val existing = JobSession.find(allPoints.value, name)
+        if (existing == null) return problem("There is no point $name to check. Nothing stored.")
+        runCatching { store.storeCheck(point) }.getOrElse { return problem("NOT STORED: ${it.message}") }
+        Shots.beep()
+        val conv = _converter.value
+        val d = conv?.let { CheckDeltas.of(existing, it.convert(point.latitude, point.longitude, point.groundEllipsoidHeight)) }
+        val u = conv?.system?.unit?.symbol.orEmpty()
+        _ui.value = MeasureUi.Stored(
+            if (d == null) "Check on $name stored (no grid comparison without a coordinate system)"
+            else "Check $name: ΔN %.3f ΔE %.3f%s · horizontal %.3f %s".format(
+                Locale.US, d.dNorth, d.dEast, d.dElevation?.let { " ΔZ %.3f".format(Locale.US, it) } ?: "", d.horizontal, u,
+            ),
+        )
+    }
+
+    /** Continuous topo: one-epoch points at a set spacing until stopped. */
+    private fun startContinuous(store: JobStore, manager: org.opensurvey.platform.gnss.GnssConnectionManager, f: MeasureForm, attrs: Map<String, String>) {
+        val unit = _converter.value?.system?.unit ?: LengthUnit.METER
+        val trigger = try {
+            ContinuousTrigger(
+                distanceMeters = f.continuousDistance.trim().toDoubleOrNull()?.let(unit::toMeters),
+                interval = f.continuousSeconds.trim().toDoubleOrNull()?.let { java.time.Duration.ofMillis((it * 1000).toLong()) },
+            )
+        } catch (e: IllegalArgumentException) {
+            return problem(e.message ?: "Check the continuous settings")
+        }
+        val height = f.antennaHeight.trim().toDoubleOrNull() ?: return problem("Enter the antenna height")
+        val antenna = runCatching { AntennaSetup(f.antennaUnit.toMeters(height)) }.getOrElse { return problem(it.message ?: "Check the antenna height") }
+        var count = 0
+        var lastName: String? = null
+        _ui.value = MeasureUi.Continuous(0, null, null)
+        measureJob = viewModelScope.launch {
+            val watchdog = launch {
+                manager.connection.first { it !is ConnectionState.Connected }
+                _ui.value = MeasureUi.Problem("Receiver link lost: continuous topo stopped after $count point(s)")
+                measureJob?.cancel()
+            }
+            manager.epochs.collect { e ->
+                val lat = e.latitude ?: return@collect
+                val lon = e.longitude ?: return@collect
+                val now = java.time.Instant.now()
+                if (!trigger.isDue(lat, lon, now)) return@collect
+                val name = JobSession.nextPointName.value
+                val req = runCatching {
+                    MeasureRequest(name, f.code.trim(), attrs, antenna, ContinuousTrigger.STYLE)
+                }.getOrElse { _ui.value = MeasureUi.Problem(it.message ?: "Bad point name"); measureJob?.cancel(); return@collect }
+                when (val p = MeasureSession(req).onEpoch(e)) {
+                    is MeasureProgress.Completed -> {
+                        val r = runCatching { store.store(p.point) }.getOrNull()
+                        if (r is StoreResult.Stored) {
+                            trigger.stored(lat, lon, now)
+                            count++
+                            lastName = name
+                            val next = PointNames.nextFree(name, store.pointNames())
+                            store.putSetting(JobSettings.NEXT_POINT_NAME, next)
+                            JobSession.nextPointName.value = next
+                            _ui.value = MeasureUi.Continuous(count, lastName, null)
+                        } else {
+                            // Name taken: move on to a free one and try at the next epoch.
+                            JobSession.nextPointName.value = PointNames.nextFree(name, store.pointNames())
+                        }
+                    }
+                    is MeasureProgress.Collecting -> _ui.value = MeasureUi.Continuous(count, lastName, p.lastRejection?.message)
+                    is MeasureProgress.Failed -> _ui.value = MeasureUi.Continuous(count, lastName, p.reason)
+                }
+            }
+            watchdog.cancel()
+        }
     }
 
     /** Duplicate name answered: store as another observation of the same point. */
@@ -321,11 +519,16 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
                 val req = point.request
                 val next = PointNames.nextFree(result.pointName, store.pointNames())
                 store.putSetting(JobSettings.NEXT_POINT_NAME, next)
+                JobSession.nextPointName.value = next
                 store.putSetting(JobSettings.LAST_CODE, req.code)
+                if (req.attributes.isNotEmpty()) {
+                    lastAttributes = lastAttributes + req.attributes
+                    store.putSetting(JobSettings.LAST_ATTRIBUTES, Json.write(lastAttributes, indent = ""))
+                }
                 store.putSetting(JobSettings.ANTENNA_HEIGHT_M, req.antenna.heightToArpMeters.toString())
                 store.putSetting(JobSettings.STYLE, req.style.name)
                 store.putSetting(KEY_ANTENNA_UNIT, _form.value.antennaUnit.name)
-                _form.value = _form.value.copy(pointName = next)
+                _form.value = _form.value.let { it.copy(pointName = next, attributes = defaultsFor(it.code)) }
                 _ui.value = MeasureUi.Stored(summary(result.pointName, point, result.isNewPoint))
             }
         }
@@ -340,26 +543,40 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    enum class ExportFormat(val label: String, val extension: String) {
-        PNEZD("PNEZD (Point, Northing, Easting, Elevation, Attribute)", "csv"),
-        GEODETIC("Latitude / longitude / ellipsoid height", "csv"),
+    enum class ExportFormat(val label: String, val extension: String, val mime: String, val suffix: String, val needsGrid: Boolean) {
+        PNEZD("PNEZD (Point, Northing, Easting, Elevation, Attribute)", "csv", "text/csv", "_PNEZD", true),
+        DXF("DXF drawing (points, linework, arcs)", "dxf", "application/dxf", "", true),
+        LANDXML("LandXML 1.2 (points and linework)", "xml", "application/xml", "", true),
+        KML("KML for Google Earth", "kml", "application/vnd.google-earth.kml+xml", "", true),
+        GEOJSON("GeoJSON (GIS)", "geojson", "application/geo+json", "", true),
+        GEODETIC("Latitude / longitude / ellipsoid height (CSV)", "csv", "text/csv", "_geodetic", false),
     }
 
-    /** PNEZD needs grid coordinates, so it requires the job's coordinate system. */
-    fun canExport(format: ExportFormat): Boolean = format != ExportFormat.PNEZD || _converter.value != null
+    /** Grid formats need the job's coordinate system. */
+    fun canExport(format: ExportFormat): Boolean = !format.needsGrid || _converter.value != null
 
     fun exportCsv(uri: Uri, format: ExportFormat) = viewModelScope.launch {
         val store = _store.value ?: return@launch
         val points = store.points().first()
+        val conv = _converter.value
+        val all = org.opensurvey.core.survey.JobPoints.combine(points, store.keyedPoints().first(), conv)
+        fun data(): ExportData = ExportData.build(
+            store.job.name, all, JobSession.library.value, conv?.system?.unit, conv?.outputEpsg,
+            conv?.let { c -> { n: Double, e: Double -> c.toGeodetic(n, e, null).let { g -> g.latitude to g.longitude } } },
+        )
         val (text, note) = when (format) {
             ExportFormat.PNEZD -> {
-                val conv = _converter.value ?: return@launch problem("Set the job's coordinate system before exporting PNEZD")
-                val out = CsvExport.pnezd(points, conv)
+                val c = conv ?: return@launch problem("Set the job's coordinate system before exporting PNEZD")
+                val out = CsvExport.pnezdAll(all)
                 val heights = if (out.ellipsoidHeightPoints.isEmpty()) "" else
                     " ${out.ellipsoidHeightPoints.size} point(s) have ellipsoid heights, not elevations (no geoid coverage)."
-                out.text to "Exported ${points.size} points as PNEZD in ${unitName(conv.system.unit)}.$heights"
+                out.text to "Exported ${all.count { it.hasGrid }} points as PNEZD in ${unitName(c.system.unit)}.$heights"
             }
-            ExportFormat.GEODETIC -> CsvExport.geodetic(points) to "Exported ${points.size} points as latitude/longitude"
+            ExportFormat.GEODETIC -> CsvExport.geodetic(points) to "Exported ${points.size} measured points as latitude/longitude"
+            ExportFormat.DXF -> data().let { d -> DxfExport.write(d) to "Exported ${d.gridPoints.size} points and ${d.linework.size} lines to DXF" }
+            ExportFormat.LANDXML -> data().let { d -> LandXmlExport.write(d) to "Exported ${d.gridPoints.size} points and ${d.linework.size} lines to LandXML" }
+            ExportFormat.KML -> data().let { d -> KmlExport.write(d) to "Exported ${d.points.size} points and ${d.linework.size} lines to KML" }
+            ExportFormat.GEOJSON -> data().let { d -> GeoJsonExport.write(d) to "Exported ${d.points.size} points and ${d.linework.size} lines to GeoJSON" }
         }
         val ok = withContext(Dispatchers.IO) {
             runCatching {

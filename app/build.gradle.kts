@@ -51,6 +51,7 @@ licensee {
 dependencies {
     implementation(project(":platform-gnss"))
     implementation(project(":data"))
+    implementation(project(":core-io"))
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
