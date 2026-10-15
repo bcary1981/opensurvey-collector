@@ -3,7 +3,7 @@
 [![CI](https://github.com/bcary1981/opensurvey-collector/actions/workflows/ci.yml/badge.svg)](https://github.com/bcary1981/opensurvey-collector/actions/workflows/ci.yml)
 
 Free, open-source Android data collector for GNSS/RTK land surveying and pipeline integrity work.
-Current state: Phase 2 (field-complete GNSS) done. A crew can connect a receiver and a utility locator, run NTRIP, open a job, calibrate to local control, load a feature library, measure coded topo with attributes and photos (static, continuous or check shots), key in, import or compute points with COGO, edit points with a recorded reason, stake points and lines, see everything on a map (with saved offline areas), and export PNEZD, DXF, LandXML, KML, GeoJSON and survey and stakeout reports.
+Current state: Phase 3 (design data and instruments) done. A crew can connect a receiver and a utility locator, run NTRIP, open a job, calibrate to local control, load a feature library, measure coded topo with attributes and photos (static, continuous or check shots), key in, import or compute points with COGO, edit points with a recorded reason, stake points and lines, see everything on a map (with saved offline areas), and export PNEZD, DXF, LandXML, KML, GeoJSON and survey and stakeout reports. Phase 3 adds road alignments and surfaces from LandXML (stake to station/offset and to a DTM, volumes), ITRF-to-NAD83 and custom projections, Leica total stations, laser offsets and a base station relay to any NTRIP caster.
 
 > Working name and package `org.opensurvey`. Rename once the product name is chosen
 > (avoid vendor names and sound-alikes).
@@ -17,11 +17,13 @@ Current state: Phase 2 (field-complete GNSS) done. A crew can connect a receiver
 | `:core-cogo` | Coordinate geometry: inverse, bearing/distance, turned angle, intersections (bearing-bearing, bearing-distance, distance-distance, four-point), points from a baseline, projections to lines and arcs, bisectors, subdivision, rotate/scale/translate, areas with arcs, area subdivision (hinge and parallel), curve and triangle solutions, deflection tables, weighted point averaging, compass and transit traverse adjustment, point and line stakeout deltas | No, pure Kotlin |
 | `:core-codes` | Feature libraries: point/line/polygon codes, typed attributes (text, number with range and decimals, pick list, date, photo) with validation and carried-forward defaults, code search, and automatic linework from control words (start, end, close, arc start/end, string numbers, several codes per point). Library files: our JSON format, CSV code lists, and FXL import (best effort, every skipped item reported) | No, pure Kotlin |
 | `:core-survey` | Survey styles (Topo, Rapid point, Observed control), per-epoch tolerance checks, `MeasureSession` (averaging, fix-loss restart, timeout, spread check), antenna setup, length units, point auto-naming, grid conversion both ways, keyed/computed/imported points stored in grid as entered, check shots, continuous-topo trigger, the `JobStore` contract with an in-memory reference, PNEZD and geodetic CSV export | No, pure Kotlin |
+| `:core-design` | Alignments (lines, arcs, clothoid spirals, station/offset both ways, vertical profiles with parabolic curves), TIN surfaces (Delaunay, elevation lookup, exact and gridded volumes), LandXML import of alignments, profiles and surfaces | No, pure Kotlin |
+| `:core-instruments` | Leica GeoCOM client (measure, orientation, turn to, ATR) and laser rangefinder parsing | No, pure Kotlin |
 | `:core-io` | Exchange formats: DXF R12 (a layer per code, 3D polylines, true arcs), LandXML 1.2 (CgPoints, lines, curves), KML, GeoJSON, and CSV point import in the common column orders | No, pure Kotlin |
-| `:platform-ntrip` | NTRIP v1/v2 client, source table, GGA uplink, RTCM 3 monitor | No, plain JVM |
+| `:platform-ntrip` | NTRIP v1/v2 client, source table, GGA uplink, RTCM 3 monitor; NTRIP server (base relay) and RTCM frame extraction | No, plain JVM |
 | `:platform-gnss` | Bluetooth SPP transport, `GnssConnectionManager`, raw logger, foreground `GnssService` owning the receiver link and NTRIP, `GnssHub` | Yes |
 | `:data` | Room implementation of `JobStore`: one SQLite file per job, WAL + `synchronous=FULL`, append-only observations, epochs and keyed coordinates, soft deletes with history, rolling backups. Schema v2 (keyed points, check shots) migrates v1 files automatically | Yes |
-| `:app` | **Receiver**: connect, live solution, NTRIP, utility locator. **Map**: MapLibre with streets (OpenFreeMap) or USGS imagery/topo, job points, linework and rover; tap a point to stake it; save areas for offline use. **Measure**: jobs, coordinate system, feature library, code suggestions, attribute forms with photos, topo / check / continuous, locator readings, point actions (stake, edit, photo, delete), import, export and reports. **Stake**: point and line stakeout with bullseye and as-staked records. **COGO**: key in, inverse, bearing–distance, intersections, from-line, area, site calibration | Yes |
+| `:app` | **Receiver**: connect, live solution, NTRIP, utility locator. **Map**: MapLibre with streets (OpenFreeMap) or USGS imagery/topo, job points, linework and rover; tap a point to stake it; save areas for offline use. **Measure**: jobs, coordinate system, feature library, code suggestions, attribute forms with photos, topo / check / continuous, locator readings, point actions (stake, edit, photo, delete), import, export and reports. **Stake**: point and line stakeout with bullseye and as-staked records. **COGO**: key in, inverse, bearing–distance, intersections, from-line, area, taped sides, volumes, site calibration. **Total station**: Leica GeoCOM setup, measure, stake. Receiver tab also holds the locator, laser and base relay | Yes |
 
 ## Build and run
 
@@ -33,7 +35,7 @@ Current state: Phase 2 (field-complete GNSS) done. A crew can connect a receiver
 Without an Android SDK, only the JVM modules are included:
 
 ```
-./gradlew :core-nmea:test :core-geodesy:test :core-cogo:test :core-codes:test :core-survey:test :core-io:test :platform-ntrip:test
+./gradlew :core-nmea:test :core-geodesy:test :core-cogo:test :core-codes:test :core-survey:test :core-io:test :core-design:test :core-instruments:test :platform-ntrip:test
 ```
 
 With a phone or emulator attached, the Room store's on-device tests:
@@ -74,6 +76,14 @@ With a phone or emulator attached, the Room store's on-device tests:
 5. On the map, **Offline → Save this view** over the site before driving out of coverage.
 6. **Receiver → Utility locator**: connect, look at "What it sends", choose labelled values or column numbers. Depth and current then go into each shot's attributes.
 
+**Design, datums and instruments**
+1. **Files → Import design** with the project's LandXML (alignment with profile, and a surface). The alignment shows on the map. **Stake → Alignment**: walk the centreline and read station, offset and cut/fill; enter a station and offset to stake it. **Stake → Surface** gives cut/fill to the DTM anywhere on it.
+2. **COGO → Volumes**: the surface against a pad elevation; **Taped sides**: two shot building corners and the taped lengths.
+3. If corrections come from a PPP/RTX service, set **Receiver positions are in → ITRF2014/2020** in the coordinate system; check a NAD83 control point.
+4. **Total station**: connect a Leica instrument, set up on a known point with a backsight (check the distance and height errors) or by resection, measure and store, then stake a point with **Turn to point** and the in/out, left/right display.
+5. **Receiver → Laser rangefinder**, then Measure → **Laser offset**: each shot stores a point offset from the rod.
+6. **Receiver → Base station relay**: with a base receiver connected and sending RTCM 3, relay it to a caster mountpoint; connect a rover to that mountpoint.
+
 ### Exports
 
 - **PNEZD (default):** `Point Number,Northing,Easting,Elevation,Attribute`, comma-separated, no header row, in the job's unit, 4 decimals, measured and keyed points in the order stored. The attribute column is the feature code followed by any attributes (`VALVE Size=8in`). Foot-unit State Plane output uses the zones' EPSG foot definitions, so it matches Civil 3D, Carlson and other office software to 0.00001 ft. Points without geoid coverage carry ellipsoid heights and the app says which ones.
@@ -97,22 +107,24 @@ With a phone or emulator attached, the Room store's on-device tests:
 
 ## Test status
 
-193 JVM tests pass:
+209 JVM tests pass:
 
 - `:core-nmea` (36): framing, binary interleave, checksums, hemispheres, precision, multi-constellation, epoch pairing.
-- `:core-geodesy` (20): TM and LCC against PROJ, all State Plane zones in metres and EPSG feet, UTM, scale and convergence, geoid grids, site calibration.
-- `:core-cogo` (28): angle formats, every intersection, arcs and polylines, areas and subdivision, curve and triangle solutions, averaging, traverse closure and adjustment, stakeout deltas.
+- `:core-geodesy` (23): TM and LCC against PROJ, all State Plane zones in metres and EPSG feet, UTM, scale and convergence, geoid grids, site calibration, ITRF2014→NAD83(2011) against PROJ, custom projections.
+- `:core-cogo` (31): angle formats, every intersection, arcs and polylines, areas and subdivision, curve and triangle solutions, averaging, traverse adjustment, stakeout deltas, total station setup and reduction, resection (with and without distances), taped sides.
 - `:core-codes` (16): attribute validation, library rules, code parsing, linework, JSON round trip, CSV code lists, FXL import, DTDs refused.
-- `:core-survey` (45): measurement sessions and tolerances, units, antenna offsets, grid conversion both ways, site calibration (known rotation, scale, shift and tilt recovered; round trip; pair problems), point edits, keyed points in one name space with measured ones, check shots, continuous trigger, PNEZD and geodetic CSV, the full `JobStore` contract.
+- `:core-survey` (46): measurement sessions and tolerances, units, antenna offsets, grid conversion both ways, receiver datum, site calibration, point edits, keyed points, check shots, continuous trigger, PNEZD and geodetic CSV, the full `JobStore` contract.
 - `:core-io` (10): arcs as exact bulges, DXF, LandXML, KML, GeoJSON, CSV import, survey and stakeout reports, locator parsing.
-- `:platform-ntrip` (27): protocol, chunked v2, source table, CRC-24Q, 1005/1006, and full sessions against a fake caster.
+- `:core-design` (7): line–arc–line stationing, station/offset off every element and the ends, clothoid against the series solution, vertical curves, TIN elevations and exact volumes, surface against surface, LandXML import with spirals, pntRef and faces.
+- `:core-instruments` (5): GeoCOM requests, units, errors and warnings; laser sentences with and without checksum.
+- `:platform-ntrip` (31): protocol, chunked v2, source table, CRC-24Q, 1005/1006, full client sessions against a fake caster, NTRIP server (v1 and v2) and RTCM frame extraction.
 - `:platform-gnss` (4): connection manager with a fake transport.
 
 CI also builds the debug APK and runs Android lint on every push. Written but not yet run (they need a device or emulator): 9 on-device tests in `:data` (persistence across reopen, duplicate handling, soft delete, backup on close, job list rebuild, junk files left untouched, keyed points and check shots, point edits, v1→v3 migration).
 
 ## Roadmap
 
-The full capability plan, measured against the leading commercial collector and limited to what free software can do, is in [docs/feature-parity.md](docs/feature-parity.md). Phase 2 (field-complete GNSS) is complete; next is Phase 3 (alignments, surfaces, more datums via PROJ, Leica total stations, base relay, CAD).
+The full capability plan, measured against the leading commercial collector and limited to what free software can do, is in [docs/feature-parity.md](docs/feature-parity.md). Phases 2 and 3 are complete. Next is Phase 4 (RTKLIB post-processing, echo sounders, cadastral checks, WFS), with the Phase 3 carry-overs: CAD toolbar, layer manager, data quality graph, PROJ grid shifts and offline map files.
 
 ## Third-party code and contributions
 

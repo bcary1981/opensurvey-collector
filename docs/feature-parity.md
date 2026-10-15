@@ -33,8 +33,8 @@ proprietary protocol, service or licence
 | Any GNSS receiver over Bluetooth SPP | ✅ | `:platform-gnss` |
 | Receiver emulator / simulated connection | 🗓️ P2 | Replay recorded raw NMEA logs as a transport (logs are already kept) |
 | Proprietary receiver functions (tilt/IMU, xFill, RTX, radio config) | ⛔ / 🗓️ | Only where a receiver documents its protocol (e.g. u-blox UBX, Septentrio SBF); otherwise use the receiver's web UI |
-| Total stations (conventional, robotic) | 🗓️ P3 | Leica GeoCOM (published); others as protocols are documented |
-| Laser rangefinders | 🗓️ P3 | Bluetooth laser offsets (common NMEA-like and LTI protocols) |
+| Total stations (conventional, robotic) | ✅ Leica GeoCOM · 🗓️ others | Backsight and resection setups, measure, turn-to-point stakeout; other makes as protocols are documented |
+| Laser rangefinders | ✅ | `$PLTIT,HV` output; offset points from the rod with declination and grid convergence |
 | Echo sounders | 🗓️ P4 | NMEA depth sentences (DBT/DPT) |
 | Utility locators | ✅ generic · 🗓️ model presets | Bluetooth locator output read by labels or columns into point attributes (depth, current, frequency, signal); presets per model from real sample output |
 
@@ -54,8 +54,8 @@ proprietary protocol, service or licence
 | Capability | Status | Open-source approach |
 | --- | --- | --- |
 | Coordinate system: State Plane, UTM | ✅ | `:core-geodesy`, all 122 SPCS 83 zones, PROJ-verified |
-| Other national/regional projections and datums | 🗓️ P3 | PROJ via NDK + PROJ-data grids (licences per grid) |
-| Datum transformations (time-dependent, grid shifts) | 🗓️ P3 | PROJ |
+| Other national/regional projections and datums | ✅ custom TM/LCC · 🗓️ PROJ | Any Transverse Mercator or Lambert zone by its parameters (low-distortion, county, national grids); PROJ via NDK for the rest |
+| Datum transformations (time-dependent, grid shifts) | ✅ ITRF2014→NAD83(2011) · 🗓️ grid shifts | 14-parameter Helmert at the epoch of each observation, matches PROJ to 0.1 mm; NADCON/grid shifts via PROJ later |
 | Geoid models | ✅ | NGS GEOID18 `.bin` import; other geoids via PROJ GTX later |
 | Ground coordinate systems (project height, scale) | 🗓️ P2 | Combined factor already computed; add ground scaling about a project origin |
 | Scale factor only / no projection jobs | 🗓️ P2 | Local assumed coordinates |
@@ -79,7 +79,7 @@ proprietary protocol, service or licence
 | BIM/IFC models, point clouds, scans, AR | 🗓️ P5 / ⛔ | IFC via web-ifc (MPL) later; scanning needs instrument support |
 | Key in points, lines, arcs, notes | ✅ points · 🗓️ P2 rest | |
 | CAD drawing toolbar, snap-to | 🗓️ P3 | |
-| Create surface (TIN) and volumes | 🗓️ P3 | Delaunay triangulation in `:core-cogo` |
+| Create surface (TIN) and volumes | ✅ | `:core-design`: Delaunay TIN, exact volumes against an elevation, gridded against another surface |
 
 ### 5. COGO
 
@@ -97,9 +97,9 @@ proprietary protocol, service or licence
 | Triangle solutions (SSS, SAS, ASA, SSA with both cases) | 🔨 | |
 | Subdivide line and arc | 🔨 | |
 | Transformations: rotate/scale/translate, Helmert | ✅ Helmert · 🔨 RST | |
-| Seven-parameter transformation | 🗓️ P3 | |
+| Seven-parameter transformation | ✅ engine · 🗓️ UI for local points | Helmert (7 or 14 parameters) in `:core-geodesy` |
 | Traverse closure and adjustment (compass/Bowditch, transit) | 🔨 | Angular then linear adjustment, precision ratio |
-| Taped distances (structure sides) | 🗓️ P3 | |
+| Taped distances (structure sides) | ✅ | COGO → Taped sides, with misclosure |
 | Calculator | 🗓️ P2 | Survey calculator with DMS and RPN |
 
 ### 6. Surveys and measure methods (GNSS)
@@ -114,7 +114,7 @@ proprietary protocol, service or licence
 | Duplicate point tolerance and auto-average | 🔨 engine · 🗓️ P2 UI | |
 | Horizontal tilt offset / tilt-compensated points | ⛔ / 🗓️ | Needs IMU data the receiver publishes; supported where documented |
 | FastStatic / post-processed logging | 🗓️ P4 | Raw RINEX logging where the receiver streams raw data; process with RTKLIB (BSD-2) |
-| Base station setup and own-base corrections | 🗓️ P3 ➕ | Phone relays base RTCM to any NTRIP caster (NTRIP server), replacing paid relay services |
+| Base station setup and own-base corrections | ✅ ➕ | Phone relays the base receiver's RTCM to any NTRIP caster (v1 or v2) |
 | NMEA output, mock location for other apps | 🗓️ P2 | |
 | Data quality graph | 🗓️ P3 | Precision / satellites over time from stored epochs |
 | Cadastral tolerance checks | 🗓️ P4 | Configurable classes |
@@ -137,8 +137,8 @@ proprietary protocol, service or licence
 | Point stakeout deltas (N/S, E/W, left/right, forward/back, cut/fill) | ✅ | Relative to direction of travel or a reference |
 | Stakeout bullseye and big-number display | ✅ | |
 | Line, arc, polyline: to the item, station, station/offset, skew | ✅ line UI · 🗓️ P2 arc/polyline/skew UI | |
-| Alignments (LandXML horizontal + vertical) | 🗓️ P3 | |
-| Surfaces / DTM cut-fill | 🗓️ P3 | |
+| Alignments (LandXML horizontal + vertical) | ✅ | Lines, arcs, clothoid spirals, parabolic vertical curves; station/offset stakeout with profile cut/fill |
+| Surfaces / DTM cut-fill | ✅ | Stake → Surface mode |
 | As-staked points and stakeout reports | ✅ as-staked · 🗓️ P2 reports | |
 
 ### 9. Job data
@@ -167,6 +167,6 @@ proprietary protocol, service or licence
 | --- | --- | --- |
 | P1 (done) | GNSS foundation | NMEA, NTRIP, Bluetooth, jobs, Measure Topo, PNEZD, State Plane, geoid |
 | P2 | Field-complete GNSS collector | Done: map with offline areas, stakeout UI, COGO UI, site calibration, feature library + attribute forms, continuous/check points, point editing, photos, utility locators, CSV import, DXF/KML/LandXML/GeoJSON, survey and stakeout reports |
-| P3 | Design and instruments | Alignments, surfaces, PROJ for datums, total stations (GeoCOM), base station relay, CAD toolbar |
+| P3 | Design and instruments | Done: alignments, surfaces and volumes, ITRF→NAD83 and custom projections, Leica total stations, laser offsets, base relay, taped sides. Carried forward: CAD toolbar, layer manager, data quality graph, PROJ grids, own map files |
 | P4 | Specialist | Post-processing (RTKLIB), echo sounders, cadastral checks, WFS |
 | P5 | Ecosystem | Self-hosted sync, desktop app, BIM/IFC |
