@@ -42,7 +42,7 @@ class Libraries(private val context: Context) {
         val ext = display.substringAfterLast('.', "").lowercase()
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Could not read the file")
         require(bytes.size < 20_000_000) { "That file is too large to be a feature library" }
-        val text by lazy { bytes.toString(Charsets.UTF_8).removePrefix("﻿") }
+        val text by lazy { bytes.toString(Charsets.UTF_8).removePrefix("\uFEFF") }
         val result = when {
             ext == "json" || text.trimStart().startsWith("{") -> LibraryImport(LibraryFiles.fromJson(text), emptyList())
             ext == "fxl" || ext == "xml" || text.trimStart().startsWith("<") -> LibraryFiles.fromFxl(bytes.inputStream(), base)

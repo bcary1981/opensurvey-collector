@@ -34,7 +34,7 @@ public object CsvImport {
         val points = ArrayList<ImportedPoint>()
         val problems = ArrayList<String>()
         val names = HashSet<String>()
-        val lines = text.removePrefix("﻿").lines()
+        val lines = text.removePrefix("\uFEFF").lines()
         val delimiter = detectDelimiter(lines.firstOrNull { it.isNotBlank() } ?: "")
         lines.forEachIndexed { idx, raw ->
             val lineNo = idx + 1
