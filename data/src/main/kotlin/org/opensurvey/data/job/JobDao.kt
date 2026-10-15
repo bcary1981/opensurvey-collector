@@ -10,6 +10,16 @@ import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
+/** A point joined to its current observation, for the points list. */
+private const val POINT_ROWS = """
+    SELECT p.name AS name, o.code AS code, o.attributesJson AS attributesJson,
+           o.latitude AS latitude, o.longitude AS longitude,
+           o.groundEllipsoidHeight AS groundEllipsoidHeight,
+           o.horizontalSigma AS horizontalSigma, o.verticalSigma AS verticalSigma,
+           (SELECT COUNT(*) FROM observation c WHERE c.pointName = p.name) AS observationCount,
+           o.storedAtMillis AS storedAtMillis, p.source AS source
+    FROM point p JOIN observation o ON o.id = p.currentObservationId"""
+
 @Dao
 interface JobDao {
 
@@ -58,15 +68,4 @@ interface JobDao {
 
     @Query("SELECT COUNT(*) FROM observation")
     suspend fun observationCount(): Int
-
-    companion object {
-        const val POINT_ROWS = """
-            SELECT p.name AS name, o.code AS code, o.attributesJson AS attributesJson,
-                   o.latitude AS latitude, o.longitude AS longitude,
-                   o.groundEllipsoidHeight AS groundEllipsoidHeight,
-                   o.horizontalSigma AS horizontalSigma, o.verticalSigma AS verticalSigma,
-                   (SELECT COUNT(*) FROM observation c WHERE c.pointName = p.name) AS observationCount,
-                   o.storedAtMillis AS storedAtMillis, p.source AS source
-            FROM point p JOIN observation o ON o.id = p.currentObservationId"""
-    }
 }

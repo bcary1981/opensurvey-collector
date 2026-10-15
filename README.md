@@ -1,5 +1,7 @@
 # OpenSurvey Collector (working name)
 
+[![CI](https://github.com/bcary1981/opensurvey-collector/actions/workflows/ci.yml/badge.svg)](https://github.com/bcary1981/opensurvey-collector/actions/workflows/ci.yml)
+
 Free, open-source Android data collector for GNSS/RTK land surveying and pipeline integrity work.
 Current state: Phase 1 through milestone 2. A crew can connect a receiver, run NTRIP, open a job and measure topo points that are stored crash-safe, then export them.
 

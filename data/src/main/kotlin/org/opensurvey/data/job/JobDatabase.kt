@@ -29,7 +29,7 @@ abstract class JobDatabase : RoomDatabase() {
     companion object {
         fun open(context: Context, file: File): JobDatabase =
             Room.databaseBuilder(context.applicationContext, JobDatabase::class.java, file.absolutePath)
-                .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
+                .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
                 .addCallback(DurabilityCallback)
                 .build()
     }
