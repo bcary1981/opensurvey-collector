@@ -48,8 +48,15 @@ jobs:
       - name: Dependency license gate
         run: ./gradlew --stacktrace :app:licensee
 
+      # Compiler errors are repeated as annotations, so they show on the run summary.
       - name: Build debug APK
-        run: ./gradlew --stacktrace :app:assembleDebug
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug 2>&1 | tee build.log || {
+            grep -E '^e: |What went wrong|^> ' -A1 build.log | grep -v '^--$' | head -60 | sed 's/^/::error::/'
+            exit 1
+          }
 
       # Room exports the job-file schema at build time. It must be committed so every future
       # migration can be tested against it; if it isn't, the new schema is attached as a notice.
