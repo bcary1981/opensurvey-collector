@@ -6,6 +6,9 @@ package org.opensurvey.data.job
 import org.json.JSONObject
 import org.opensurvey.core.nmea.FixQuality
 import org.opensurvey.core.survey.AntennaSetup
+import org.opensurvey.core.survey.KeyedCoordinate
+import org.opensurvey.core.survey.ObservationRole
+import org.opensurvey.core.survey.StoredKeyed
 import org.opensurvey.core.survey.MeasureRequest
 import org.opensurvey.core.survey.MeasuredPoint
 import org.opensurvey.core.survey.ObservedEpoch
@@ -59,7 +62,8 @@ internal fun String.toStyle(): SurveyStyle {
     )
 }
 
-internal fun MeasuredPoint.toEntity(id: String, storedAt: Long): ObservationEntity = ObservationEntity(
+internal fun MeasuredPoint.toEntity(id: String, storedAt: Long, role: ObservationRole = ObservationRole.NORMAL): ObservationEntity = ObservationEntity(
+    role = role.name,
     id = id,
     pointName = request.pointName.trim(),
     storedAtMillis = storedAt,
@@ -160,4 +164,44 @@ internal fun PointRow.toDomain() = SurveyPoint(
     observationCount = observationCount,
     lastObservedAt = Instant.ofEpochMilli(storedAtMillis),
     source = runCatching { PointSource.valueOf(source) }.getOrDefault(PointSource.GNSS),
+)
+
+internal fun ObservationEntity.roleOf(): ObservationRole =
+    runCatching { ObservationRole.valueOf(role) }.getOrDefault(ObservationRole.NORMAL)
+
+internal fun KeyedCoordinate.toEntity(id: String, storedAt: Long) = KeyedEntity(
+    id = id,
+    pointName = name.trim(),
+    storedAtMillis = storedAt,
+    northing = northing,
+    easting = easting,
+    elevation = elevation,
+    coordinateSystem = coordinateSystem,
+    code = code,
+    attributesJson = attributes.toJson(),
+    source = source.name,
+    note = note,
+    latitude = latitude,
+    longitude = longitude,
+    ellipsoidHeight = ellipsoidHeight,
+)
+
+internal fun KeyedEntity.toDomain() = StoredKeyed(
+    id = id,
+    storedAt = Instant.ofEpochMilli(storedAtMillis),
+    value = KeyedCoordinate(
+        name = pointName,
+        northing = northing,
+        easting = easting,
+        elevation = elevation,
+        coordinateSystem = coordinateSystem,
+        code = code,
+        attributes = attributesJson.toAttributes(),
+        source = runCatching { PointSource.valueOf(source) }.getOrDefault(PointSource.KEYED)
+            .let { if (it == PointSource.GNSS) PointSource.KEYED else it },
+        note = note,
+        latitude = latitude,
+        longitude = longitude,
+        ellipsoidHeight = ellipsoidHeight,
+    ),
 )

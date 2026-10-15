@@ -18,6 +18,8 @@ import org.junit.runner.RunWith
 import org.opensurvey.core.nmea.FixQuality
 import org.opensurvey.core.survey.AntennaSetup
 import org.opensurvey.core.survey.JobInfo
+import org.opensurvey.core.survey.KeyedCoordinate
+import org.opensurvey.core.survey.ObservationRole
 import org.opensurvey.core.survey.MeasureRequest
 import org.opensurvey.core.survey.MeasuredPoint
 import org.opensurvey.core.survey.ObservedEpoch
@@ -107,5 +109,27 @@ class RoomJobStoreTest {
         val backups = File(dir, "backups").listFiles { f -> f.name.endsWith(".job") }.orEmpty()
         assertEquals(1, backups.size)
         assertTrue(backups[0].length() > 0)
+    }
+
+    @Test fun keyedPointsShareTheNameSpaceAndSurviveReopen() = runBlocking {
+        val s = openStore()
+        s.store(measured("100"))
+        val cs = "v1|SPCS83_COLORADO_CENTRAL|US_SURVEY_FOOT|"
+        assertEquals(StoreResult.NameExists("100"), s.storeKeyed(KeyedCoordinate("100", 1.0, 2.0, null, cs)))
+        assertTrue((s.storeKeyed(KeyedCoordinate("CP1", 1_700_000.0, 3_100_000.0, 5280.0, cs, code = "CTRL")) as StoreResult.Stored).isNewPoint)
+        assertEquals(StoreResult.NameExists("CP1"), s.store(measured("CP1")))
+        s.storeCheck(measured("CP1", h = 1609.4))
+        s.close()
+
+        val again = openStore()
+        assertEquals(setOf("100", "CP1"), again.pointNames())
+        val k = again.keyedPoint("CP1")!!
+        assertEquals(5280.0, k.value.elevation!!, 0.0)
+        assertEquals("CTRL", k.value.code)
+        assertEquals(listOf(ObservationRole.CHECK), again.observations("CP1").map { it.role })
+        assertEquals(1, again.point("100")!!.observationCount)
+        assertTrue(again.deletePoint("CP1", "wrong zone"))
+        assertNull(again.keyedPoint("CP1"))
+        again.close()
     }
 }

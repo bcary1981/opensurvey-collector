@@ -30,6 +30,9 @@ public class InMemoryJobStore(
     private val mutex = Mutex()
     private val observationsById = LinkedHashMap<String, StoredObservation>()
     private val rows = MutableStateFlow<Map<String, PointRow>>(emptyMap())
+    private val keyedById = LinkedHashMap<String, StoredKeyed>()
+    /** Keyed point name to (current keyed id, deleted). */
+    private val keyedRows = MutableStateFlow<Map<String, Pair<String, Boolean>>>(emptyMap())
     private val settings = HashMap<String, String>()
 
     /** Deleted points with their reason, for the audit trail. */
@@ -43,12 +46,26 @@ public class InMemoryJobStore(
         rows.value[name]?.takeIf { !it.deleted }?.let(::toPoint)
     }
 
+    override fun keyedPoints(): Flow<List<StoredKeyed>> = keyedRows.asStateFlow().map { snapshot ->
+        snapshot.values.filter { !it.second }.map { keyedById.getValue(it.first) }.sortedByDescending { it.storedAt }
+    }
+
+    override suspend fun keyedPoint(name: String): StoredKeyed? = mutex.withLock { liveKeyed(name.trim()) }
+
+    private fun liveKeyed(name: String): StoredKeyed? =
+        keyedRows.value[name]?.takeIf { !it.second }?.let { keyedById.getValue(it.first) }
+
     override suspend fun pointNames(): Set<String> = mutex.withLock {
-        rows.value.values.filter { !it.deleted }.map { it.name }.toSet()
+        rows.value.values.filter { !it.deleted }.map { it.name }.toSet() +
+            keyedRows.value.filter { !it.value.second }.keys
     }
 
     override suspend fun store(measured: MeasuredPoint, addToExisting: Boolean): StoreResult = mutex.withLock {
         val name = measured.request.pointName.trim()
+        if (liveKeyed(name) != null) {
+            check(!addToExisting) { "$name is a keyed point: store the measurement under another name" }
+            return@withLock StoreResult.NameExists(name)
+        }
         val existing = rows.value[name]?.takeIf { !it.deleted }
         if (existing != null && !addToExisting) return@withLock StoreResult.NameExists(name)
 
@@ -58,13 +75,38 @@ public class InMemoryJobStore(
         StoreResult.Stored(obs.id, name, isNewPoint = existing == null)
     }
 
+    override suspend fun storeKeyed(point: KeyedCoordinate, replace: Boolean): StoreResult = mutex.withLock {
+        val name = point.name.trim()
+        val v = point.copy(name = name)
+        val measured = rows.value[name]?.takeIf { !it.deleted }
+        val keyed = liveKeyed(name)
+        if (measured != null || (keyed != null && !replace)) return@withLock StoreResult.NameExists(name)
+        val k = StoredKeyed(UUID.randomUUID().toString(), clock.instant(), v)
+        keyedById[k.id] = k
+        keyedRows.value = keyedRows.value + (name to (k.id to false))
+        StoreResult.Stored(k.id, name, isNewPoint = keyed == null)
+    }
+
+    override suspend fun storeCheck(measured: MeasuredPoint): String = mutex.withLock {
+        val name = measured.request.pointName.trim()
+        check(rows.value[name]?.deleted == false || liveKeyed(name) != null) { "There is no point $name to check" }
+        val obs = StoredObservation(UUID.randomUUID().toString(), name, clock.instant(), measured, ObservationRole.CHECK)
+        observationsById[obs.id] = obs
+        obs.id
+    }
+
     override suspend fun observations(pointName: String): List<StoredObservation> = mutex.withLock {
         observationsById.values.filter { it.pointName == pointName }
     }
 
     override suspend fun deletePoint(name: String, reason: String): Boolean = mutex.withLock {
-        val row = rows.value[name]?.takeIf { !it.deleted } ?: return@withLock false
-        rows.value = rows.value + (name to row.copy(deleted = true))
+        val row = rows.value[name]?.takeIf { !it.deleted }
+        if (row != null) {
+            rows.value = rows.value + (name to row.copy(deleted = true))
+        } else {
+            val k = keyedRows.value[name]?.takeIf { !it.second } ?: return@withLock false
+            keyedRows.value = keyedRows.value + (name to (k.first to true))
+        }
         deletions += name to reason
         true
     }
@@ -87,7 +129,7 @@ public class InMemoryJobStore(
             ellipsoidHeight = m.groundEllipsoidHeight,
             horizontalSigma = m.horizontalSigma,
             verticalSigma = m.verticalSigma,
-            observationCount = observationsById.values.count { it.pointName == row.name },
+            observationCount = observationsById.values.count { it.pointName == row.name && it.role == ObservationRole.NORMAL },
             lastObservedAt = obs.storedAt,
             source = row.source,
         )

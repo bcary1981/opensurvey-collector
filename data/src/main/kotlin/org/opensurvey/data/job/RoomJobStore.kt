@@ -13,9 +13,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.opensurvey.core.survey.JobInfo
 import org.opensurvey.core.survey.JobStore
+import org.opensurvey.core.survey.KeyedCoordinate
 import org.opensurvey.core.survey.MeasuredPoint
+import org.opensurvey.core.survey.ObservationRole
 import org.opensurvey.core.survey.PointSource
 import org.opensurvey.core.survey.StoreResult
+import org.opensurvey.core.survey.StoredKeyed
 import org.opensurvey.core.survey.StoredObservation
 import org.opensurvey.core.survey.SurveyPoint
 import java.io.File
@@ -44,12 +47,20 @@ class RoomJobStore internal constructor(
 
     override suspend fun point(name: String): SurveyPoint? = dao.livePoint(name)?.toDomain()
 
-    override suspend fun pointNames(): Set<String> = dao.liveNames().toSet()
+    override fun keyedPoints(): Flow<List<StoredKeyed>> = dao.liveKeyed().map { rows -> rows.map { it.toDomain() } }
+
+    override suspend fun keyedPoint(name: String): StoredKeyed? = dao.liveKeyedOne(name.trim())?.toDomain()
+
+    override suspend fun pointNames(): Set<String> = dao.liveNames().toSet() + dao.liveKeyedNames()
 
     override suspend fun store(measured: MeasuredPoint, addToExisting: Boolean): StoreResult = writeLock.withLock {
         val name = measured.request.pointName.trim()
         val now = clock.millis()
         val result = db.withTransaction {
+            if (dao.keyedPointEntity(name)?.deleted == false) {
+                check(!addToExisting) { "$name is a keyed point: store the measurement under another name" }
+                return@withTransaction StoreResult.NameExists(name)
+            }
             val existing = dao.pointEntity(name)
             val live = existing != null && !existing.deleted
             if (live && !addToExisting) return@withTransaction StoreResult.NameExists(name)
@@ -82,17 +93,59 @@ class RoomJobStore internal constructor(
         result
     }
 
+    override suspend fun storeKeyed(point: KeyedCoordinate, replace: Boolean): StoreResult = writeLock.withLock {
+        val name = point.name.trim()
+        val now = clock.millis()
+        db.withTransaction {
+            if (dao.pointEntity(name)?.deleted == false) return@withTransaction StoreResult.NameExists(name)
+            val existing = dao.keyedPointEntity(name)
+            val live = existing != null && !existing.deleted
+            if (live && !replace) return@withTransaction StoreResult.NameExists(name)
+            val id = UUID.randomUUID().toString()
+            dao.insertKeyed(point.copy(name = name).toEntity(id, now))
+            dao.upsertKeyedPoint(
+                KeyedPointEntity(name, id, deleted = false, createdAtMillis = if (live) existing!!.createdAtMillis else now, updatedAtMillis = now),
+            )
+            val action = when {
+                existing == null -> "create_keyed"
+                existing.deleted -> "recreate_keyed"
+                else -> "replace_keyed"
+            }
+            dao.insertHistory(PointHistoryEntity(pointName = name, action = action, observationId = id, reason = point.note.ifBlank { null }, atMillis = now))
+            StoreResult.Stored(id, name, isNewPoint = !live)
+        }
+    }
+
+    override suspend fun storeCheck(measured: MeasuredPoint): String = writeLock.withLock {
+        val name = measured.request.pointName.trim()
+        val now = clock.millis()
+        db.withTransaction {
+            val exists = dao.pointEntity(name)?.deleted == false || dao.keyedPointEntity(name)?.deleted == false
+            check(exists) { "There is no point $name to check" }
+            val obsId = UUID.randomUUID().toString()
+            dao.insertObservation(measured.toEntity(obsId, now, ObservationRole.CHECK))
+            dao.insertEpochs(measured.epochs.mapIndexed { i, e -> e.toEntity(obsId, i) })
+            dao.insertHistory(PointHistoryEntity(pointName = name, action = "check", observationId = obsId, reason = null, atMillis = now))
+            obsId
+        }
+    }
+
     override suspend fun observations(pointName: String): List<StoredObservation> =
         dao.observationsFor(pointName).map { o ->
             val epochs = dao.epochsFor(o.id).map { it.toDomain() }
-            StoredObservation(o.id, o.pointName, Instant.ofEpochMilli(o.storedAtMillis), o.toDomain(epochs))
+            StoredObservation(o.id, o.pointName, Instant.ofEpochMilli(o.storedAtMillis), o.toDomain(epochs), o.roleOf())
         }
 
     override suspend fun deletePoint(name: String, reason: String): Boolean = writeLock.withLock {
         db.withTransaction {
-            val p = dao.pointEntity(name)?.takeIf { !it.deleted } ?: return@withTransaction false
             val now = clock.millis()
-            dao.upsertPoint(p.copy(deleted = true, updatedAtMillis = now))
+            val p = dao.pointEntity(name)?.takeIf { !it.deleted }
+            if (p != null) {
+                dao.upsertPoint(p.copy(deleted = true, updatedAtMillis = now))
+            } else {
+                val k = dao.keyedPointEntity(name)?.takeIf { !it.deleted } ?: return@withTransaction false
+                dao.upsertKeyedPoint(k.copy(deleted = true, updatedAtMillis = now))
+            }
             dao.insertHistory(PointHistoryEntity(pointName = name, action = "delete", observationId = null, reason = reason, atMillis = now))
             true
         }

@@ -16,7 +16,7 @@ private const val POINT_ROWS = """
            o.latitude AS latitude, o.longitude AS longitude,
            o.groundEllipsoidHeight AS groundEllipsoidHeight,
            o.horizontalSigma AS horizontalSigma, o.verticalSigma AS verticalSigma,
-           (SELECT COUNT(*) FROM observation c WHERE c.pointName = p.name) AS observationCount,
+           (SELECT COUNT(*) FROM observation c WHERE c.pointName = p.name AND c.role = 'NORMAL') AS observationCount,
            o.storedAtMillis AS storedAtMillis, p.source AS source
     FROM point p JOIN observation o ON o.id = p.currentObservationId"""
 
@@ -68,4 +68,27 @@ interface JobDao {
 
     @Query("SELECT COUNT(*) FROM observation")
     suspend fun observationCount(): Int
+
+    // Keyed points.
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertKeyed(k: KeyedEntity)
+
+    @Query("SELECT * FROM keyed_point WHERE name = :name")
+    suspend fun keyedPointEntity(name: String): KeyedPointEntity?
+
+    @Upsert
+    suspend fun upsertKeyedPoint(p: KeyedPointEntity)
+
+    @Query(LIVE_KEYED + " ORDER BY k.storedAtMillis DESC")
+    fun liveKeyed(): Flow<List<KeyedEntity>>
+
+    @Query(LIVE_KEYED + " AND p.name = :name")
+    suspend fun liveKeyedOne(name: String): KeyedEntity?
+
+    @Query("SELECT name FROM keyed_point WHERE deleted = 0")
+    suspend fun liveKeyedNames(): List<String>
 }
+
+private const val LIVE_KEYED = """
+    SELECT k.* FROM keyed_point p JOIN keyed_coordinate k ON k.id = p.currentKeyedId
+    WHERE p.deleted = 0"""

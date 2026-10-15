@@ -109,4 +109,61 @@ public class GridConverter(
     }
 
     public fun convert(p: SurveyPoint): GridCoordinate = convert(p.latitude, p.longitude, p.ellipsoidHeight)
+
+    /**
+     * Grid to geodetic, the inverse of [convert]. [elevation] is taken as orthometric when the
+     * geoid covers the point (ellipsoid height = elevation + geoid height); without a geoid, or
+     * outside it, it is taken as an ellipsoid height, matching what [convert] reports there.
+     */
+    public fun toGeodetic(northing: Double, easting: Double, elevation: Double?): GeodeticPosition {
+        val (nM, eM) = toProjectionMeters(northing, easting)
+        val g = projection.inverse(eM, nM)
+        val n = geoid?.geoidHeight(g.latitude, g.longitude)
+        val hM = elevation?.let { system.unit.toMeters(it) }
+        return GeodeticPosition(
+            latitude = g.latitude,
+            longitude = g.longitude,
+            ellipsoidHeight = hM?.let { if (n != null) it + n else it },
+            heightType = if (n != null) HeightType.ORTHOMETRIC else HeightType.ELLIPSOIDAL,
+        )
+    }
+
+    /** Job-unit grid to the projection's own metric grid (northing, easting). */
+    public fun toProjectionMeters(northing: Double, easting: Double): Pair<Double, Double> {
+        val u = system.unit
+        return (u.toMeters(northing - falseOrigin.second) + falseOriginM.second) to
+            (u.toMeters(easting - falseOrigin.first) + falseOriginM.first)
+    }
+
+    /** The projection's metric grid to the job unit (northing, easting). */
+    public fun fromProjectionMeters(northingM: Double, eastingM: Double): Pair<Double, Double> {
+        val u = system.unit
+        return (u.fromMeters(northingM - falseOriginM.second) + falseOrigin.second) to
+            (u.fromMeters(eastingM - falseOriginM.first) + falseOrigin.first)
+    }
+
+    /**
+     * Re-expresses a grid coordinate entered under [from] in this job's system. Works when both
+     * use the same projection (only the unit or its false origin differs); null otherwise.
+     */
+    public fun fromOtherUnit(from: CoordinateSystem, northing: Double, easting: Double, elevation: Double?): GridValues? {
+        if (from.projectionId != system.projectionId) return null
+        val other = if (from == system) this else GridConverter(from, null)
+        val (nM, eM) = other.toProjectionMeters(northing, easting)
+        val (n, e) = fromProjectionMeters(nM, eM)
+        val z = elevation?.let { system.unit.fromMeters(from.unit.toMeters(it)) }
+        return GridValues(n, e, z)
+    }
 }
+
+/** Grid values as entered or computed; elevation may be unknown. */
+public data class GridValues(public val northing: Double, public val easting: Double, public val elevation: Double?)
+
+/** A geodetic position computed from grid. [ellipsoidHeight] is null when no elevation was given. */
+public data class GeodeticPosition(
+    public val latitude: Double,
+    public val longitude: Double,
+    public val ellipsoidHeight: Double?,
+    /** How the given elevation was interpreted. */
+    public val heightType: HeightType,
+)

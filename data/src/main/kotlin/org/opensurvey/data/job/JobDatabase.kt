@@ -4,6 +4,7 @@
 package org.opensurvey.data.job
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -20,9 +21,16 @@ import java.io.File
         PointEntity::class,
         PointHistoryEntity::class,
         SettingEntity::class,
+        KeyedEntity::class,
+        KeyedPointEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [
+        // v2: keyed/computed points and check shots. Adds two tables and observation.role
+        // (existing shots become NORMAL). Nothing is dropped or rewritten.
+        AutoMigration(from = 1, to = 2),
+    ],
 )
 abstract class JobDatabase : RoomDatabase() {
     abstract fun dao(): JobDao
@@ -36,9 +44,10 @@ abstract class JobDatabase : RoomDatabase() {
                 .build()
 
         /**
-         * Every schema change gets an explicit migration here and a test against the exported
-         * schema in data/schemas. Destructive migration is never enabled: a job file holds
-         * field data that can't be re-measured.
+         * Every schema change gets a migration (here, or an AutoMigration above for purely
+         * additive changes) and a test against the exported schemas in data/schemas.
+         * Destructive migration is never enabled: a job file holds field data that can't be
+         * re-measured.
          */
         val MIGRATIONS: Array<Migration> = emptyArray()
     }

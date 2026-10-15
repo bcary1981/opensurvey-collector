@@ -25,6 +25,7 @@ include(":core-geodesy")
 include(":core-cogo")
 include(":core-codes")
 include(":core-survey")
+include(":core-io")
 include(":platform-ntrip")
 
 // Android modules are only included when an Android SDK is available, so CI
@@ -42,5 +43,5 @@ if (androidSdk != null && file(androidSdk).exists()) {
     include(":data")
     include(":app")
 } else {
-    logger.lifecycle("No Android SDK found: building :core-nmea only.")
+    logger.lifecycle("No Android SDK found: building the core modules only.")
 }

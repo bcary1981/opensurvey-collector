@@ -39,6 +39,7 @@ public data class StoredObservation(
     public val pointName: String,
     public val storedAt: Instant,
     public val measured: MeasuredPoint,
+    public val role: ObservationRole = ObservationRole.NORMAL,
 )
 
 public sealed interface StoreResult {
@@ -62,19 +63,41 @@ public sealed interface StoreResult {
 public interface JobStore {
     public val job: JobInfo
 
-    /** Live, non-deleted points, newest first. */
+    /** Live, non-deleted GNSS points, newest first. */
     public fun points(): Flow<List<SurveyPoint>>
 
     public suspend fun point(name: String): SurveyPoint?
 
-    /** Names of all live points, for auto-increment and duplicate checks. */
+    /** Live keyed, computed and imported points, newest first. */
+    public fun keyedPoints(): Flow<List<StoredKeyed>>
+
+    public suspend fun keyedPoint(name: String): StoredKeyed?
+
+    /** Names of all live points, measured and keyed (one name space). */
     public suspend fun pointNames(): Set<String>
 
+    /**
+     * Stores a GNSS measurement. A name already used by a keyed point is reported as
+     * [StoreResult.NameExists]; adding an observation to a keyed point is refused.
+     */
     public suspend fun store(measured: MeasuredPoint, addToExisting: Boolean = false): StoreResult
 
+    /**
+     * Stores a keyed point. With [replace], a keyed point of the same name gets this as its new
+     * value (the old one stays on record); a measured point is never replaced by a keyed one.
+     */
+    public suspend fun storeKeyed(point: KeyedCoordinate, replace: Boolean = false): StoreResult
+
+    /**
+     * Stores a check shot on an existing point (measured or keyed). The point's position does
+     * not change. Returns the observation id.
+     */
+    public suspend fun storeCheck(measured: MeasuredPoint): String
+
+    /** Every observation of [pointName], including check shots, oldest first. */
     public suspend fun observations(pointName: String): List<StoredObservation>
 
-    /** Soft delete. Returns false if there was no live point with that name. */
+    /** Soft delete of a measured or keyed point. Returns false if there was no live point with that name. */
     public suspend fun deletePoint(name: String, reason: String): Boolean
 
     /** Small per-job settings that must survive a crash (next point name, pole height, style). */
@@ -96,4 +119,6 @@ public object JobSettings {
     public const val STYLE: String = "style"
     public const val LAST_CODE: String = "last_code"
     public const val COORDINATE_SYSTEM: String = "coordinate_system"
+    public const val FEATURE_LIBRARY: String = "feature_library"
+    public const val LAST_ATTRIBUTES: String = "last_attributes"
 }

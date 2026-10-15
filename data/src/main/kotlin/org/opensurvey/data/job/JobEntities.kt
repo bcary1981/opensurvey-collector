@@ -14,6 +14,9 @@ import androidx.room.PrimaryKey
  * - observation and epoch rows are append-only: never updated, never deleted.
  * - point rows point at their current observation; deleting a point only sets `deleted`.
  * - every change to a point writes a point_history row.
+ * - keyed_coordinate rows (typed in, computed, imported) are append-only too; keyed_point
+ *   points at the current one, like point does for observations.
+ * - measured and keyed points share one name space; the store enforces it.
  * Times are UTC epoch milliseconds.
  */
 
@@ -63,6 +66,8 @@ data class ObservationEntity(
     val styleName: String,
     /** The full style as JSON, so tolerances in force are on record with each shot. */
     val styleJson: String,
+    /** NORMAL defines the point; CHECK only checks it (schema v2). */
+    @ColumnInfo(defaultValue = "'NORMAL'") val role: String = "NORMAL",
 )
 
 @Entity(
@@ -111,6 +116,37 @@ data class PointHistoryEntity(
     val observationId: String?,
     val reason: String?,
     val atMillis: Long,
+)
+
+/** A keyed, computed or imported coordinate, in grid as entered (schema v2). */
+@Entity(tableName = "keyed_coordinate", indices = [Index("pointName")])
+data class KeyedEntity(
+    @PrimaryKey val id: String,
+    val pointName: String,
+    val storedAtMillis: Long,
+    val northing: Double,
+    val easting: Double,
+    val elevation: Double?,
+    /** CoordinateSystem.encode() of the system the values are in, or "". */
+    val coordinateSystem: String,
+    val code: String,
+    val attributesJson: String,
+    /** KEYED, COMPUTED or IMPORTED. */
+    val source: String,
+    /** How it was made, for the record. */
+    val note: String,
+    val latitude: Double?,
+    val longitude: Double?,
+    val ellipsoidHeight: Double?,
+)
+
+@Entity(tableName = "keyed_point")
+data class KeyedPointEntity(
+    @PrimaryKey val name: String,
+    val currentKeyedId: String,
+    val deleted: Boolean,
+    val createdAtMillis: Long,
+    val updatedAtMillis: Long,
 )
 
 @Entity(tableName = "setting")
