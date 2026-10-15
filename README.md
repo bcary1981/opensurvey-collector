@@ -14,6 +14,8 @@ Current state: Phase 1 through milestone 2. A crew can connect a receiver, run N
 | --- | --- | --- |
 | `:core-nmea` | Streaming NMEA 0183 framer, checksum, decoders for GGA, GST, GSA, RMC, GSV, and `GnssStateAggregator` (pairs precisions to positions by UTC epoch) | No, pure Kotlin |
 | `:core-geodesy` | Transverse Mercator (Krüger series) and Lambert Conformal Conic, all 122 SPCS 83 State Plane zones and UTM, scale factor and convergence, elevation and combined factors, NGS geoid grid reader (GEOID18 format), and site calibration (2D similarity + inclined plane) with residuals. Matches PROJ to within 0.001 mm | No, pure Kotlin |
+| `:core-cogo` | Coordinate geometry: inverse, bearing/distance, turned angle, intersections (bearing-bearing, bearing-distance, distance-distance, four-point), points from a baseline, projections to lines and arcs, bisectors, subdivision, rotate/scale/translate, areas with arcs, area subdivision (hinge and parallel), curve and triangle solutions, deflection tables, weighted point averaging, compass and transit traverse adjustment, point and line stakeout deltas | No, pure Kotlin |
+| `:core-codes` | Feature libraries: point/line/polygon codes, typed attributes (text, number with range and decimals, pick list, date, photo) with validation and carried-forward defaults, code search, and automatic linework from control words (start, end, close, arc start/end, string numbers, several codes per point) | No, pure Kotlin |
 | `:core-survey` | Survey styles (Topo, Rapid point, Observed control), per-epoch tolerance checks, `MeasureSession` (averaging, fix-loss restart, timeout, spread check), antenna setup, length units, point auto-naming, the `JobStore` contract with an in-memory reference, geodetic CSV export | No, pure Kotlin |
 | `:platform-ntrip` | NTRIP v1/v2 client, source table, GGA uplink, RTCM 3 monitor | No, plain JVM |
 | `:platform-gnss` | Bluetooth SPP transport, `GnssConnectionManager`, raw logger, foreground `GnssService` owning the receiver link and NTRIP, `GnssHub` | Yes |
@@ -30,7 +32,7 @@ Current state: Phase 1 through milestone 2. A crew can connect a receiver, run N
 Without an Android SDK, only the JVM modules are included:
 
 ```
-./gradlew :core-nmea:test :core-survey:test :platform-ntrip:test
+./gradlew :core-nmea:test :core-geodesy:test :core-cogo:test :core-codes:test :core-survey:test :platform-ntrip:test
 ```
 
 With a phone or emulator attached, the Room store's on-device tests:
@@ -76,26 +78,21 @@ With a phone or emulator attached, the Room store's on-device tests:
 
 ## Test status
 
-93 JVM tests pass:
+159 JVM tests pass:
 
 - `:core-nmea` (36): framing, binary interleave, checksums, hemispheres, precision, multi-constellation, epoch pairing.
-- `:core-survey` (26): averaging and ground reduction, float rejection, fix-loss restart, precision waits, duplicate epochs, missing GST, correction age / PDOP / satellites, timeout, spread limit, scatter in metres, cancel, date fallback, 180-epoch control, point naming, survey vs international foot, antenna offsets, GRS80 arc lengths, CSV quoting, the full `JobStore` contract.
+- `:core-geodesy` (20): TM and LCC against PROJ, all State Plane zones in metres and EPSG feet, UTM, scale and convergence, geoid grids, site calibration.
+- `:core-cogo` (28): angle formats, every intersection, arcs and polylines, areas and subdivision, curve and triangle solutions, averaging, traverse closure and adjustment, stakeout deltas.
+- `:core-codes` (11): attribute validation, library rules, code parsing, linework (strings, start/end/close, arcs, polygons, custom control words).
+- `:core-survey` (33): averaging and ground reduction, float rejection, fix-loss restart, precision waits, tolerances, timeout, spread limit, point naming, units, antenna offsets, grid conversion, PNEZD and geodetic CSV, the full `JobStore` contract.
 - `:platform-ntrip` (27): protocol, chunked v2, source table, CRC-24Q, 1005/1006, and full sessions against a fake caster.
 - `:platform-gnss` (4): connection manager with a fake transport.
 
 CI also builds the debug APK and runs Android lint on every push. Written but not yet run (they need a device or emulator): 6 on-device tests in `:data` (persistence across reopen, duplicate handling, soft delete, backup on close, job list rebuild, junk files left untouched).
 
-## Known follow-ups
+## Roadmap
 
-- Coordinates are geodetic in the receiver's datum. Grid coordinates (State Plane, UTM, geoid, calibration) are the next milestone.
-- A point with several observations uses its latest one; weighted averaging comes with the control workflow.
-- Feature-code attribute forms (FXL) plug into `MeasureRequest.attributes`, which is already stored.
-
-## Next up (Phase 1, milestone 3)
-
-- PROJ on Android (NDK), State Plane and UTM, GEOID18 grids, site calibration.
-- Map view (MapLibre) with the rover and stored points.
-- Point stakeout and inverse.
+The full capability plan, measured against the leading commercial collector and limited to what free software can do, is in [docs/feature-parity.md](docs/feature-parity.md). Next (Phase 2, field-complete GNSS): map view, stakeout screen, COGO screens, feature library and attribute forms in Measure, calibration screen, continuous and check points, DXF/KML/LandXML export, photos.
 
 ## Third-party code and contributions
 
@@ -109,7 +106,7 @@ Copyright © 2026 Brandon Cary.
 
 | Part | License | Why |
 | --- | --- | --- |
-| `:core-nmea`, `:core-geodesy`, `:core-survey`, `:platform-ntrip`, `tools/` | [Apache-2.0](LICENSES/Apache-2.0.txt) | Reusable building blocks: any tool, open or commercial, can adopt our parsers and survey maths |
+| `:core-nmea`, `:core-geodesy`, `:core-cogo`, `:core-codes`, `:core-survey`, `:platform-ntrip`, `tools/` | [Apache-2.0](LICENSES/Apache-2.0.txt) | Reusable building blocks: any tool, open or commercial, can adopt our parsers and survey maths |
 | `:platform-gnss`, `:data`, `:app`, project files | [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt) | The collector itself stays free: anyone who ships a modified version must share its source |
 
 Every file carries an SPDX header or is covered by `REUSE.toml`; `reuse lint` passes. Apache-2.0 code can be

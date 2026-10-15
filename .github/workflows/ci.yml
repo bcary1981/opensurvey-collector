@@ -40,7 +40,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Core tests (pure Kotlin / JVM)
-        run: ./gradlew --stacktrace :core-nmea:test :core-geodesy:test :core-survey:test :platform-ntrip:test
+        run: ./gradlew --stacktrace :core-nmea:test :core-geodesy:test :core-cogo:test :core-codes:test :core-survey:test :platform-ntrip:test
 
       - name: Android unit tests
         run: ./gradlew --stacktrace :platform-gnss:testDebugUnitTest

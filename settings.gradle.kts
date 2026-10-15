@@ -22,6 +22,8 @@ rootProject.name = "opensurvey-collector"
 // Pure-Kotlin / plain-JVM modules: build and test anywhere, no Android SDK needed.
 include(":core-nmea")
 include(":core-geodesy")
+include(":core-cogo")
+include(":core-codes")
 include(":core-survey")
 include(":platform-ntrip")
 
