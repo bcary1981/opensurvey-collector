@@ -123,3 +123,31 @@ class ExportTest {
         assertEquals(1, DxfExport.write(d).split("\r\n").zipWithNext().count { (c, v) -> c.trim() == "0" && v == "POINT" })
     }
 }
+
+class CsvImportTest {
+    @Test fun `PNEZD with header, quotes, blank elevation and problems`() {
+        val r = CsvImport.parse(
+            "Point,Northing,Easting,Elevation,Description\n" +
+                "100,1000.0,2000.0,5280.12,CTRL\n" +
+                "101,1010.5,2010.25,,\"IP, 5/8 rebar\"\n" +
+                "102,abc,2000,1,X\n" +
+                "100,1,2,3,dup\n" +
+                ",1,2,3,noname\n" +
+                "103,1,2,z,bad\n",
+        )
+        assertEquals(listOf("100", "101"), r.points.map { it.name })
+        assertEquals(5280.12, r.points[0].elevation!!, 0.0)
+        assertEquals(null, r.points[1].elevation)
+        assertEquals("IP, 5/8 rebar", r.points[1].code)
+        assertEquals(4, r.problems.size)
+    }
+
+    @Test fun `other orders and delimiters`() {
+        val tab = CsvImport.parse("1\t2000\t1000\t50\tEP edge\n", CsvImport.Order.PENZD)
+        assertEquals(1000.0, tab.points.single().northing, 0.0)
+        assertEquals("EP edge", tab.points.single().code)
+        val spaces = CsvImport.parse("10 20 30 CP1\n", CsvImport.Order.NEZP)
+        assertEquals(ImportedPoint("CP1", 10.0, 20.0, 30.0, "", 1), spaces.points.single())
+        assertEquals(null, CsvImport.parse("A,1,2\n", CsvImport.Order.PNE).points.single().elevation)
+    }
+}

@@ -43,6 +43,8 @@ import org.opensurvey.collector.measure.MeasureViewModel
 import org.opensurvey.collector.cogo.CogoScreen
 import org.opensurvey.collector.cogo.CogoViewModel
 import org.opensurvey.collector.session.JobSession
+import org.opensurvey.collector.map.MapScreen
+import org.opensurvey.collector.map.MapViewModel
 import org.opensurvey.collector.stakeout.StakeoutScreen
 import org.opensurvey.collector.stakeout.StakeoutViewModel
 import androidx.compose.runtime.Composable
@@ -101,7 +103,7 @@ private fun Context.pairedDevices(): List<PairedReceiver> {
         .sortedBy { it.name.lowercase() }
 }
 
-private enum class Screen(val label: String) { RECEIVER("Receiver"), MEASURE("Measure"), STAKE("Stake"), COGO("COGO"), ABOUT("About") }
+private enum class Screen(val label: String) { RECEIVER("Receiver"), MAP("Map"), MEASURE("Measure"), STAKE("Stake"), COGO("COGO"), ABOUT("About") }
 
 @Composable
 private fun AppRoot() {
@@ -110,6 +112,7 @@ private fun AppRoot() {
     val measureVm: MeasureViewModel = viewModel()
     val stakeVm: StakeoutViewModel = viewModel()
     val cogoVm: CogoViewModel = viewModel()
+    val mapVm: MapViewModel = viewModel()
     val stake: (String) -> Unit = { name ->
         JobSession.stakeTarget.value = name
         tab = Screen.STAKE.ordinal
@@ -123,6 +126,7 @@ private fun AppRoot() {
             }
             when (Screen.entries[tab]) {
                 Screen.RECEIVER -> StatusScreen()
+                Screen.MAP -> MapScreen(mapVm, onStake = stake)
                 Screen.MEASURE -> MeasureScreen(measureVm, onStake = stake) // scrolls itself (lazy list of points)
                 Screen.STAKE -> StakeoutScreen(stakeVm)
                 Screen.COGO -> CogoScreen(cogoVm)

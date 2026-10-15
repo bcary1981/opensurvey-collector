@@ -591,6 +591,36 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    /**
+     * Imports design points from a CSV file as keyed points in the job's grid. Names already in
+     * the job are skipped and reported, never overwritten.
+     */
+    fun importPoints(uri: Uri, order: org.opensurvey.core.io.CsvImport.Order) = viewModelScope.launch {
+        _store.value ?: return@launch problem("Open a job first")
+        val app = getApplication<Application>()
+        val text = withContext(Dispatchers.IO) {
+            runCatching { app.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+        } ?: return@launch problem("Could not read the file")
+        val fileName = runCatching {
+            app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        }.getOrNull() ?: "file"
+        val parsed = withContext(Dispatchers.Default) { org.opensurvey.core.io.CsvImport.parse(text, order) }
+        var stored = 0
+        val skipped = ArrayList<String>()
+        for (p in parsed.points) {
+            val r = runCatching {
+                JobSession.storeKeyed(p.name, p.northing, p.easting, p.elevation, p.code, org.opensurvey.core.survey.PointSource.IMPORTED, "Imported from $fileName")
+            }.getOrNull()
+            if (r is StoreResult.Stored) stored++ else skipped += p.name
+        }
+        val notes = buildList {
+            if (skipped.isNotEmpty()) add("${skipped.size} name(s) already in the job, skipped: " + skipped.take(5).joinToString(" ") + if (skipped.size > 5) "…" else "")
+            if (parsed.problems.isNotEmpty()) add("${parsed.problems.size} line(s) not read: " + parsed.problems.take(3).joinToString("; ") + if (parsed.problems.size > 3) "…" else "")
+            if (_converter.value == null) add("No coordinate system yet: the points are kept as typed in the file")
+        }
+        _ui.value = MeasureUi.Stored("Imported $stored point(s) from $fileName" + if (notes.isEmpty()) "" else ". " + notes.joinToString(". "))
+    }
+
     fun dismissMessage() {
         if (_ui.value is MeasureUi.Stored || _ui.value is MeasureUi.Problem) _ui.value = MeasureUi.Ready
     }

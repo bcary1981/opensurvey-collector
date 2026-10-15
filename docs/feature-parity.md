@@ -61,8 +61,8 @@ proprietary protocol, service or licence
 | Scale factor only / no projection jobs | 🗓️ P2 | Local assumed coordinates |
 | Site calibration (horizontal + vertical) | ✅ engine · 🗓️ P2 UI | `SiteCalibration`: similarity + inclined plane, residuals, exclusions |
 | Units (length, angle, grade, temperature, pressure) | ✅ length · 🗓️ P2 others | `LengthUnit`, angle formats in `:core-cogo` |
-| Feature library (codes, attributes, control codes, symbology) | 🔨 | `:core-codes`: neutral library, typed attributes, configurable control codes |
-| Import Trimble FXL / Carlson / Topcon libraries | 🗓️ P2 | Importers built from sample files users share |
+| Feature library (codes, attributes, control codes, symbology) | ✅ | `:core-codes`: neutral library, typed attributes, configurable control codes |
+| Import FXL libraries, CSV code lists | ✅ | Best-effort FXL reader; anything it can't carry over is listed. Carlson/Topcon formats from sample files | Importers built from sample files users share |
 | Cogo settings (ground/grid/ellipsoid distances, azimuth display, declination) | 🔨 | `CogoSettings`; distance mode uses the combined factor |
 | Averaging (weighted / unweighted) | 🔨 | Weighted by observation precisions, default sigmas for keyed points |
 | Next point name, name ranges, descriptions | ✅ next name · 🗓️ P2 rest | |
@@ -71,13 +71,13 @@ proprietary protocol, service or licence
 
 | Capability | Status | Open-source approach |
 | --- | --- | --- |
-| Map of job points and rover | 🗓️ P2 | MapLibre Native (BSD-2), plan view for local grids |
-| Background maps (street, imagery) | 🗓️ P2 | OSM vector tiles (self-hosted PMTiles), USGS NAIP imagery, user WMS/WMTS |
+| Map of job points and rover | ✅ | MapLibre Native (BSD-2), plan view for local grids |
+| Background maps (street, imagery) | ✅ online · 🗓️ P2 offline | OpenFreeMap streets, USGS imagery and topo; offline PMTiles and user WMS/WMTS next |
 | Linked CSV, DXF, Shapefile, LandXML, KML | 🗓️ P2 | Own DXF/LandXML parsers; Shapefile via a permissive reader |
 | Web feature services (WFS) | 🗓️ P4 | Standard OGC requests |
 | Layer manager, filters, limit box | 🗓️ P2–P3 | |
 | BIM/IFC models, point clouds, scans, AR | 🗓️ P5 / ⛔ | IFC via web-ifc (MPL) later; scanning needs instrument support |
-| Key in points, lines, arcs, notes | 🗓️ P2 | |
+| Key in points, lines, arcs, notes | ✅ points · 🗓️ P2 rest | |
 | CAD drawing toolbar, snap-to | 🗓️ P3 | |
 | Create surface (TIN) and volumes | 🗓️ P3 | Delaunay triangulation in `:core-cogo` |
 
@@ -85,13 +85,13 @@ proprietary protocol, service or licence
 
 | Capability | Status | Notes |
 | --- | --- | --- |
-| Inverse (point–point, point–line, point–arc) | 🔨 | Azimuth, HD, ΔN/ΔE/ΔZ, slope distance, grade |
-| Compute point: bearing–distance (radial, sequential), turned angle + distance | 🔨 | |
-| Intersections: bearing–bearing, bearing–distance, distance–distance, four-point | 🔨 | Both solutions returned where two exist |
-| From a baseline, project point to line, project point to arc | 🔨 | |
+| Inverse (point–point, point–line, point–arc) | ✅ | Azimuth, HD, ΔN/ΔE/ΔZ, slope distance, grade |
+| Compute point: bearing–distance (radial, sequential), turned angle + distance | ✅ | |
+| Intersections: bearing–bearing, bearing–distance, distance–distance, four-point | ✅ | Both solutions returned where two exist |
+| From a baseline, project point to line, project point to arc | ✅ | |
 | Compute azimuth: bisected azimuths, bisected corner, azimuth + angle, azimuth to line offset | 🔨 | |
 | Compute average with residuals and standard errors | 🔨 | |
-| Area and perimeter (points, lines, arcs) | 🔨 | Arc segments included |
+| Area and perimeter (points, lines, arcs) | ✅ | Arc segments included |
 | Area subdivision (hinge, parallel) | 🔨 | |
 | Arc solutions (all curve elements, deflections) | 🔨 | Arc and chord definitions of degree of curve ➕ |
 | Triangle solutions (SSS, SAS, ASA, SSA with both cases) | 🔨 | |
@@ -109,8 +109,8 @@ proprietary protocol, service or licence
 | RTK over NTRIP v1/v2, network RTK (VRS) | ✅ | `:platform-ntrip` |
 | Survey styles: tolerances, occupation, auto-store | ✅ | `SurveyStyle` |
 | Topo, rapid, observed control points | ✅ | `MeasureSession` |
-| Continuous topo (time / distance / stop-and-go) | 🗓️ P2 | Stream epochs into points by interval |
-| Check point (compare against stored) | 🗓️ P2 | Uses Inverse + tolerance |
+| Continuous topo (time / distance / stop-and-go) | ✅ time, distance | Stream epochs into points by interval |
+| Check point (compare against stored) | ✅ | Uses Inverse + tolerance |
 | Duplicate point tolerance and auto-average | 🔨 engine · 🗓️ P2 UI | |
 | Horizontal tilt offset / tilt-compensated points | ⛔ / 🗓️ | Needs IMU data the receiver publishes; supported where documented |
 | FastStatic / post-processed logging | 🗓️ P4 | Raw RINEX logging where the receiver streams raw data; process with RTKLIB (BSD-2) |
@@ -123,23 +123,23 @@ proprietary protocol, service or licence
 
 | Capability | Status | Open-source approach |
 | --- | --- | --- |
-| Code entry with auto-complete and attribute prompt | ✅ code · 🔨 attributes | |
-| Attribute types: text, number (range), list, date, photo | 🔨 | Required fields enforced before storing |
+| Code entry with auto-complete and attribute prompt | ✅ | |
+| Attribute types: text, number (range), list, date, photo | ✅ · 🗓️ P2 photo capture | Required fields enforced before storing |
 | Measure codes button grid, code groups | 🗓️ P2 | |
-| Control codes: start, end, close, arcs, smooth curves | 🔨 | User-defined control-code words |
+| Control codes: start, end, close, arcs, smooth curves | ✅ (not smooth curves) | User-defined control-code words |
 | Rectangles and circles from control codes | 🗓️ P3 | |
-| Multiple codes per point, string numbers (EP1, EP2) | 🔨 | |
+| Multiple codes per point, string numbers (EP1, EP2) | ✅ | |
 
 ### 8. Stakeout
 
 | Capability | Status | Open-source approach |
 | --- | --- | --- |
-| Point stakeout deltas (N/S, E/W, left/right, forward/back, cut/fill) | 🔨 | Relative to direction of travel or a reference |
-| Stakeout bullseye and big-number display | 🗓️ P2 | |
-| Line, arc, polyline: to the item, station, station/offset, skew | 🔨 engine · 🗓️ P2 UI | |
+| Point stakeout deltas (N/S, E/W, left/right, forward/back, cut/fill) | ✅ | Relative to direction of travel or a reference |
+| Stakeout bullseye and big-number display | ✅ | |
+| Line, arc, polyline: to the item, station, station/offset, skew | ✅ line UI · 🗓️ P2 arc/polyline/skew UI | |
 | Alignments (LandXML horizontal + vertical) | 🗓️ P3 | |
 | Surfaces / DTM cut-fill | 🗓️ P3 | |
-| As-staked points and stakeout reports | 🗓️ P2 | |
+| As-staked points and stakeout reports | ✅ as-staked · 🗓️ P2 reports | |
 
 ### 9. Job data
 
@@ -147,9 +147,9 @@ proprietary protocol, service or licence
 | --- | --- | --- |
 | Point list with search, soft delete with reasons | ✅ | |
 | Edit codes, attributes, antenna heights (recomputes) | 🗓️ P2 | Observations are raw, so edits recompute safely ➕ |
-| Import CSV (custom column order) | 🗓️ P2 | |
+| Import CSV (custom column order) | ✅ PNEZD, PENZD, PNEZ, PNE, NEZP | |
 | Export PNEZD CSV (default), lat/long CSV | ✅ | |
-| Export DXF, KML, LandXML, Shapefile | 🗓️ P2 | |
+| Export DXF, KML, LandXML, Shapefile | ✅ DXF, KML, LandXML, GeoJSON · 🗓️ Shapefile | |
 | Custom export formats | 🗓️ P2 ➕ | XSLT over an open XML job export (Android XSLT) — shareable stylesheets |
 | Survey, stakeout and traverse reports | 🗓️ P2 | HTML/PDF from XSLT |
 | Photos and media linked to points/attributes | 🗓️ P2 | Android camera, EXIF geotag via AndroidX ExifInterface |
@@ -166,7 +166,7 @@ proprietary protocol, service or licence
 | Phase | Theme | Highlights |
 | --- | --- | --- |
 | P1 (done) | GNSS foundation | NMEA, NTRIP, Bluetooth, jobs, Measure Topo, PNEZD, State Plane, geoid |
-| P2 | Field-complete GNSS collector | Map, stakeout UI, COGO UI, feature library + attribute forms, calibration UI, continuous/check points, DXF/KML/LandXML, utility locators, photos |
+| P2 | Field-complete GNSS collector | Done: map, stakeout UI, COGO UI, feature library + attribute forms, continuous/check points, CSV import, DXF/KML/LandXML/GeoJSON. Next: calibration UI, photos, utility locators, point editing, reports, offline maps |
 | P3 | Design and instruments | Alignments, surfaces, PROJ for datums, total stations (GeoCOM), base station relay, CAD toolbar |
 | P4 | Specialist | Post-processing (RTKLIB), echo sounders, cadastral checks, WFS |
 | P5 | Ecosystem | Self-hosted sync, desktop app, BIM/IFC |

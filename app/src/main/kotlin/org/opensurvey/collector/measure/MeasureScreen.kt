@@ -135,6 +135,10 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
         uri?.let { vm.importLibrary(it) }
     }
     var libraryMenu by remember { mutableStateOf(false) }
+    var importOrder by remember { mutableStateOf(org.opensurvey.core.io.CsvImport.Order.PNEZD) }
+    val pointImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { vm.importPoints(it, importOrder) }
+    }
     var exportMenu by remember { mutableStateOf(false) }
     var editingCs by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<String?>(null) }
@@ -165,8 +169,15 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(job.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
             Box {
-                TextButton(onClick = { exportMenu = true }) { Text("Export") }
+                TextButton(onClick = { exportMenu = true }) { Text("Files") }
                 DropdownMenu(expanded = exportMenu, onDismissRequest = { exportMenu = false }) {
+                    org.opensurvey.core.io.CsvImport.Order.entries.forEach { o ->
+                        DropdownMenuItem(
+                            text = { Text("Import points: ${o.label}") },
+                            onClick = { exportMenu = false; importOrder = o; pointImporter.launch(arrayOf("text/*", "application/octet-stream", "*/*")) },
+                        )
+                    }
+                    HorizontalDivider()
                     MeasureViewModel.ExportFormat.entries.forEach { f ->
                         DropdownMenuItem(
                             text = { Text(f.label + if (f == MeasureViewModel.ExportFormat.PNEZD) " (default)" else "") },

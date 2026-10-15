@@ -3,7 +3,7 @@
 [![CI](https://github.com/bcary1981/opensurvey-collector/actions/workflows/ci.yml/badge.svg)](https://github.com/bcary1981/opensurvey-collector/actions/workflows/ci.yml)
 
 Free, open-source Android data collector for GNSS/RTK land surveying and pipeline integrity work.
-Current state: Phase 1 through milestone 2. A crew can connect a receiver, run NTRIP, open a job and measure topo points that are stored crash-safe, then export them.
+Current state: Phase 2 (field-complete GNSS) in progress. A crew can connect a receiver, run NTRIP, open a job, load a feature library, measure coded topo with attributes (static, continuous or check shots), key in, import or compute points with COGO, stake points and lines, see everything on a map, and export PNEZD, DXF, LandXML, KML or GeoJSON.
 
 > Working name and package `org.opensurvey`. Rename once the product name is chosen
 > (avoid vendor names and sound-alikes).
@@ -15,12 +15,13 @@ Current state: Phase 1 through milestone 2. A crew can connect a receiver, run N
 | `:core-nmea` | Streaming NMEA 0183 framer, checksum, decoders for GGA, GST, GSA, RMC, GSV, and `GnssStateAggregator` (pairs precisions to positions by UTC epoch) | No, pure Kotlin |
 | `:core-geodesy` | Transverse Mercator (Krüger series) and Lambert Conformal Conic, all 122 SPCS 83 State Plane zones and UTM, scale factor and convergence, elevation and combined factors, NGS geoid grid reader (GEOID18 format), and site calibration (2D similarity + inclined plane) with residuals. Matches PROJ to within 0.001 mm | No, pure Kotlin |
 | `:core-cogo` | Coordinate geometry: inverse, bearing/distance, turned angle, intersections (bearing-bearing, bearing-distance, distance-distance, four-point), points from a baseline, projections to lines and arcs, bisectors, subdivision, rotate/scale/translate, areas with arcs, area subdivision (hinge and parallel), curve and triangle solutions, deflection tables, weighted point averaging, compass and transit traverse adjustment, point and line stakeout deltas | No, pure Kotlin |
-| `:core-codes` | Feature libraries: point/line/polygon codes, typed attributes (text, number with range and decimals, pick list, date, photo) with validation and carried-forward defaults, code search, and automatic linework from control words (start, end, close, arc start/end, string numbers, several codes per point) | No, pure Kotlin |
-| `:core-survey` | Survey styles (Topo, Rapid point, Observed control), per-epoch tolerance checks, `MeasureSession` (averaging, fix-loss restart, timeout, spread check), antenna setup, length units, point auto-naming, the `JobStore` contract with an in-memory reference, geodetic CSV export | No, pure Kotlin |
+| `:core-codes` | Feature libraries: point/line/polygon codes, typed attributes (text, number with range and decimals, pick list, date, photo) with validation and carried-forward defaults, code search, and automatic linework from control words (start, end, close, arc start/end, string numbers, several codes per point). Library files: our JSON format, CSV code lists, and FXL import (best effort, every skipped item reported) | No, pure Kotlin |
+| `:core-survey` | Survey styles (Topo, Rapid point, Observed control), per-epoch tolerance checks, `MeasureSession` (averaging, fix-loss restart, timeout, spread check), antenna setup, length units, point auto-naming, grid conversion both ways, keyed/computed/imported points stored in grid as entered, check shots, continuous-topo trigger, the `JobStore` contract with an in-memory reference, PNEZD and geodetic CSV export | No, pure Kotlin |
+| `:core-io` | Exchange formats: DXF R12 (a layer per code, 3D polylines, true arcs), LandXML 1.2 (CgPoints, lines, curves), KML, GeoJSON, and CSV point import in the common column orders | No, pure Kotlin |
 | `:platform-ntrip` | NTRIP v1/v2 client, source table, GGA uplink, RTCM 3 monitor | No, plain JVM |
 | `:platform-gnss` | Bluetooth SPP transport, `GnssConnectionManager`, raw logger, foreground `GnssService` owning the receiver link and NTRIP, `GnssHub` | Yes |
-| `:data` | Room implementation of `JobStore`: one SQLite file per job, WAL + `synchronous=FULL`, append-only observations and epochs, soft deletes with history, rolling backups | Yes |
-| `:app` | Two tabs. **Receiver**: connect, live solution, NTRIP. **Measure**: jobs, point/code/antenna/style form, measure with live tolerance feedback, duplicate-name prompt, point list with soft delete, CSV export | Yes |
+| `:data` | Room implementation of `JobStore`: one SQLite file per job, WAL + `synchronous=FULL`, append-only observations, epochs and keyed coordinates, soft deletes with history, rolling backups. Schema v2 (keyed points, check shots) migrates v1 files automatically | Yes |
+| `:app` | **Receiver**: connect, live solution, NTRIP. **Map**: MapLibre with streets (OpenFreeMap) or USGS imagery/topo, job points, linework and rover; tap a point to stake it. **Measure**: jobs, coordinate system, feature library, code suggestions, attribute forms, topo / check / continuous, import and export. **Stake**: point and line stakeout with bullseye and as-staked records. **COGO**: key in, inverse, bearing–distance, intersections, from-line, area | Yes |
 
 ## Build and run
 
@@ -32,7 +33,7 @@ Current state: Phase 1 through milestone 2. A crew can connect a receiver, run N
 Without an Android SDK, only the JVM modules are included:
 
 ```
-./gradlew :core-nmea:test :core-geodesy:test :core-cogo:test :core-codes:test :core-survey:test :platform-ntrip:test
+./gradlew :core-nmea:test :core-geodesy:test :core-cogo:test :core-codes:test :core-survey:test :core-io:test :platform-ntrip:test
 ```
 
 With a phone or emulator attached, the Room store's on-device tests:
@@ -56,12 +57,22 @@ With a phone or emulator attached, the Room store's on-device tests:
 4. Re-measure an existing name: you're asked to add an observation, use the next free name, or discard.
 5. Kill the app mid-job and reopen: the job, the next point name, pole height and style come back.
 6. Set the job's **coordinate system** (zones at your position are suggested; pick US ft, international ft or metres) and load a GEOID18 `.bin` file for elevations.
-7. **Export → PNEZD** and check it against a known control point.
+7. **Files → PNEZD** and check it against a known control point.
+
+**Codes, linework and stakeout**
+1. **Library → Load from file** (our JSON, an FXL library, or a CSV code list). Type a code: suggestions appear; its attributes appear below and are checked before the shot.
+2. Shoot a curb as `BC`, `BC PC`, `BC`, `BC PT`, `BC` and a building as `BLDG` ×3. The **Map** draws both; **Files → DXF** gives a true arc on the curb's layer and a closed building.
+3. **Files → Import points** with the office's PNEZD file. Tap an imported point (map or list), **Stake**: walk it in with forward/right directions and the bullseye, then **Measure as-staked**. The record carries the design point, ΔN/ΔE and cut/fill.
+4. **Check** mode on a control point reports ΔN/ΔE/ΔZ without changing the point. **Continuous** stores a point every set distance while walking a ditch line.
+5. **COGO**: intersect two bearings, store the result, stake it.
 
 ### Exports
 
-- **PNEZD (default):** `Point Number,Northing,Easting,Elevation,Attribute`, comma-separated, no header row, in the job's unit, 4 decimals. The attribute column is the feature code followed by any attributes (`VALVE Size=8in`). Foot-unit State Plane output uses the zones' EPSG foot definitions, so it matches Civil 3D, Carlson and other office software to 0.00001 ft. Points without geoid coverage carry ellipsoid heights and the app says which ones.
-- **Latitude/longitude:** geodetic positions and ellipsoid heights in metres, with precisions and observation times.
+- **PNEZD (default):** `Point Number,Northing,Easting,Elevation,Attribute`, comma-separated, no header row, in the job's unit, 4 decimals, measured and keyed points in the order stored. The attribute column is the feature code followed by any attributes (`VALVE Size=8in`). Foot-unit State Plane output uses the zones' EPSG foot definitions, so it matches Civil 3D, Carlson and other office software to 0.00001 ft. Points without geoid coverage carry ellipsoid heights and the app says which ones.
+- **DXF (R12):** points with name and elevation text, linework from the codes; one layer per code (the library's layer name and colour). Curves are true arcs.
+- **LandXML 1.2:** CgPoints plus linework as PlanFeatures (lines and curves referencing the points), with units and the EPSG code.
+- **KML / GeoJSON:** points and linework in latitude/longitude for Google Earth and GIS.
+- **Latitude/longitude CSV:** geodetic positions and ellipsoid heights in metres, with precisions and observation times.
 
 ## Design rules worth keeping
 
@@ -78,21 +89,22 @@ With a phone or emulator attached, the Room store's on-device tests:
 
 ## Test status
 
-159 JVM tests pass:
+179 JVM tests pass:
 
 - `:core-nmea` (36): framing, binary interleave, checksums, hemispheres, precision, multi-constellation, epoch pairing.
 - `:core-geodesy` (20): TM and LCC against PROJ, all State Plane zones in metres and EPSG feet, UTM, scale and convergence, geoid grids, site calibration.
 - `:core-cogo` (28): angle formats, every intersection, arcs and polylines, areas and subdivision, curve and triangle solutions, averaging, traverse closure and adjustment, stakeout deltas.
-- `:core-codes` (11): attribute validation, library rules, code parsing, linework (strings, start/end/close, arcs, polygons, custom control words).
-- `:core-survey` (33): averaging and ground reduction, float rejection, fix-loss restart, precision waits, tolerances, timeout, spread limit, point naming, units, antenna offsets, grid conversion, PNEZD and geodetic CSV, the full `JobStore` contract.
+- `:core-codes` (16): attribute validation, library rules, code parsing, linework, JSON round trip, CSV code lists, FXL import, DTDs refused.
+- `:core-survey` (41): measurement sessions and tolerances, units, antenna offsets, grid conversion both ways, keyed points in one name space with measured ones, check shots, continuous trigger, PNEZD and geodetic CSV, the full `JobStore` contract.
+- `:core-io` (7): arcs as exact bulges, DXF, LandXML, KML, GeoJSON, CSV import.
 - `:platform-ntrip` (27): protocol, chunked v2, source table, CRC-24Q, 1005/1006, and full sessions against a fake caster.
 - `:platform-gnss` (4): connection manager with a fake transport.
 
-CI also builds the debug APK and runs Android lint on every push. Written but not yet run (they need a device or emulator): 6 on-device tests in `:data` (persistence across reopen, duplicate handling, soft delete, backup on close, job list rebuild, junk files left untouched).
+CI also builds the debug APK and runs Android lint on every push. Written but not yet run (they need a device or emulator): 8 on-device tests in `:data` (persistence across reopen, duplicate handling, soft delete, backup on close, job list rebuild, junk files left untouched, keyed points and check shots, v1→v2 migration).
 
 ## Roadmap
 
-The full capability plan, measured against the leading commercial collector and limited to what free software can do, is in [docs/feature-parity.md](docs/feature-parity.md). Next (Phase 2, field-complete GNSS): map view, stakeout screen, COGO screens, feature library and attribute forms in Measure, calibration screen, continuous and check points, DXF/KML/LandXML export, photos.
+The full capability plan, measured against the leading commercial collector and limited to what free software can do, is in [docs/feature-parity.md](docs/feature-parity.md). Phase 2 so far: map, stakeout, COGO, feature libraries with attributes and linework, check and continuous shots, CSV import, DXF/LandXML/KML/GeoJSON export. Still to come in Phase 2: site calibration screen, photos, utility locators, editing points, stakeout and survey reports, offline maps.
 
 ## Third-party code and contributions
 
