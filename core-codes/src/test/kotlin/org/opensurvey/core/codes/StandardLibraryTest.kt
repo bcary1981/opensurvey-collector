@@ -40,4 +40,20 @@ class StandardLibraryTest {
             )
         }
     }
+
+    @Test fun `pipeline library carries the weld record in order`() {
+        val f = listOf("../app/src/main/assets/libraries/OpenSurvey_Pipeline.json", "app/src/main/assets/libraries/OpenSurvey_Pipeline.json").map(::File).first { it.exists() }
+        val lib = LibraryFiles.fromJson(f.readText())
+        assertEquals("OpenSurvey Pipeline", lib.name)
+        val weld = lib.find("WELD")!!
+        assertEquals(
+            listOf("Joint# Ahead", "Joint# Back", "Heat# Ahead", "Heat# Back", "Welder Initials", "Date", "X-Ray #"),
+            weld.attributes.take(7).map { it.name },
+        )
+        assertTrue(weld.attributes[5] is AttributeDef.Date)
+        assertTrue(lib.find("TALLY")!!.attributes.any { it.name == "Heat #" && it.required })
+        assertTrue(lib.codes.none { it.code.uppercase() in lib.control.all })
+        assertEquals(lib.codes.size, lib.codes.map { it.code.uppercase() }.toSet().size)
+        for (c in lib.codes) for (a in c.attributes) a.default?.let { assertEquals(null, a.validate(it), "${c.code}.${a.name}") }
+    }
 }

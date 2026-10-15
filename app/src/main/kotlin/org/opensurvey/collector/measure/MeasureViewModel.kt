@@ -66,6 +66,8 @@ sealed interface MeasureUi {
     data class Measuring(val progress: MeasureProgress.Collecting?) : MeasureUi
     /** Measurement finished but the name exists: ask before storing. */
     data class ConfirmDuplicate(val point: MeasuredPoint) : MeasureUi
+    /** Pipe Ledger checks found something (joint length, cover, corridor…): ask before storing. */
+    data class ConfirmPipeline(val point: MeasuredPoint, val warnings: List<String>) : MeasureUi
     data class Stored(val summary: String) : MeasureUi
     /** Continuous topo running: points stored so far, and why the last epoch wasn't used. */
     data class Continuous(val stored: Int, val last: String?, val waiting: String?) : MeasureUi
@@ -130,6 +132,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
     val featureLibrary: StateFlow<FeatureLibrary?> = JobSession.library.asStateFlow()
     private val libraries = Libraries(app)
     private val designs = org.opensurvey.collector.session.Designs(app)
+    private val pipelines = org.opensurvey.collector.session.PipelineProjects(app)
     val points: Flow<List<SurveyPoint>> = _store.flatMapLatest { it?.points() ?: flowOf(emptyList()) }
 
     private val _form = MutableStateFlow(MeasureForm())
@@ -194,6 +197,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         _converter.value = null
         JobSession.library.value = null
         JobSession.design.value = org.opensurvey.collector.session.Design()
+        org.opensurvey.collector.session.PipelineSession.ledger.value = null
         prefs.edit().remove(KEY_LAST_JOB).apply()
     }
 
@@ -212,6 +216,9 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         // A job that never chose a library starts on the standard one; "" means the crew chose none.
         JobSession.library.value = (s.setting(JobSettings.FEATURE_LIBRARY) ?: Libraries.STANDARD).takeIf { it.isNotEmpty() }?.let { libraries.load(it) }
         JobSession.design.value = designs.load(s.job.name).first
+        val project = s.setting(org.opensurvey.collector.session.PipelineProjects.KEY_PROJECT)?.takeIf { it.isNotBlank() }
+        org.opensurvey.collector.session.PipelineSession.ledger.value = project?.let { runCatching { pipelines.load(it) }.getOrNull() }
+        org.opensurvey.collector.session.PipelineSession.alignmentName.value = project?.let { pipelines.alignmentName(it) }
         val lastAttrs = s.setting(JobSettings.LAST_ATTRIBUTES)?.let { parseAttributes(it) }.orEmpty()
         lastAttributes = lastAttrs
         _form.value = MeasureForm(
@@ -270,10 +277,49 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         val names = lib?.let { l -> codeAttributes(l, code).map { it.name }.toSet() }.orEmpty()
         val kept = f.attributes.filterKeys { it in names }
         _form.value = f.copy(code = code, attributes = defaultsFor(code) + kept)
+        if (code.trim().split(Regex("\\s+")).firstOrNull() != f.code.trim().split(Regex("\\s+")).firstOrNull()) suggestNextWeld(previousPipePoint(code)?.attributes)
     }
 
     fun setAttribute(name: String, value: String) {
         _form.value = _form.value.let { it.copy(attributes = it.attributes + (name to value)) }
+        // Pipe Ledger: a weld (X-ray) number pulls its joints, heats and weld details; a joint pulls its heat.
+        val ledger = org.opensurvey.collector.session.PipelineSession.ledger.value ?: return
+        val f = _form.value
+        val lib = JobSession.library.value ?: return
+        val links = org.opensurvey.collector.session.PipelineSession.links(lib, f.code)
+        val names = codeAttributes(lib, f.code).map { it.name }
+        val fill = when (name) {
+            in links.weldId -> ledger.fillFromWeld(value, names, links)
+            in links.joint -> ledger.fillFromJoint(value, names, links)
+            else -> emptyMap()
+        }
+        if (fill.isNotEmpty()) _form.value = f.copy(attributes = f.attributes + fill)
+    }
+
+    /** The last stored point with the same first code, newest first. */
+    private fun previousPipePoint(code: String): org.opensurvey.core.survey.JobPoint? {
+        val first = code.trim().split(Regex("\\s+")).firstOrNull()?.takeIf { it.isNotEmpty() } ?: return null
+        return JobSession.points.value.filter { p -> p.code.trim().split(Regex("\\s+")).firstOrNull().equals(first, ignoreCase = true) }.maxByOrNull { it.storedAt }
+    }
+
+    /**
+     * Offers the next weld for a pipe code: the weld-map record after the last one shot (in the
+     * project's direction), with its joints and heats. Linked fields are cleared when there is
+     * none, so a previous weld's numbers are never stored twice by accident.
+     */
+    private fun suggestNextWeld(previous: Map<String, String>?) {
+        val ledger = org.opensurvey.collector.session.PipelineSession.ledger.value ?: return
+        val lib = JobSession.library.value ?: return
+        val f = _form.value
+        val links = org.opensurvey.collector.session.PipelineSession.links(lib, f.code)
+        if (links.weldId.isEmpty()) return
+        val names = codeAttributes(lib, f.code).map { it.name }
+        val linked = links.weldId + links.jointBack + links.jointAhead + links.heatBack + links.heatAhead + links.station + links.offset + links.cover
+        val next = previous?.let { ledger.nextWeldAfter(it, links) }
+        val cleared = f.attributes - linked
+        _form.value = f.copy(
+            attributes = if (next == null) cleared else cleared + links.weldId.associateWith { next.id } + ledger.fillFromWeld(next.id, names, links),
+        )
     }
 
     private fun parseAttributes(json: String): Map<String, String> =
@@ -423,7 +469,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
                         is MeasureProgress.Completed -> {
                             watchdog.cancel() // the shot is in hand; storing doesn't need the link
                             if (f.mode == MeasureMode.CHECK) saveCheck(store, p.point)
-                            else save(store, p.point, addToExisting = false)
+                            else checkPipeThenSave(store, p.point)
                         }
                     }
                 }
@@ -566,6 +612,53 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Pipe Ledger warnings answered: store as measured, with the computed values. */
+    fun storePipeAnyway() {
+        val pending = (_ui.value as? MeasureUi.ConfirmPipeline)?.point ?: return
+        val store = _store.value ?: return
+        viewModelScope.launch { save(store, pending, addToExisting = false) }
+    }
+
+    /**
+     * Pipe Ledger: for points on the pipe, compute station, offset and cover into their
+     * attributes and check joint length, cover, corridor and the weld map before storing.
+     */
+    private suspend fun checkPipeThenSave(store: JobStore, point: MeasuredPoint) {
+        val ledger = org.opensurvey.collector.session.PipelineSession.ledger.value
+        val conv = _converter.value
+        val lib = JobSession.library.value
+        if (ledger == null || conv == null || lib == null) return save(store, point, addToExisting = false)
+        val code = point.request.code
+        val links = org.opensurvey.collector.session.PipelineSession.links(lib, code)
+        val names = codeAttributes(lib, code).map { it.name }
+        if (!links.isPipeFeature(names) && links.station.isEmpty() && links.offset.isEmpty()) return save(store, point, addToExisting = false)
+        val g = conv.convert(point.latitude, point.longitude, point.groundEllipsoidHeight)
+        val pp = org.opensurvey.core.pipeline.PipePoint(point.request.pointName, code, g.northing, g.easting, g.elevation, point.request.attributes)
+        val ps = org.opensurvey.collector.session.PipelineSession
+        val check = runCatching {
+            ledger.check(pp, ps.pipePoints(JobSession.points.value), links, ps.stationOffset(), ps.surfaceElevation(), ps.profileElevation())
+        }.getOrNull() ?: return save(store, point, addToExisting = false)
+        val withComputed = point.copy(request = point.request.copy(attributes = point.request.attributes + check.computed))
+        if (check.warnings.isEmpty()) save(store, withComputed, addToExisting = false)
+        else _ui.value = MeasureUi.ConfirmPipeline(withComputed, check.warnings)
+    }
+
+    /** After a pipe point is stored: mark its weld surveyed in the weld map and offer the next weld. */
+    private suspend fun recordPipePoint(pointName: String, req: MeasureRequest) {
+        val ps = org.opensurvey.collector.session.PipelineSession
+        val ledger = ps.ledger.value ?: return
+        val lib = JobSession.library.value ?: return
+        val links = ps.links(lib, req.code)
+        if (links.weldId.isEmpty()) return
+        val weld = links.weldId.firstNotNullOfOrNull { req.attributes[it]?.takeIf { v -> v.isNotBlank() } }
+        if (weld != null && ledger.weldMap[weld] != null) {
+            val updated = ledger.copy(weldMap = ledger.weldMap.markSurveyed(weld, pointName))
+            ps.ledger.value = updated
+            runCatching { pipelines.save(updated) }
+        }
+        suggestNextWeld(req.attributes)
+    }
+
     fun discardPending() {
         _ui.value = MeasureUi.Problem("Measurement discarded, not stored")
     }
@@ -596,6 +689,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
                 store.putSetting(JobSettings.STYLE, req.style.name)
                 store.putSetting(KEY_ANTENNA_UNIT, _form.value.antennaUnit.name)
                 _form.value = _form.value.let { it.copy(pointName = next, attributes = defaultsFor(it.code)) }
+                recordPipePoint(result.pointName, req)
                 _ui.value = MeasureUi.Stored(summary(result.pointName, point, result.isNewPoint))
             }
         }

@@ -46,6 +46,7 @@ dependencies {
     implementation(project(":data"))
     implementation(project(":core-io"))
     implementation(project(":core-design"))
+    implementation(project(":core-pipeline"))
     implementation(project(":core-instruments"))
     implementation(libs.maplibre.android)
     implementation(libs.androidx.exifinterface)

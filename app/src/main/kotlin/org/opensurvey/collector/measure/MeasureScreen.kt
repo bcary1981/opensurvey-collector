@@ -414,6 +414,21 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
         )
     }
 
+    (ui as? MeasureUi.ConfirmPipeline)?.let { d ->
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Check before storing ${d.point.request.pointName}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    d.warnings.forEach { Text("• $it") }
+                    Text("Nothing has been stored yet.", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = { TextButton(onClick = vm::storePipeAnyway) { Text("Store anyway") } },
+            dismissButton = { TextButton(onClick = vm::discardPending) { Text("Discard") } },
+        )
+    }
+
     acting?.let { name ->
         AlertDialog(
             onDismissRequest = { acting = null },

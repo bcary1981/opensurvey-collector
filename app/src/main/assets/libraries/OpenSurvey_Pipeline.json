@@ -1,0 +1,5507 @@
+{
+  "format": "opensurvey-feature-library",
+  "version": 1,
+  "name": "OpenSurvey Pipeline",
+  "control": {
+    "start": "ST",
+    "end": "END",
+    "close": "CLO",
+    "arcStart": "POC",
+    "arcEnd": "PT",
+    "pointOnLine": "POL",
+    "midCurve": "MP",
+    "pi": "PI"
+  },
+  "codes": [
+    {
+      "code": "WELD",
+      "description": "Weld (girth weld)",
+      "group": "Welds & joints",
+      "type": "POINT",
+      "layer": "V-PIPE-WELD",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Joint# Ahead",
+          "kind": "text",
+          "maxLength": 30,
+          "required": true
+        },
+        {
+          "name": "Joint# Back",
+          "kind": "text",
+          "maxLength": 30,
+          "required": true
+        },
+        {
+          "name": "Heat# Ahead",
+          "kind": "text",
+          "maxLength": 30,
+          "required": true
+        },
+        {
+          "name": "Heat# Back",
+          "kind": "text",
+          "maxLength": 30,
+          "required": true
+        },
+        {
+          "name": "Welder Initials",
+          "kind": "text",
+          "maxLength": 10,
+          "required": true
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "X-Ray #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": true
+        },
+        {
+          "name": "Weld Type",
+          "kind": "choice",
+          "options": [
+            "Mainline",
+            "Tie-in",
+            "Fabrication",
+            "Repair",
+            "Replacement (cut-out)",
+            "Golden weld",
+            "HDD string",
+            "Bore string"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Mainline"
+        },
+        {
+          "name": "Weld Procedure",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "NDE Method",
+          "kind": "choice",
+          "options": [
+            "Radiography (X-ray)",
+            "Automated UT",
+            "Manual UT",
+            "Magnetic particle",
+            "Dye penetrant",
+            "Visual"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Radiography (X-ray)"
+        },
+        {
+          "name": "NDE Result",
+          "kind": "choice",
+          "options": [
+            "Accept",
+            "Repair",
+            "Cut out",
+            "Pending"
+          ],
+          "allowOther": false,
+          "required": false,
+          "default": "Pending"
+        },
+        {
+          "name": "Field Joint Coating",
+          "kind": "choice",
+          "options": [
+            "Heat-shrink sleeve",
+            "Two-part epoxy",
+            "FBE",
+            "Tape",
+            "Wax",
+            "None"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "LE",
+      "description": "Loose end",
+      "group": "Welds & joints",
+      "type": "POINT",
+      "layer": "V-PIPE-LOOSE",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Joint #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": true
+        },
+        {
+          "name": "Heat #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Open End",
+          "kind": "choice",
+          "options": [
+            "Upstream",
+            "Downstream"
+          ],
+          "allowOther": false,
+          "required": true
+        },
+        {
+          "name": "Status",
+          "kind": "choice",
+          "options": [
+            "Open",
+            "Capped",
+            "Night cap",
+            "Welded later"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Capped"
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BEND",
+      "description": "Field or factory bend",
+      "group": "Welds & joints",
+      "type": "POINT",
+      "layer": "V-PIPE-BEND",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Joint #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": true
+        },
+        {
+          "name": "Heat #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Bend Type",
+          "kind": "choice",
+          "options": [
+            "Overbend",
+            "Sag",
+            "Side bend left",
+            "Side bend right",
+            "Combination"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Technique",
+          "kind": "choice",
+          "options": [
+            "Field cold bend",
+            "Induction bend",
+            "Factory hot bend",
+            "Segmented"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Field cold bend"
+        },
+        {
+          "name": "Horizontal Degrees",
+          "kind": "number",
+          "min": 0,
+          "max": 180,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Vertical Degrees",
+          "kind": "number",
+          "min": 0,
+          "max": 180,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Bend Radius",
+          "kind": "number",
+          "min": 0,
+          "max": 10000,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Point On Bend",
+          "kind": "choice",
+          "options": [
+            "Begin",
+            "Middle",
+            "End"
+          ],
+          "allowOther": false,
+          "required": false,
+          "default": "Middle"
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "ELL",
+      "description": "Elbow",
+      "group": "Welds & joints",
+      "type": "POINT",
+      "layer": "V-PIPE-FTNG",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Joint# Back",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Joint# Ahead",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Heat #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "14\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "22\"",
+            "24\"",
+            "26\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Wall Thickness",
+          "kind": "choice",
+          "options": [
+            "0.156",
+            "0.188",
+            "0.219",
+            "0.250",
+            "0.281",
+            "0.312",
+            "0.344",
+            "0.375",
+            "0.406",
+            "0.438",
+            "0.469",
+            "0.500",
+            "0.562",
+            "0.625",
+            "0.688",
+            "0.750"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Grade",
+          "kind": "choice",
+          "options": [
+            "Grade B",
+            "X42",
+            "X46",
+            "X52",
+            "X56",
+            "X60",
+            "X65",
+            "X70",
+            "X80"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Degrees",
+          "kind": "number",
+          "min": 0,
+          "max": 180,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Radius",
+          "kind": "choice",
+          "options": [
+            "3R",
+            "5R",
+            "Long radius",
+            "Short radius"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Direction",
+          "kind": "choice",
+          "options": [
+            "Overbend",
+            "Sag",
+            "Left",
+            "Right",
+            "Combination"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Manufacturer",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TOP",
+      "description": "Top of pipe",
+      "group": "Welds & joints",
+      "type": "POINT",
+      "layer": "V-PIPE-TOP",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Joint #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PCHG",
+      "description": "Pipe change (size, wall, grade or coating)",
+      "group": "Welds & joints",
+      "type": "POINT",
+      "layer": "V-PIPE-CHNG",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Joint# Back",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Joint# Ahead",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Change",
+          "kind": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "14\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "22\"",
+            "24\"",
+            "26\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Wall Thickness",
+          "kind": "choice",
+          "options": [
+            "0.156",
+            "0.188",
+            "0.219",
+            "0.250",
+            "0.281",
+            "0.312",
+            "0.344",
+            "0.375",
+            "0.406",
+            "0.438",
+            "0.469",
+            "0.500",
+            "0.562",
+            "0.625",
+            "0.688",
+            "0.750"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Grade",
+          "kind": "choice",
+          "options": [
+            "Grade B",
+            "X42",
+            "X46",
+            "X52",
+            "X56",
+            "X60",
+            "X65",
+            "X70",
+            "X80"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Coating",
+          "kind": "choice",
+          "options": [
+            "FBE",
+            "Dual-layer FBE",
+            "FBE + ARO",
+            "3-layer PE",
+            "3-layer PP",
+            "Coal tar enamel",
+            "Tape",
+            "Wax",
+            "Concrete weight coating",
+            "Bare"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CAP",
+      "description": "End cap",
+      "group": "Welds & joints",
+      "type": "POINT",
+      "layer": "V-PIPE-FTNG",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Joint #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Heat #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "14\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "22\"",
+            "24\"",
+            "26\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Cap Type",
+          "kind": "choice",
+          "options": [
+            "Weld cap",
+            "Blind flange",
+            "Night cap",
+            "Plug"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PCL",
+      "description": "Pipeline centerline",
+      "group": "Welds & joints",
+      "type": "LINE",
+      "layer": "V-PIPE-CNTR",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Line ID",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Product",
+          "kind": "choice",
+          "options": [
+            "Natural gas",
+            "Crude oil",
+            "Refined products",
+            "NGL",
+            "CO2",
+            "Hydrogen",
+            "Water",
+            "Produced water"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "14\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "22\"",
+            "24\"",
+            "26\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TALLY",
+      "description": "Tally record (template for the tally screen, not measured)",
+      "group": "Welds & joints",
+      "type": "POINT",
+      "layer": "V-PIPE-TALY",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Joint #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": true
+        },
+        {
+          "name": "Pipe #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Heat #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": true
+        },
+        {
+          "name": "Length",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": true
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "14\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "22\"",
+            "24\"",
+            "26\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Wall Thickness",
+          "kind": "choice",
+          "options": [
+            "0.156",
+            "0.188",
+            "0.219",
+            "0.250",
+            "0.281",
+            "0.312",
+            "0.344",
+            "0.375",
+            "0.406",
+            "0.438",
+            "0.469",
+            "0.500",
+            "0.562",
+            "0.625",
+            "0.688",
+            "0.750"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Grade",
+          "kind": "choice",
+          "options": [
+            "Grade B",
+            "X42",
+            "X46",
+            "X52",
+            "X56",
+            "X60",
+            "X65",
+            "X70",
+            "X80"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Coating",
+          "kind": "choice",
+          "options": [
+            "FBE",
+            "Dual-layer FBE",
+            "FBE + ARO",
+            "3-layer PE",
+            "3-layer PP",
+            "Coal tar enamel",
+            "Tape",
+            "Wax",
+            "Concrete weight coating",
+            "Bare"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Seam",
+          "kind": "choice",
+          "options": [
+            "Seamless",
+            "ERW",
+            "Longitudinal DSAW",
+            "Spiral SAW",
+            "Flash welded"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Manufacturer",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Mill",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Pipe Spec",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "VALVE",
+      "description": "Valve",
+      "group": "Fittings & valves",
+      "type": "POINT",
+      "layer": "V-PIPE-VALV",
+      "color": "#B040FF",
+      "attributes": [
+        {
+          "name": "Valve ID",
+          "kind": "text",
+          "maxLength": 30,
+          "required": true
+        },
+        {
+          "name": "Valve Type",
+          "kind": "choice",
+          "options": [
+            "Ball",
+            "Gate",
+            "Plug",
+            "Check",
+            "Butterfly",
+            "Globe"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Function",
+          "kind": "choice",
+          "options": [
+            "Mainline block",
+            "Blowdown",
+            "Bypass",
+            "Side tap",
+            "Launcher/receiver",
+            "Isolation",
+            "Drain"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "14\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "22\"",
+            "24\"",
+            "26\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Pressure Class",
+          "kind": "choice",
+          "options": [
+            "ANSI 150",
+            "ANSI 300",
+            "ANSI 600",
+            "ANSI 900",
+            "ANSI 1500",
+            "ANSI 2500"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Operator",
+          "kind": "choice",
+          "options": [
+            "Manual lever",
+            "Gear",
+            "Gas-over-oil",
+            "Electric",
+            "Hydraulic"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Serial #",
+          "kind": "text",
+          "maxLength": 40,
+          "required": false
+        },
+        {
+          "name": "Manufacturer",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Heat #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Joint# Back",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Joint# Ahead",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Normal Position",
+          "kind": "choice",
+          "options": [
+            "Open",
+            "Closed"
+          ],
+          "allowOther": false,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TEE",
+      "description": "Tee",
+      "group": "Fittings & valves",
+      "type": "POINT",
+      "layer": "V-PIPE-FTNG",
+      "color": "#B040FF",
+      "attributes": [
+        {
+          "name": "Tee Type",
+          "kind": "choice",
+          "options": [
+            "Straight",
+            "Reducing",
+            "Barred",
+            "Split (hot tap)"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Run Size",
+          "kind": "text",
+          "maxLength": 10,
+          "required": false
+        },
+        {
+          "name": "Branch Size",
+          "kind": "text",
+          "maxLength": 10,
+          "required": false
+        },
+        {
+          "name": "Heat #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Grade",
+          "kind": "choice",
+          "options": [
+            "Grade B",
+            "X42",
+            "X46",
+            "X52",
+            "X56",
+            "X60",
+            "X65",
+            "X70",
+            "X80"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Manufacturer",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Joint# Back",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Joint# Ahead",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "RED",
+      "description": "Reducer",
+      "group": "Fittings & valves",
+      "type": "POINT",
+      "layer": "V-PIPE-FTNG",
+      "color": "#B040FF",
+      "attributes": [
+        {
+          "name": "Reducer Type",
+          "kind": "choice",
+          "options": [
+            "Concentric",
+            "Eccentric"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Size In",
+          "kind": "text",
+          "maxLength": 10,
+          "required": false
+        },
+        {
+          "name": "Size Out",
+          "kind": "text",
+          "maxLength": 10,
+          "required": false
+        },
+        {
+          "name": "Heat #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Grade",
+          "kind": "choice",
+          "options": [
+            "Grade B",
+            "X42",
+            "X46",
+            "X52",
+            "X56",
+            "X60",
+            "X65",
+            "X70",
+            "X80"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Joint# Back",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Joint# Ahead",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "FLG",
+      "description": "Flange",
+      "group": "Fittings & valves",
+      "type": "POINT",
+      "layer": "V-PIPE-FTNG",
+      "color": "#B040FF",
+      "attributes": [
+        {
+          "name": "Flange Type",
+          "kind": "choice",
+          "options": [
+            "Weld neck",
+            "Slip-on",
+            "Blind",
+            "Insulating",
+            "Orifice"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "14\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "22\"",
+            "24\"",
+            "26\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Pressure Class",
+          "kind": "choice",
+          "options": [
+            "ANSI 150",
+            "ANSI 300",
+            "ANSI 600",
+            "ANSI 900",
+            "ANSI 1500",
+            "ANSI 2500"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Face",
+          "kind": "choice",
+          "options": [
+            "Raised face",
+            "Ring joint",
+            "Flat face"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Heat #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "INSJ",
+      "description": "Insulating joint or flange kit",
+      "group": "Fittings & valves",
+      "type": "POINT",
+      "layer": "V-PIPE-FTNG",
+      "color": "#B040FF",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "14\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "22\"",
+            "24\"",
+            "26\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Pressure Class",
+          "kind": "choice",
+          "options": [
+            "ANSI 150",
+            "ANSI 300",
+            "ANSI 600",
+            "ANSI 900",
+            "ANSI 1500",
+            "ANSI 2500"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Serial #",
+          "kind": "text",
+          "maxLength": 40,
+          "required": false
+        },
+        {
+          "name": "Manufacturer",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Joint# Back",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Joint# Ahead",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TAP",
+      "description": "Hot tap or branch connection",
+      "group": "Fittings & valves",
+      "type": "POINT",
+      "layer": "V-PIPE-FTNG",
+      "color": "#B040FF",
+      "attributes": [
+        {
+          "name": "Branch Size",
+          "kind": "text",
+          "maxLength": 10,
+          "required": false
+        },
+        {
+          "name": "Tap Method",
+          "kind": "choice",
+          "options": [
+            "Hot tap",
+            "Cold tap"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Fitting",
+          "kind": "choice",
+          "options": [
+            "Weldolet",
+            "Split tee",
+            "Saddle",
+            "Stopple fitting",
+            "Threadolet"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Joint #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SLV",
+      "description": "Sleeve or repair",
+      "group": "Fittings & valves",
+      "type": "POINT",
+      "layer": "V-PIPE-REPR",
+      "color": "#B040FF",
+      "attributes": [
+        {
+          "name": "Repair Type",
+          "kind": "choice",
+          "options": [
+            "Type A sleeve",
+            "Type B sleeve",
+            "Composite wrap",
+            "Bolt-on clamp",
+            "Pressure-containing pumpkin",
+            "Recoat only"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Repair Length",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Joint #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Reason",
+          "kind": "text",
+          "maxLength": 100,
+          "required": false
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "LR",
+      "description": "Launcher or receiver",
+      "group": "Fittings & valves",
+      "type": "POINT",
+      "layer": "V-PIPE-TRAP",
+      "color": "#B040FF",
+      "attributes": [
+        {
+          "name": "Trap",
+          "kind": "choice",
+          "options": [
+            "Launcher",
+            "Receiver"
+          ],
+          "allowOther": false,
+          "required": true
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "14\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "22\"",
+            "24\"",
+            "26\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Serial #",
+          "kind": "text",
+          "maxLength": 40,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "RISER",
+      "description": "Riser",
+      "group": "Fittings & valves",
+      "type": "POINT",
+      "layer": "V-PIPE-RISR",
+      "color": "#B040FF",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "14\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "22\"",
+            "24\"",
+            "26\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Coating",
+          "kind": "choice",
+          "options": [
+            "FBE",
+            "Dual-layer FBE",
+            "FBE + ARO",
+            "3-layer PE",
+            "3-layer PP",
+            "Coal tar enamel",
+            "Tape",
+            "Wax",
+            "Concrete weight coating",
+            "Bare"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Shot On",
+          "kind": "choice",
+          "options": [
+            "Ground line",
+            "Top of riser",
+            "Flange"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CPLG",
+      "description": "Mechanical coupling",
+      "group": "Fittings & valves",
+      "type": "POINT",
+      "layer": "V-PIPE-FTNG",
+      "color": "#B040FF",
+      "attributes": [
+        {
+          "name": "Coupling Type",
+          "kind": "choice",
+          "options": [
+            "Compression",
+            "Bolted",
+            "Insulating",
+            "Expansion"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "14\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "22\"",
+            "24\"",
+            "26\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Joint# Back",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Joint# Ahead",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TS",
+      "description": "CP test station",
+      "group": "Cathodic protection",
+      "type": "POINT",
+      "layer": "V-PIPE-CP-TEST",
+      "color": "#00A0A0",
+      "attributes": [
+        {
+          "name": "Station Type",
+          "kind": "choice",
+          "options": [
+            "Potential",
+            "Bond",
+            "Insulating joint",
+            "Coupon",
+            "Casing",
+            "Foreign crossing",
+            "AC mitigation"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Test Station ID",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Wire Count",
+          "kind": "number",
+          "min": 1,
+          "max": 12,
+          "decimals": 0,
+          "integer": true,
+          "required": false
+        },
+        {
+          "name": "Wire Colors",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Mount",
+          "kind": "choice",
+          "options": [
+            "Line marker post",
+            "Flush box",
+            "Above-grade box",
+            "Post"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "On Potential (mV)",
+          "kind": "number",
+          "min": -5000,
+          "max": 5000,
+          "decimals": 0,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Off Potential (mV)",
+          "kind": "number",
+          "min": -5000,
+          "max": 5000,
+          "decimals": 0,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TL",
+      "description": "Test lead connection on pipe",
+      "group": "Cathodic protection",
+      "type": "POINT",
+      "layer": "V-PIPE-CP-TEST",
+      "color": "#00A0A0",
+      "attributes": [
+        {
+          "name": "Wire Gauge",
+          "kind": "choice",
+          "options": [
+            "#14",
+            "#12",
+            "#10",
+            "#8",
+            "#6",
+            "#4",
+            "#2"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Wire Color",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Attachment",
+          "kind": "choice",
+          "options": [
+            "Exothermic (thermite) weld",
+            "Pin brazed"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Joint #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "ANODE",
+      "description": "Anode",
+      "group": "Cathodic protection",
+      "type": "POINT",
+      "layer": "V-PIPE-CP-ANOD",
+      "color": "#00A0A0",
+      "attributes": [
+        {
+          "name": "Anode Type",
+          "kind": "choice",
+          "options": [
+            "Magnesium",
+            "Zinc",
+            "MMO",
+            "Graphite",
+            "Aluminum"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Anode Weight (lb)",
+          "kind": "number",
+          "min": 0,
+          "max": 1000,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Quantity",
+          "kind": "number",
+          "min": 1,
+          "max": 1000,
+          "decimals": 0,
+          "integer": true,
+          "required": false,
+          "default": "1"
+        },
+        {
+          "name": "Depth",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Lead Length",
+          "kind": "number",
+          "min": 0,
+          "max": 1000,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "ZRIB",
+      "description": "Zinc ribbon / AC mitigation",
+      "group": "Cathodic protection",
+      "type": "LINE",
+      "layer": "V-PIPE-CP-ACM",
+      "color": "#00A0A0",
+      "attributes": [
+        {
+          "name": "Depth",
+          "kind": "number",
+          "min": 0,
+          "max": 50,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Ribbon Size",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "GBED",
+      "description": "Ground bed",
+      "group": "Cathodic protection",
+      "type": "POINT",
+      "layer": "V-PIPE-CP-GBED",
+      "color": "#00A0A0",
+      "attributes": [
+        {
+          "name": "Ground Bed Type",
+          "kind": "choice",
+          "options": [
+            "Shallow horizontal",
+            "Shallow vertical",
+            "Deep well",
+            "Distributed"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Anodes",
+          "kind": "number",
+          "min": 1,
+          "max": 500,
+          "decimals": 0,
+          "integer": true,
+          "required": false
+        },
+        {
+          "name": "Depth",
+          "kind": "number",
+          "min": 0,
+          "max": 1000,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "RECT",
+      "description": "Rectifier",
+      "group": "Cathodic protection",
+      "type": "POINT",
+      "layer": "V-PIPE-CP-RECT",
+      "color": "#00A0A0",
+      "attributes": [
+        {
+          "name": "Rectifier ID",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Rated Volts",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Rated Amps",
+          "kind": "number",
+          "min": 0,
+          "max": 1000,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Manufacturer",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Serial #",
+          "kind": "text",
+          "maxLength": 40,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BOND",
+      "description": "Bond",
+      "group": "Cathodic protection",
+      "type": "POINT",
+      "layer": "V-PIPE-CP-BOND",
+      "color": "#00A0A0",
+      "attributes": [
+        {
+          "name": "Bond Type",
+          "kind": "choice",
+          "options": [
+            "Direct",
+            "Resistance",
+            "Diode",
+            "Decoupler"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Bonded To",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Resistance (ohm)",
+          "kind": "number",
+          "min": 0,
+          "max": 10000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "COUP",
+      "description": "CP coupon",
+      "group": "Cathodic protection",
+      "type": "POINT",
+      "layer": "V-PIPE-CP-CPN",
+      "color": "#00A0A0",
+      "attributes": [
+        {
+          "name": "Coupon ID",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Coupon Area (sq in)",
+          "kind": "number",
+          "min": 0,
+          "max": 1000,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "DOC",
+      "description": "Depth of cover",
+      "group": "Trench & installation",
+      "type": "POINT",
+      "layer": "V-PIPE-INST-DOC",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": true
+        },
+        {
+          "name": "Cover Method",
+          "kind": "choice",
+          "options": [
+            "Tape to top of pipe",
+            "Probe",
+            "Locator",
+            "Computed from survey"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Tape to top of pipe"
+        },
+        {
+          "name": "Joint #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BOD",
+      "description": "Bottom of ditch",
+      "group": "Trench & installation",
+      "type": "POINT",
+      "layer": "V-PIPE-INST-DTCH",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Ditch Width",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TRBK",
+      "description": "Trench breaker",
+      "group": "Trench & installation",
+      "type": "POINT",
+      "layer": "V-PIPE-INST-TRBK",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Breaker Type",
+          "kind": "choice",
+          "options": [
+            "Sandbag",
+            "Foam",
+            "Clay plug",
+            "Bentonite"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "RKSH",
+      "description": "Rock shield or padding",
+      "group": "Trench & installation",
+      "type": "LINE",
+      "layer": "V-PIPE-INST-PROT",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Protection",
+          "kind": "choice",
+          "options": [
+            "Rock shield mesh",
+            "Rock shield pad",
+            "Sand padding",
+            "Screened native padding",
+            "Foam padding"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "RKDT",
+      "description": "Rock ditch",
+      "group": "Trench & installation",
+      "type": "LINE",
+      "layer": "V-PIPE-INST-ROCK",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Removal",
+          "kind": "choice",
+          "options": [
+            "Rippable",
+            "Blasted",
+            "Hammered"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "WTS",
+      "description": "Pipe weights / buoyancy control",
+      "group": "Trench & installation",
+      "type": "POINT",
+      "layer": "V-PIPE-INST-BUOY",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Weight Type",
+          "kind": "choice",
+          "options": [
+            "Saddle bags",
+            "Concrete set-on",
+            "Bolt-on",
+            "Screw anchors",
+            "Concrete coating"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Quantity",
+          "kind": "number",
+          "min": 1,
+          "max": 1000,
+          "decimals": 0,
+          "integer": true,
+          "required": false
+        },
+        {
+          "name": "Weight Each (lb)",
+          "kind": "number",
+          "min": 0,
+          "max": 100000,
+          "decimals": 0,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Spacing",
+          "kind": "number",
+          "min": 0,
+          "max": 1000,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Position",
+          "kind": "choice",
+          "options": [
+            "Begin",
+            "End",
+            "Point"
+          ],
+          "allowOther": false,
+          "required": true
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CWC",
+      "description": "Concrete weight coating",
+      "group": "Trench & installation",
+      "type": "LINE",
+      "layer": "V-PIPE-INST-BUOY",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Coating Thickness (in)",
+          "kind": "number",
+          "min": 0,
+          "max": 12,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "WTAPE",
+      "description": "Warning tape",
+      "group": "Trench & installation",
+      "type": "LINE",
+      "layer": "V-PIPE-INST-TAPE",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Depth",
+          "kind": "number",
+          "min": 0,
+          "max": 20,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Tape Color",
+          "kind": "choice",
+          "options": [
+            "Yellow",
+            "Red",
+            "Orange",
+            "Blue",
+            "Green"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Yellow"
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BORE",
+      "description": "Conventional bore",
+      "group": "Trench & installation",
+      "type": "POINT",
+      "layer": "V-PIPE-INST-BORE",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Bore Point",
+          "kind": "choice",
+          "options": [
+            "Entry pit",
+            "Exit pit",
+            "Begin",
+            "End"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Bore Type",
+          "kind": "choice",
+          "options": [
+            "Bore and jack",
+            "Auger bore",
+            "Slick bore",
+            "Pipe ram"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Cased",
+          "kind": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "allowOther": false,
+          "required": false
+        },
+        {
+          "name": "Bore Length",
+          "kind": "number",
+          "min": 0,
+          "max": 5000,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "HDD",
+      "description": "Horizontal directional drill",
+      "group": "Trench & installation",
+      "type": "POINT",
+      "layer": "V-PIPE-INST-HDD",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "HDD Point",
+          "kind": "choice",
+          "options": [
+            "Entry",
+            "Exit",
+            "Tracking shot",
+            "Pullback head"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Entry/Exit Angle",
+          "kind": "number",
+          "min": 0,
+          "max": 90,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Depth",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Drill Contractor",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Tracking",
+          "kind": "choice",
+          "options": [
+            "Walkover",
+            "Wireline",
+            "Gyro",
+            "Magnetic"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "HDDL",
+      "description": "HDD drill path",
+      "group": "Trench & installation",
+      "type": "LINE",
+      "layer": "V-PIPE-INST-HDD",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Drill Name",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CASE",
+      "description": "Casing end",
+      "group": "Trench & installation",
+      "type": "POINT",
+      "layer": "V-PIPE-INST-CASE",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Position",
+          "kind": "choice",
+          "options": [
+            "Begin",
+            "End",
+            "Point"
+          ],
+          "allowOther": false,
+          "required": true
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "14\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "22\"",
+            "24\"",
+            "26\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Wall Thickness",
+          "kind": "choice",
+          "options": [
+            "0.156",
+            "0.188",
+            "0.219",
+            "0.250",
+            "0.281",
+            "0.312",
+            "0.344",
+            "0.375",
+            "0.406",
+            "0.438",
+            "0.469",
+            "0.500",
+            "0.562",
+            "0.625",
+            "0.688",
+            "0.750"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Casing Material",
+          "kind": "choice",
+          "options": [
+            "Steel",
+            "Concrete",
+            "HDPE",
+            "PVC"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Vents",
+          "kind": "number",
+          "min": 0,
+          "max": 4,
+          "decimals": 0,
+          "integer": true,
+          "required": false
+        },
+        {
+          "name": "End Seals",
+          "kind": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "allowOther": false,
+          "required": false
+        },
+        {
+          "name": "Insulators",
+          "kind": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "allowOther": false,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CVNT",
+      "description": "Casing vent",
+      "group": "Trench & installation",
+      "type": "POINT",
+      "layer": "V-PIPE-INST-CASE",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Vent Size",
+          "kind": "text",
+          "maxLength": 10,
+          "required": false
+        },
+        {
+          "name": "Marker On Vent",
+          "kind": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "allowOther": false,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "DTILE",
+      "description": "Drain tile",
+      "group": "Trench & installation",
+      "type": "POINT",
+      "layer": "V-PIPE-INST-TILE",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Tile Size (in)",
+          "kind": "number",
+          "min": 0,
+          "max": 60,
+          "decimals": 0,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Tile Material",
+          "kind": "choice",
+          "options": [
+            "Clay",
+            "PVC",
+            "Corrugated plastic",
+            "Concrete"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Damaged",
+          "kind": "choice",
+          "options": [
+            "No",
+            "Yes, repaired",
+            "Yes, not repaired"
+          ],
+          "allowOther": false,
+          "required": false,
+          "default": "No"
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "ERC",
+      "description": "Erosion control",
+      "group": "Trench & installation",
+      "type": "LINE",
+      "layer": "V-PIPE-INST-EROS",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Control Type",
+          "kind": "choice",
+          "options": [
+            "Slope breaker",
+            "Water bar",
+            "Silt fence",
+            "Straw wattle",
+            "Erosion matting",
+            "Rock check"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "ROW",
+      "description": "Right-of-way limits",
+      "group": "Trench & installation",
+      "type": "LINE",
+      "layer": "V-PIPE-INST-ROW",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Limit",
+          "kind": "choice",
+          "options": [
+            "Permanent easement",
+            "Temporary workspace",
+            "Additional temporary workspace",
+            "Access road"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Width",
+          "kind": "number",
+          "min": 0,
+          "max": 1000,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "FGR",
+      "description": "Final grade after restoration",
+      "group": "Trench & installation",
+      "type": "POINT",
+      "layer": "V-PIPE-INST-GRAD",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "XPL",
+      "description": "Foreign pipeline crossing",
+      "group": "Crossings",
+      "type": "POINT",
+      "layer": "V-PIPE-XING-FRGN",
+      "color": "#FF6000",
+      "attributes": [
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "name": "Product",
+          "kind": "choice",
+          "options": [
+            "Natural gas",
+            "Crude oil",
+            "Refined products",
+            "NGL",
+            "Water",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Foreign Size",
+          "kind": "text",
+          "maxLength": 10,
+          "required": false
+        },
+        {
+          "name": "Clearance",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Over/Under",
+          "kind": "choice",
+          "options": [
+            "Over",
+            "Under",
+            "Parallel"
+          ],
+          "allowOther": false,
+          "required": false
+        },
+        {
+          "name": "Crossing Angle",
+          "kind": "number",
+          "min": 0,
+          "max": 180,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "One-Call Ticket",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "XUT",
+      "description": "Utility crossing",
+      "group": "Crossings",
+      "type": "POINT",
+      "layer": "V-PIPE-XING-UTIL",
+      "color": "#FF6000",
+      "attributes": [
+        {
+          "name": "Utility",
+          "kind": "choice",
+          "options": [
+            "Electric",
+            "Fiber optic",
+            "Telephone",
+            "Cable TV",
+            "Water",
+            "Sanitary sewer",
+            "Storm sewer",
+            "Gas distribution",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Foreign Size",
+          "kind": "text",
+          "maxLength": 10,
+          "required": false
+        },
+        {
+          "name": "Clearance",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Over/Under",
+          "kind": "choice",
+          "options": [
+            "Over",
+            "Under",
+            "Parallel"
+          ],
+          "allowOther": false,
+          "required": false
+        },
+        {
+          "name": "Crossing Angle",
+          "kind": "number",
+          "min": 0,
+          "max": 180,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "One-Call Ticket",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "XRD",
+      "description": "Road crossing",
+      "group": "Crossings",
+      "type": "POINT",
+      "layer": "V-PIPE-XING-ROAD",
+      "color": "#FF6000",
+      "attributes": [
+        {
+          "name": "Road Name",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Surface",
+          "kind": "choice",
+          "options": [
+            "Asphalt",
+            "Concrete",
+            "Gravel",
+            "Dirt"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Crossing Method",
+          "kind": "choice",
+          "options": [
+            "Open cut",
+            "Conventional bore",
+            "HDD",
+            "Aerial",
+            "Existing casing"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Cased",
+          "kind": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "allowOther": false,
+          "required": false
+        },
+        {
+          "name": "Road Width",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Crossing Angle",
+          "kind": "number",
+          "min": 0,
+          "max": 180,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Position",
+          "kind": "choice",
+          "options": [
+            "Begin",
+            "End",
+            "Point"
+          ],
+          "allowOther": false,
+          "required": true
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "XRR",
+      "description": "Railroad crossing",
+      "group": "Crossings",
+      "type": "POINT",
+      "layer": "V-PIPE-XING-RAIL",
+      "color": "#FF6000",
+      "attributes": [
+        {
+          "name": "Railroad",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Tracks",
+          "kind": "number",
+          "min": 1,
+          "max": 20,
+          "decimals": 0,
+          "integer": true,
+          "required": false
+        },
+        {
+          "name": "Crossing Method",
+          "kind": "choice",
+          "options": [
+            "Open cut",
+            "Conventional bore",
+            "HDD",
+            "Aerial",
+            "Existing casing"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Cased",
+          "kind": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "allowOther": false,
+          "required": false
+        },
+        {
+          "name": "Crossing Angle",
+          "kind": "number",
+          "min": 0,
+          "max": 180,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Position",
+          "kind": "choice",
+          "options": [
+            "Begin",
+            "End",
+            "Point"
+          ],
+          "allowOther": false,
+          "required": true
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "XWC",
+      "description": "Watercourse crossing",
+      "group": "Crossings",
+      "type": "POINT",
+      "layer": "V-PIPE-XING-WATR",
+      "color": "#FF6000",
+      "attributes": [
+        {
+          "name": "Name",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Water Type",
+          "kind": "choice",
+          "options": [
+            "River",
+            "Creek",
+            "Ditch",
+            "Canal",
+            "Wetland",
+            "Pond"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Crossing Method",
+          "kind": "choice",
+          "options": [
+            "Open cut",
+            "Conventional bore",
+            "HDD",
+            "Aerial",
+            "Existing casing"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Width",
+          "kind": "number",
+          "min": 0,
+          "max": 5000,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Water Depth",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Crossing Angle",
+          "kind": "number",
+          "min": 0,
+          "max": 180,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Position",
+          "kind": "choice",
+          "options": [
+            "Begin",
+            "End",
+            "Point"
+          ],
+          "allowOther": false,
+          "required": true
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "XOH",
+      "description": "Overhead power crossing",
+      "group": "Crossings",
+      "type": "POINT",
+      "layer": "V-PIPE-XING-OHE",
+      "color": "#FF6000",
+      "attributes": [
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Voltage",
+          "kind": "choice",
+          "options": [
+            "Distribution",
+            "Transmission",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Wire Height",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Pole/Tower #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Crossing Angle",
+          "kind": "number",
+          "min": 0,
+          "max": 180,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "XFN",
+      "description": "Fence crossing",
+      "group": "Crossings",
+      "type": "POINT",
+      "layer": "V-PIPE-XING-FENC",
+      "color": "#FF6000",
+      "attributes": [
+        {
+          "name": "Fence Type",
+          "kind": "choice",
+          "options": [
+            "Barbed wire",
+            "Woven wire",
+            "Chain link",
+            "Wood",
+            "Electric",
+            "Pipe rail"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Gate Installed",
+          "kind": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "allowOther": false,
+          "required": false
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PLM",
+      "description": "Pipeline marker",
+      "group": "Markers & reference",
+      "type": "POINT",
+      "layer": "V-PIPE-MRKR-MRKR",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Marker Type",
+          "kind": "choice",
+          "options": [
+            "Line marker post",
+            "Aerial marker",
+            "Casing vent marker",
+            "Test station marker",
+            "Warning sign"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Marker #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Distance To CL",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Legend / Phone",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "MPST",
+      "description": "Mile post",
+      "group": "Markers & reference",
+      "type": "POINT",
+      "layer": "V-PIPE-MRKR-MRKR",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Mile Post",
+          "kind": "number",
+          "min": 0,
+          "max": 100000,
+          "decimals": 2,
+          "integer": false,
+          "required": true
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "AGM",
+      "description": "Above-ground marker (ILI reference)",
+      "group": "Markers & reference",
+      "type": "POINT",
+      "layer": "V-PIPE-MRKR-AGM",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "AGM ID",
+          "kind": "text",
+          "maxLength": 30,
+          "required": true
+        },
+        {
+          "name": "AGM Type",
+          "kind": "choice",
+          "options": [
+            "Magnetic",
+            "Geophone",
+            "Bench mark"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Mark",
+          "kind": "choice",
+          "options": [
+            "Nail",
+            "Rebar",
+            "Paint",
+            "Lath"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "NG",
+      "description": "Natural ground (for cover)",
+      "group": "Markers & reference",
+      "type": "POINT",
+      "layer": "V-PIPE-MRKR-GRND",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Surface",
+          "kind": "choice",
+          "options": [
+            "Undisturbed",
+            "Graded",
+            "Restored",
+            "Topsoil stripped"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Undisturbed"
+        }
+      ]
+    },
+    {
+      "code": "PH",
+      "description": "Pothole / test hole",
+      "group": "Markers & reference",
+      "type": "POINT",
+      "layer": "V-PIPE-MRKR-PH",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Pothole ID",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Utility",
+          "kind": "choice",
+          "options": [
+            "Gas",
+            "Oil",
+            "Electric",
+            "Fiber",
+            "Water",
+            "Sewer",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Depth To Top",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Verified",
+          "kind": "choice",
+          "options": [
+            "Yes",
+            "No, not found"
+          ],
+          "allowOther": false,
+          "required": false
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "ANOM",
+      "description": "Pipe anomaly",
+      "group": "Integrity & inspection",
+      "type": "POINT",
+      "layer": "V-PIPE-INTG-ANOM",
+      "color": "#C00000",
+      "attributes": [
+        {
+          "name": "Anomaly",
+          "kind": "choice",
+          "options": [
+            "External corrosion",
+            "Internal corrosion",
+            "Dent",
+            "Dent with metal loss",
+            "Gouge",
+            "Crack",
+            "Coating damage",
+            "Lamination",
+            "Weld anomaly",
+            "Hard spot",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Clock Position",
+          "kind": "text",
+          "maxLength": 5,
+          "required": false
+        },
+        {
+          "name": "Axial Length (in)",
+          "kind": "number",
+          "min": 0,
+          "max": 1000,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Depth (% WT)",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "ILI Feature ID",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Joint #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Distance From Upstream Weld",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": true
+        }
+      ]
+    },
+    {
+      "code": "DIG",
+      "description": "Dig / bell hole limits",
+      "group": "Integrity & inspection",
+      "type": "POLYGON",
+      "layer": "V-PIPE-INTG-DIG",
+      "color": "#C00000",
+      "attributes": [
+        {
+          "name": "Dig ID",
+          "kind": "text",
+          "maxLength": 30,
+          "required": true
+        },
+        {
+          "name": "Purpose",
+          "kind": "choice",
+          "options": [
+            "ILI anomaly",
+            "Direct examination",
+            "Repair",
+            "Tie-in",
+            "Crossing",
+            "Damage prevention"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CHOL",
+      "description": "Coating holiday",
+      "group": "Integrity & inspection",
+      "type": "POINT",
+      "layer": "V-PIPE-INTG-COAT",
+      "color": "#C00000",
+      "attributes": [
+        {
+          "name": "Holiday Size (sq in)",
+          "kind": "number",
+          "min": 0,
+          "max": 10000,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Repaired",
+          "kind": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "allowOther": false,
+          "required": false
+        },
+        {
+          "name": "Repair Method",
+          "kind": "choice",
+          "options": [
+            "Patch stick",
+            "Two-part epoxy",
+            "Heat-shrink patch",
+            "Tape"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Joint #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "UTM",
+      "description": "Wall thickness reading (UT)",
+      "group": "Integrity & inspection",
+      "type": "POINT",
+      "layer": "V-PIPE-INTG-UT",
+      "color": "#C00000",
+      "attributes": [
+        {
+          "name": "Reading (in)",
+          "kind": "number",
+          "min": 0,
+          "max": 3,
+          "decimals": 3,
+          "integer": false,
+          "required": true
+        },
+        {
+          "name": "Clock Position",
+          "kind": "text",
+          "maxLength": 5,
+          "required": false
+        },
+        {
+          "name": "Joint #",
+          "kind": "text",
+          "maxLength": 30,
+          "required": false
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PTEST",
+      "description": "Pressure test section limit",
+      "group": "Integrity & inspection",
+      "type": "POINT",
+      "layer": "V-PIPE-INTG-TEST",
+      "color": "#C00000",
+      "attributes": [
+        {
+          "name": "Test Section",
+          "kind": "text",
+          "maxLength": 30,
+          "required": true
+        },
+        {
+          "name": "Test Medium",
+          "kind": "choice",
+          "options": [
+            "Water",
+            "Air",
+            "Nitrogen",
+            "Natural gas"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Test Pressure (psig)",
+          "kind": "number",
+          "min": 0,
+          "max": 20000,
+          "decimals": 0,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Duration (h)",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Position",
+          "kind": "choice",
+          "options": [
+            "Begin",
+            "End",
+            "Point"
+          ],
+          "allowOther": false,
+          "required": true
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "EXPO",
+      "description": "Exposure or span",
+      "group": "Integrity & inspection",
+      "type": "POINT",
+      "layer": "V-PIPE-INTG-EXPO",
+      "color": "#C00000",
+      "attributes": [
+        {
+          "name": "Exposure",
+          "kind": "choice",
+          "options": [
+            "Erosion",
+            "Free span",
+            "Bridge attachment",
+            "Above ground by design"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Exposed Length",
+          "kind": "number",
+          "min": 0,
+          "max": 5000,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Span Height",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Position",
+          "kind": "choice",
+          "options": [
+            "Begin",
+            "End",
+            "Point"
+          ],
+          "allowOther": false,
+          "required": true
+        },
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 20,
+          "required": false
+        },
+        {
+          "name": "Comments",
+          "kind": "text",
+          "maxLength": 250,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CP",
+      "description": "Control point",
+      "group": "Topography & reference",
+      "type": "POINT",
+      "layer": "V-CTRL-CTRL",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Monument",
+          "kind": "choice",
+          "options": [
+            "Iron rod",
+            "Iron pipe",
+            "Rebar w/ cap",
+            "Brass disk",
+            "Aluminum cap",
+            "Concrete monument",
+            "Stone",
+            "Mag nail",
+            "PK nail",
+            "Drill hole",
+            "Chiseled X",
+            "Wood hub",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Status",
+          "kind": "choice",
+          "options": [
+            "Found",
+            "Set",
+            "Reset",
+            "Searched, not found"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BM",
+      "description": "Benchmark",
+      "group": "Topography & reference",
+      "type": "POINT",
+      "layer": "V-CTRL-BM",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Monument",
+          "kind": "choice",
+          "options": [
+            "Iron rod",
+            "Iron pipe",
+            "Rebar w/ cap",
+            "Brass disk",
+            "Aluminum cap",
+            "Concrete monument",
+            "Stone",
+            "Mag nail",
+            "PK nail",
+            "Drill hole",
+            "Chiseled X",
+            "Wood hub",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "Datum",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false,
+          "default": "NAVD88"
+        },
+        {
+          "name": "Published elevation",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CHK",
+      "description": "Check shot on control",
+      "group": "Topography & reference",
+      "type": "POINT",
+      "layer": "V-CTRL-CHK",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Control point checked",
+          "kind": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "name": "Notes",
+          "kind": "text",
+          "maxLength": 200,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BASE",
+      "description": "GNSS base setup",
+      "group": "Topography & reference",
+      "type": "POINT",
+      "layer": "V-CTRL-BASE",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Antenna height",
+          "kind": "number",
+          "min": 0,
+          "max": 10,
+          "decimals": 3,
+          "integer": false,
+          "required": true
+        },
+        {
+          "name": "Receiver",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "IPF",
+      "description": "Iron pipe found",
+      "group": "Topography & reference",
+      "type": "POINT",
+      "layer": "V-CTRL-MON",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Top",
+          "kind": "choice",
+          "options": [
+            "Open",
+            "Crimped",
+            "Capped",
+            "Plugged"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "IRF",
+      "description": "Iron rod / rebar found",
+      "group": "Topography & reference",
+      "type": "POINT",
+      "layer": "V-CTRL-MON",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "#3 (3/8\")",
+            "#4 (1/2\")",
+            "#5 (5/8\")",
+            "#6 (3/4\")"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SEC",
+      "description": "Section / PLSS corner",
+      "group": "Topography & reference",
+      "type": "POINT",
+      "layer": "V-CTRL-PLSS",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Corner",
+          "kind": "choice",
+          "options": [
+            "Section",
+            "Quarter",
+            "Sixteenth",
+            "Meander",
+            "Closing",
+            "Township"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Monument",
+          "kind": "choice",
+          "options": [
+            "Iron rod",
+            "Iron pipe",
+            "Rebar w/ cap",
+            "Brass disk",
+            "Aluminum cap",
+            "Concrete monument",
+            "Stone",
+            "Mag nail",
+            "PK nail",
+            "Drill hole",
+            "Chiseled X",
+            "Wood hub",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Status",
+          "kind": "choice",
+          "options": [
+            "Found",
+            "Set",
+            "Reset",
+            "Searched, not found"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "GND",
+      "description": "Ground shot",
+      "group": "Topography & reference",
+      "type": "POINT",
+      "layer": "V-TOPO-GRND",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "SPOT",
+      "description": "Spot elevation",
+      "group": "Topography & reference",
+      "type": "POINT",
+      "layer": "V-TOPO-SPOT",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "TOS",
+      "description": "Top of slope",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-TOPO-SLOP",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "TOE",
+      "description": "Toe of slope",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-TOPO-SLOP",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "GB",
+      "description": "Grade break",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-TOPO-BRKL",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "BRK",
+      "description": "Breakline",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-TOPO-BRKL",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "EOW",
+      "description": "Edge of water",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-HYDR-EOW",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Water level",
+          "kind": "choice",
+          "options": [
+            "Normal",
+            "Low",
+            "High",
+            "Flood"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Normal"
+        },
+        {
+          "name": "Observed",
+          "kind": "date",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CRK",
+      "description": "Creek / stream centerline",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-HYDR-STRM",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Name",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Flow",
+          "kind": "choice",
+          "options": [
+            "Perennial",
+            "Intermittent",
+            "Ephemeral"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TOB",
+      "description": "Top of bank",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-HYDR-BANK",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Bank",
+          "kind": "choice",
+          "options": [
+            "Left",
+            "Right"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TOEB",
+      "description": "Toe of bank",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-HYDR-BANK",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Bank",
+          "kind": "choice",
+          "options": [
+            "Left",
+            "Right"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "OHW",
+      "description": "Ordinary high water",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-HYDR-OHW",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Indicator",
+          "kind": "choice",
+          "options": [
+            "Debris line",
+            "Scour",
+            "Vegetation change",
+            "Stain line",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "DTCH",
+      "description": "Ditch flowline",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-HYDR-DTCH",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Lining",
+          "kind": "choice",
+          "options": [
+            "Grass",
+            "Earth",
+            "Riprap",
+            "Concrete",
+            "Gravel"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "WETL",
+      "description": "Wetland boundary",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-HYDR-WETL",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Delineated by",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Delineated",
+          "kind": "date",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CULV",
+      "description": "Culvert",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-HYDR-CULV",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "RCP",
+            "CMP",
+            "HDPE",
+            "PVC",
+            "Concrete box",
+            "Corrugated aluminum",
+            "Clay",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Shape",
+          "kind": "choice",
+          "options": [
+            "Round",
+            "Elliptical",
+            "Arch",
+            "Box"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Round"
+        },
+        {
+          "name": "Span",
+          "kind": "number",
+          "min": 0,
+          "max": 50,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Rise",
+          "kind": "number",
+          "min": 0,
+          "max": 50,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        }
+      ]
+    },
+    {
+      "code": "FNC",
+      "description": "Fence",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-FENC-FENC",
+      "color": "#C0C0C0",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "Chain link",
+            "Wood privacy",
+            "Split rail",
+            "Barbed wire",
+            "Woven wire",
+            "Electric",
+            "Vinyl",
+            "Wrought iron",
+            "Block",
+            "Pipe rail",
+            "Silt fence",
+            "Construction"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Chain link"
+        },
+        {
+          "name": "Height",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        }
+      ]
+    },
+    {
+      "code": "GATE",
+      "description": "Gate",
+      "group": "Topography & reference",
+      "type": "POINT",
+      "layer": "V-FENC-GATE",
+      "color": "#C0C0C0",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "Swing",
+            "Double swing",
+            "Sliding",
+            "Pipe",
+            "Pedestrian",
+            "Cattle panel"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Width",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CL",
+      "description": "Centerline of road",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-ROAD-CNTR",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Road name",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Surface",
+          "kind": "choice",
+          "options": [
+            "Asphalt",
+            "Concrete",
+            "Gravel",
+            "Dirt",
+            "Chip seal",
+            "Brick",
+            "Pavers"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Asphalt"
+        }
+      ]
+    },
+    {
+      "code": "EOP",
+      "description": "Edge of pavement",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-ROAD-EOP",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Surface",
+          "kind": "choice",
+          "options": [
+            "Asphalt",
+            "Concrete",
+            "Gravel",
+            "Dirt",
+            "Chip seal",
+            "Brick",
+            "Pavers"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Asphalt"
+        }
+      ]
+    },
+    {
+      "code": "EOR",
+      "description": "Edge of road (unpaved)",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-ROAD-EOR",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Surface",
+          "kind": "choice",
+          "options": [
+            "Gravel",
+            "Dirt",
+            "Grass"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Gravel"
+        }
+      ]
+    },
+    {
+      "code": "RR",
+      "description": "Railroad rail",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-ROAD-RAIL",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Track",
+          "kind": "choice",
+          "options": [
+            "Mainline",
+            "Siding",
+            "Spur",
+            "Abandoned"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "WDS",
+      "description": "Edge of woods",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-VEG-WOOD",
+      "color": "#00A000",
+      "attributes": []
+    },
+    {
+      "code": "BLDG",
+      "description": "Building",
+      "group": "Topography & reference",
+      "type": "POLYGON",
+      "layer": "V-BLDG-OTLN",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Use",
+          "kind": "choice",
+          "options": [
+            "Residential",
+            "Commercial",
+            "Industrial",
+            "Garage",
+            "Shed",
+            "Barn",
+            "Church",
+            "School",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Stories",
+          "kind": "number",
+          "min": 1,
+          "max": 200,
+          "decimals": 0,
+          "integer": true,
+          "required": false
+        },
+        {
+          "name": "Exterior",
+          "kind": "choice",
+          "options": [
+            "Siding",
+            "Brick",
+            "Stone",
+            "Stucco",
+            "Metal",
+            "Block",
+            "Wood"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Address",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PP",
+      "description": "Power pole",
+      "group": "Topography & reference",
+      "type": "POINT",
+      "layer": "V-POWR-POLE",
+      "color": "#FF4040",
+      "attributes": [
+        {
+          "name": "Pole no.",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Wood",
+            "Steel",
+            "Concrete",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Wood"
+        },
+        {
+          "name": "Height",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Equipment",
+          "kind": "choice",
+          "options": [
+            "None",
+            "Transformer",
+            "Switch",
+            "Riser",
+            "Street light",
+            "Multiple"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "None"
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "OHE",
+      "description": "Overhead electric",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-POWR-OVHD",
+      "color": "#FF4040",
+      "attributes": [
+        {
+          "name": "Voltage",
+          "kind": "choice",
+          "options": [
+            "Secondary (<600 V)",
+            "Distribution (4–35 kV)",
+            "Sub-transmission (35–69 kV)",
+            "Transmission (>69 kV)",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Unknown"
+        },
+        {
+          "name": "Wires",
+          "kind": "number",
+          "min": 1,
+          "max": 12,
+          "decimals": 0,
+          "integer": true,
+          "required": false
+        },
+        {
+          "name": "Low wire height",
+          "kind": "number",
+          "min": 0,
+          "max": 300,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PL",
+      "description": "Property line",
+      "group": "Topography & reference",
+      "type": "LINE",
+      "layer": "V-BNDY-PROP",
+      "color": "#FF0000",
+      "attributes": [
+        {
+          "name": "Deed / plat reference",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    }
+  ]
+}

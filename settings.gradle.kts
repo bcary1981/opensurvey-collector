@@ -28,6 +28,7 @@ include(":core-survey")
 include(":core-io")
 include(":core-design")
 include(":core-instruments")
+include(":core-pipeline")
 include(":platform-ntrip")
 
 // Android modules are only included when an Android SDK is available, so CI
