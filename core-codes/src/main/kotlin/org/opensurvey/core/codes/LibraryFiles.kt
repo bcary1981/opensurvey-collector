@@ -16,8 +16,8 @@ public data class LibraryImport(public val library: FeatureLibrary, public val w
  *
  * - Our own format is plain JSON ([toJson] / [fromJson]), easy to read, diff and edit by hand.
  * - [fromCsv] takes a simple code list (code, description, type, layer).
- * - [fromFxl] reads FXL feature libraries from other field software, best effort: point, line and
- *   polygon codes with their attributes, and the control codes we support. What it can't carry
+ * - [fromFxl] reads FXL feature libraries from other field software: point, line and polygon
+ *   codes with their attributes and groups, and the control codes that match ours. What it can't carry
  *   over is listed in the warnings, never silently dropped.
  */
 public object LibraryFiles {
@@ -33,11 +33,13 @@ public object LibraryFiles {
             "control" to linkedMapOf(
                 "start" to lib.control.start, "end" to lib.control.end, "close" to lib.control.close,
                 "arcStart" to lib.control.arcStart, "arcEnd" to lib.control.arcEnd,
+                "pointOnLine" to lib.control.pointOnLine, "midCurve" to lib.control.midCurve, "pi" to lib.control.pi,
             ),
             "codes" to lib.codes.map { c ->
                 linkedMapOf<String, Any?>(
                     "code" to c.code,
                     "description" to c.description,
+                    "group" to c.group,
                     "type" to c.type.name,
                     "layer" to c.layer,
                     "color" to "#%06X".format(c.color and 0xFFFFFF),
@@ -73,6 +75,7 @@ public object LibraryFiles {
         val control = ControlCodes(
             start = ctl.str("start") ?: d.start, end = ctl.str("end") ?: d.end, close = ctl.str("close") ?: d.close,
             arcStart = ctl.str("arcStart") ?: d.arcStart, arcEnd = ctl.str("arcEnd") ?: d.arcEnd,
+            pointOnLine = ctl.str("pointOnLine") ?: d.pointOnLine, midCurve = ctl.str("midCurve") ?: d.midCurve, pi = ctl.str("pi") ?: d.pi,
         )
         val codes = (root["codes"] as? List<*>).orEmpty().mapIndexed { i, raw ->
             val c = raw as? Map<*, *> ?: throw IllegalArgumentException("Code ${i + 1} is not an object")
@@ -84,6 +87,7 @@ public object LibraryFiles {
                 attributes = (c["attributes"] as? List<*>).orEmpty().map { attributeFromMap(code, it as? Map<*, *> ?: emptyMap<String, Any?>()) },
                 layer = c.str("layer")?.ifBlank { null } ?: code,
                 color = parseColor(c.str("color")) ?: 0,
+                group = c.str("group").orEmpty(),
             )
         }
         return FeatureLibrary(root.str("name") ?: "Library", codes, control)
@@ -154,8 +158,10 @@ public object LibraryFiles {
     // --- FXL -------------------------------------------------------------------------------
 
     /**
-     * Reads an FXL (XML) feature library. Element and attribute names are matched loosely
-     * (case-insensitive, by suffix), because files differ between versions.
+     * Reads an FXL (XML) feature library: `PointFeatureDefinition`, `LineFeatureDefinition`,
+     * `PolygonFeatureDefinition` and `BlockFeatureDefinition` (read as a point) with the
+     * attributes in their own `<Attributes>` list, code groups, and the control codes that map
+     * onto ours. Names are matched without regard to case or namespace.
      */
     public fun fromFxl(input: InputStream, fallbackName: String): LibraryImport {
         val factory = DocumentBuilderFactory.newInstance().apply {
@@ -172,54 +178,75 @@ public object LibraryFiles {
 
         // Control codes first: they decide which words can't be feature codes.
         val d = ControlCodes()
-        var start: String? = null; var end: String? = null; var close: String? = null
-        var arcStart: String? = null; var arcEnd: String? = null
-        for (e in all.filter { it.name().contains("controlcode") && it.attr("code") != null }) {
-            val code = e.attr("code")!!.trim()
-            val action = (e.attr("action") ?: e.attr("type") ?: e.attr("function") ?: e.attr("description") ?: "").lowercase()
-            val arc = "arc" in action || "curve" in action || "tangent" in action
-            when {
-                arc && ("start" in action || "begin" in action) -> arcStart = arcStart ?: code
-                arc && "end" in action -> arcEnd = arcEnd ?: code
-                "close" in action -> close = close ?: code
-                "start" in action || "begin" in action -> start = start ?: code
-                "end" in action || "stop" in action -> end = end ?: code
-                else -> warnings += "Control code $code ($action) isn't supported yet and was left out"
+        val mapped = HashMap<String, String>()
+        val unsupported = ArrayList<String>()
+        for (e in all.filter { it.name() == "controlcodedefinition" }) {
+            val code = e.attr("code")?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+            val type = e.attr("type")?.trim().orEmpty()
+            val slot = when (type.lowercase()) {
+                "start", "startjoin", "startline" -> "start"
+                "end", "endjoin", "endline" -> "end"
+                "close", "closejoin" -> "close"
+                "startarc", "starttangentialarc", "startcurve" -> "arcStart"
+                "endarc", "endtangentialarc", "endcurve" -> "arcEnd"
+                else -> null
             }
+            if (slot == null || slot in mapped) unsupported += "$code ($type)" else mapped[slot] = code
         }
-        val control = ControlCodes(start ?: d.start, end ?: d.end, close ?: d.close, arcStart ?: d.arcStart, arcEnd ?: d.arcEnd)
-        if (control.all.size < 5) warnings += "Some control codes share a word; check the library's control codes"
+        if (unsupported.isNotEmpty()) {
+            warnings += "Control codes with no match here were left out: ${unsupported.joinToString(", ")}. " +
+                "Point on line, midpoint of curve and point of intersection use ${d.pointOnLine}, ${d.midCurve} and ${d.pi}."
+        }
+        val control = ControlCodes(
+            start = mapped["start"] ?: d.start, end = mapped["end"] ?: d.end, close = mapped["close"] ?: d.close,
+            arcStart = mapped["arcStart"] ?: d.arcStart, arcEnd = mapped["arcEnd"] ?: d.arcEnd,
+        )
+        if (control.all.size < 8) warnings += "Some control codes share a word; check the library's control codes"
+
+        // Groups list member codes; a feature's own Category is the fallback.
+        val groupOf = HashMap<String, String>()
+        for (g in all.filter { it.name() == "featurecodegroupdefinition" }) {
+            val gName = g.attr("name")?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+            g.descendants().filter { it.name() == "code" }.forEach { c -> c.textContent?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }?.let { groupOf.putIfAbsent(it, gName) } }
+        }
 
         val codes = LinkedHashMap<String, FeatureCode>()
-        val featureEls = all.filter { val n = it.name(); n.endsWith("featuredefinition") || n.endsWith("featurecode") || n == "feature" }
-        for (e in featureEls) {
+        var blocks = 0
+        for (e in all) {
+            val n = e.name()
+            val type = when (n) {
+                "pointfeaturedefinition" -> FeatureType.POINT
+                "blockfeaturedefinition" -> { blocks++; FeatureType.POINT }
+                "linefeaturedefinition" -> FeatureType.LINE
+                "polygonfeaturedefinition" -> FeatureType.POLYGON
+                else -> continue
+            }
             val code = (e.attr("code") ?: e.childText("code"))?.trim()
             if (code.isNullOrEmpty()) continue
-            val n = e.name()
-            val type = when {
-                n.startsWith("line") || e.attr("type")?.contains("line", true) == true -> FeatureType.LINE
-                n.startsWith("polygon") || n.startsWith("area") || e.attr("type")?.contains("polygon", true) == true -> FeatureType.POLYGON
-                else -> FeatureType.POINT
-            }
             if (code.uppercase() in control.all) { warnings += "$code is also a control code; the feature was left out"; continue }
             if (code.any { it.isWhitespace() }) { warnings += "\"$code\" contains a space and can't be typed as one code; left out"; continue }
             if (code.uppercase() in codes) { warnings += "$code is defined twice; the first was kept"; continue }
             val attrs = ArrayList<AttributeDef>()
-            for (a in e.descendants().filter { it.name().endsWith("attribute") && it.attr("name") != null }) {
+            // Only the feature's own attribute list: symbol definitions reuse attribute elements for other things.
+            for (a in e.children("attributes").flatMap { it.children() }) {
+                val aName = a.attr("name")?.trim()
+                if (aName.isNullOrEmpty()) continue
                 val parsed = parseFxlAttribute(a)
-                if (parsed == null) warnings += "$code: attribute ${a.attr("name")} (${a.localName ?: a.nodeName}) isn't supported; left out"
-                else if (attrs.any { it.name == parsed.name }) warnings += "$code: attribute ${parsed.name} repeats; first kept"
+                if (parsed == null) warnings += "$code: attribute $aName (${a.localName ?: a.nodeName}) isn't supported; left out"
+                else if (attrs.any { it.name.equals(parsed.name, true) }) warnings += "$code: attribute ${parsed.name} repeats; first kept"
                 else attrs += parsed
             }
             codes[code.uppercase()] = FeatureCode(
                 code = code,
-                description = (e.attr("description") ?: e.childText("description")).orEmpty().trim(),
+                description = (e.attr("name") ?: e.attr("description") ?: e.childText("description")).orEmpty().trim(),
                 type = type,
                 attributes = attrs,
-                layer = (e.attr("layer") ?: e.attr("layername") ?: e.childText("layer"))?.trim()?.ifEmpty { null } ?: code,
-                color = parseColor(e.attr("colour") ?: e.attr("color")) ?: 0,
+                layer = (e.attr("layer") ?: e.childText("layer"))?.trim()?.ifEmpty { null } ?: code,
+                color = parseColor(e.attr("color") ?: e.attr("colour") ?: e.attr("bordercolor")) ?: 0,
+                group = groupOf[code.uppercase()] ?: e.attr("category")?.trim().orEmpty(),
             )
         }
+        if (blocks > 0) warnings += "$blocks block feature(s) were read as point codes"
         if (codes.isEmpty()) warnings += "No feature codes were found in this file"
         val name = doc.documentElement.attr("name")?.takeIf { it.isNotBlank() } ?: fallbackName
         return LibraryImport(FeatureLibrary(name, codes.values.toList(), control), warnings)
@@ -228,21 +255,26 @@ public object LibraryFiles {
     private fun parseFxlAttribute(a: Element): AttributeDef? {
         val kind = a.name().removeSuffix("attribute")
         val name = a.attr("name")!!.trim()
-        val entry = a.attr("entry")?.lowercase()
+        val entry = a.attr("entrymethod")?.lowercase() ?: a.attr("entry")?.lowercase()
         val required = a.attr("required")?.equals("true", true) == true || entry == "required" || entry == "mandatory"
-        val default = a.attr("default") ?: a.attr("defaultvalue")
-        fun num(vararg keys: String) = keys.firstNotNullOfOrNull { a.attr(it)?.trim()?.toDoubleOrNull() }
+        val default = (a.attr("defaultvalue") ?: a.attr("default"))?.takeIf { it.isNotEmpty() }
+        // Files write "no limit" as ±Double.MAX_VALUE.
+        fun num(vararg keys: String) = keys.firstNotNullOfOrNull { a.attr(it)?.trim()?.toDoubleOrNull() }?.takeIf { kotlin.math.abs(it) < 1e300 }
         return when (kind) {
-            "text", "string", "" -> AttributeDef.Text(name, required, default, num("maxlength", "length")?.toInt()?.coerceIn(1, 10_000) ?: 100)
-            "integer", "int" -> AttributeDef.Number(name, required, default, num("minimum", "min"), num("maximum", "max"), 0, integer = true)
-            "double", "float", "real", "number", "numeric" ->
-                AttributeDef.Number(name, required, default, num("minimum", "min"), num("maximum", "max"), num("decimalplaces", "decimals")?.toInt())
+            "text", "string", "" -> AttributeDef.Text(name, required, default, num("maximumlength", "maxlength", "length")?.toInt()?.coerceIn(1, 10_000) ?: 100)
+            "integer", "int" -> AttributeDef.Number(name, required, default, num("minimumvalue", "minimum", "min"), num("maximumvalue", "maximum", "max"), 0, integer = true)
+            "double", "float", "real", "number", "numeric" -> AttributeDef.Number(
+                name, required, default, num("minimumvalue", "minimum", "min"), num("maximumvalue", "maximum", "max"),
+                num("numberofdecimals", "decimalplaces", "decimals")?.toInt(),
+            )
             "list", "enum", "enumeration", "menu", "choice" -> {
-                val items = a.descendants().filter { it !== a && it.name() in setOf("item", "listitem", "value", "option", "entry") }
-                    .mapNotNull { (it.attr("value") ?: it.attr("name") ?: it.textContent)?.trim()?.ifEmpty { null } }
+                val holder = a.children("listitems").firstOrNull() ?: a
+                val items = holder.children().filter { it.name() in setOf("item", "listitem", "value", "option") }
+                    .mapNotNull { (it.attr("value") ?: it.textContent)?.trim()?.ifEmpty { null } }
                     .distinct()
-                if (items.isEmpty()) null
-                else AttributeDef.Choice(name, items, required, default, a.attr("allowother")?.equals("true", true) == true)
+                if (items.isEmpty()) return null
+                val byIndex = a.attr("defaultitemindex")?.trim()?.toIntOrNull()?.let { items.getOrNull(it) }
+                AttributeDef.Choice(name, items, required, byIndex ?: default, a.attr("allowother")?.equals("true", true) == true)
             }
             "date" -> AttributeDef.Date(name, required, null)
             "photo", "file", "image" -> AttributeDef.Photo(name, required)
@@ -255,10 +287,11 @@ public object LibraryFiles {
     private fun Map<*, *>.str(k: String): String? = this[k]?.let { if (it is Double && it == Math.rint(it)) it.toLong().toString() else it.toString() }
     private fun Map<*, *>.dbl(k: String): Double? = (this[k] as? Double) ?: (this[k] as? String)?.toDoubleOrNull()
 
-    /** "#RRGGBB", "RRGGBB", "0xRRGGBB" or a decimal integer. */
+    /** "#RRGGBB", "RRGGBB", "0xRRGGBB", "AARRGGBB" or a decimal integer. */
     public fun parseColor(s: String?): Int? {
         val t = s?.trim()?.removePrefix("#")?.removePrefix("0x")?.removePrefix("0X") ?: return null
         if (t.length == 6) t.toIntOrNull(16)?.let { return it }
+        if (t.length == 8) t.toLongOrNull(16)?.let { return (it and 0xFFFFFF).toInt() }
         return s.trim().toIntOrNull()?.and(0xFFFFFF)
     }
 
@@ -280,6 +313,16 @@ public object LibraryFiles {
             c = c.nextSibling
         }
         return null
+    }
+
+    private fun Element.children(name: String? = null): List<Element> {
+        val out = ArrayList<Element>()
+        var c = firstChild
+        while (c != null) {
+            if (c is Element && (name == null || c.name() == name)) out += c
+            c = c.nextSibling
+        }
+        return out
     }
 
     private fun Element.descendants(): List<Element> {

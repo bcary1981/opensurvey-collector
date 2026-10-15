@@ -61,8 +61,8 @@ proprietary protocol, service or licence
 | Scale factor only / no projection jobs | 🗓️ P2 | Local assumed coordinates |
 | Site calibration (horizontal + vertical) | ✅ | COGO → Calibrate: pairs, residuals, warnings, apply; stored in the job's coordinate system |
 | Units (length, angle, grade, temperature, pressure) | ✅ length · 🗓️ P2 others | `LengthUnit`, angle formats in `:core-cogo` |
-| Feature library (codes, attributes, control codes, symbology) | ✅ | `:core-codes`: neutral library, typed attributes, configurable control codes |
-| Import FXL libraries, CSV code lists | ✅ | Best-effort FXL reader; anything it can't carry over is listed. Carlson/Topcon formats from sample files | Importers built from sample files users share |
+| Feature library (codes, attributes, control codes, symbology) | ✅ | `:core-codes`: neutral library, typed attributes, configurable control codes. Ships with OpenSurvey Standard (266 codes, 16 groups) |
+| Import FXL libraries, CSV code lists | ✅ | FXL reader: codes, descriptions, groups, layers, colours, attributes, start/end/close/arc codes; anything it can't carry over is listed. Carlson/Topcon formats from sample files | Importers built from sample files users share |
 | Cogo settings (ground/grid/ellipsoid distances, azimuth display, declination) | 🔨 | `CogoSettings`; distance mode uses the combined factor |
 | Averaging (weighted / unweighted) | 🔨 | Weighted by observation precisions, default sigmas for keyed points |
 | Next point name, name ranges, descriptions | ✅ next name · 🗓️ P2 rest | |

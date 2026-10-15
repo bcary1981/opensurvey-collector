@@ -158,6 +158,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             // Pick up job files copied in over USB, and repair a lost or damaged job list.
             runCatching { library.refresh() }
+            libraries.installBundled()
             // Reopen the last job after a restart or crash, right where the crew left off.
             prefs.getString(KEY_LAST_JOB, null)?.let { id -> if (_store.value == null) open(id) }
         }
@@ -208,7 +209,8 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         val heightM = s.setting(JobSettings.ANTENNA_HEIGHT_M)?.toDoubleOrNull() ?: 2.0
         val next = s.setting(JobSettings.NEXT_POINT_NAME) ?: "1"
         JobSession.nextPointName.value = next
-        JobSession.library.value = s.setting(JobSettings.FEATURE_LIBRARY)?.let { libraries.load(it) }
+        // A job that never chose a library starts on the standard one; "" means the crew chose none.
+        JobSession.library.value = (s.setting(JobSettings.FEATURE_LIBRARY) ?: Libraries.STANDARD).takeIf { it.isNotEmpty() }?.let { libraries.load(it) }
         JobSession.design.value = designs.load(s.job.name).first
         val lastAttrs = s.setting(JobSettings.LAST_ATTRIBUTES)?.let { parseAttributes(it) }.orEmpty()
         lastAttributes = lastAttrs
@@ -658,8 +660,9 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
                     (org.opensurvey.core.survey.Calibrations.solve(pairs, all, conv.withoutCalibration()) as? org.opensurvey.core.survey.CalibrationOutcome.Solved)?.calibration
                 } else null
                 val tol = conv?.system?.unit?.let { if (it == LengthUnit.METER) 0.03 else 0.10 }
-                org.opensurvey.core.io.Reports.survey(header(store, conv), all, checks.sortedBy { it.at }, cal, tol) to
-                    "Survey report: ${all.size} points, ${checks.size} check shot(s)"
+                val issues = org.opensurvey.core.io.LineGeometry.checks(data().linework, tol ?: 0.03)
+                org.opensurvey.core.io.Reports.survey(header(store, conv), all, checks.sortedBy { it.at }, cal, tol, issues) to
+                    "Survey report: ${all.size} points, ${checks.size} check shot(s), ${issues.size} linework note(s)"
             }
             ExportFormat.STAKE_REPORT -> {
                 val tol = conv?.system?.unit?.let { if (it == LengthUnit.METER) 0.02 else 0.07 } ?: 0.02

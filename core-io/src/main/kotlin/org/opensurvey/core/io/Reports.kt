@@ -44,6 +44,8 @@ public object Reports {
         checks: List<CheckRow> = emptyList(),
         calibration: SiteCalibration? = null,
         checkTolerance: Double? = null,
+        /** Linework coding checks ([LineGeometry.checks]). */
+        lineworkIssues: List<LineworkIssue> = emptyList(),
     ): String = page(h, "Survey report") {
         val measured = points.count { it.source == PointSource.GNSS }
         summary(
@@ -84,6 +86,14 @@ public object Reports {
                 flagColumn = 6,
             )
             if (checkTolerance != null) append("<p class=note>OUT: horizontal over ${f(checkTolerance)} or vertical over ${f(checkTolerance * 1.5)} ${esc(h.unitSymbol)}.</p>")
+        }
+        if (lineworkIssues.isNotEmpty()) {
+            append("<h2>Linework checks</h2>")
+            table(
+                listOf("Line", "Point", "Off by", "Check"),
+                lineworkIssues.map { listOf(it.line, it.point, f(it.misclosure), it.message) },
+                numericFrom = 2, numericTo = 2,
+            )
         }
         append("<h2>Points</h2>")
         table(

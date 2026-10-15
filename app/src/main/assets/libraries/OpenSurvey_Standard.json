@@ -1,0 +1,7444 @@
+{
+  "format": "opensurvey-feature-library",
+  "version": 1,
+  "name": "OpenSurvey Standard",
+  "control": {
+    "start": "ST",
+    "end": "END",
+    "close": "CLO",
+    "arcStart": "POC",
+    "arcEnd": "PT",
+    "pointOnLine": "POL",
+    "midCurve": "MP",
+    "pi": "PI"
+  },
+  "codes": [
+    {
+      "code": "CP",
+      "description": "Control point",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-CTRL",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Monument",
+          "kind": "choice",
+          "options": [
+            "Iron rod",
+            "Iron pipe",
+            "Rebar w/ cap",
+            "Brass disk",
+            "Aluminum cap",
+            "Concrete monument",
+            "Stone",
+            "Mag nail",
+            "PK nail",
+            "Drill hole",
+            "Chiseled X",
+            "Wood hub",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Status",
+          "kind": "choice",
+          "options": [
+            "Found",
+            "Set",
+            "Reset",
+            "Searched, not found"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BM",
+      "description": "Benchmark",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-BM",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Monument",
+          "kind": "choice",
+          "options": [
+            "Iron rod",
+            "Iron pipe",
+            "Rebar w/ cap",
+            "Brass disk",
+            "Aluminum cap",
+            "Concrete monument",
+            "Stone",
+            "Mag nail",
+            "PK nail",
+            "Drill hole",
+            "Chiseled X",
+            "Wood hub",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "Datum",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false,
+          "default": "NAVD88"
+        },
+        {
+          "name": "Published elevation",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TBM",
+      "description": "Temporary benchmark",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-BM",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Monument",
+          "kind": "choice",
+          "options": [
+            "Iron rod",
+            "Iron pipe",
+            "Rebar w/ cap",
+            "Brass disk",
+            "Aluminum cap",
+            "Concrete monument",
+            "Stone",
+            "Mag nail",
+            "PK nail",
+            "Drill hole",
+            "Chiseled X",
+            "Wood hub",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Description",
+          "kind": "text",
+          "maxLength": 120,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "GCP",
+      "description": "Aerial ground control target",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-GCP",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Target",
+          "kind": "choice",
+          "options": [
+            "Painted X",
+            "Panel",
+            "Checkerboard",
+            "L-shape"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Target ID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CHK",
+      "description": "Check shot on control",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-CHK",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Control point checked",
+          "kind": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "name": "Notes",
+          "kind": "text",
+          "maxLength": 200,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BASE",
+      "description": "GNSS base setup",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-BASE",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Antenna height",
+          "kind": "number",
+          "min": 0,
+          "max": 10,
+          "decimals": 3,
+          "integer": false,
+          "required": true
+        },
+        {
+          "name": "Receiver",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "NGS",
+      "description": "Geodetic mark (published)",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-NGS",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "PID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "AZMK",
+      "description": "Azimuth mark",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-AZMK",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        }
+      ]
+    },
+    {
+      "code": "RM",
+      "description": "Reference monument",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-RM",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Monument",
+          "kind": "choice",
+          "options": [
+            "Iron rod",
+            "Iron pipe",
+            "Rebar w/ cap",
+            "Brass disk",
+            "Aluminum cap",
+            "Concrete monument",
+            "Stone",
+            "Mag nail",
+            "PK nail",
+            "Drill hole",
+            "Chiseled X",
+            "Wood hub",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "References",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "IPF",
+      "description": "Iron pipe found",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-MON",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Top",
+          "kind": "choice",
+          "options": [
+            "Open",
+            "Crimped",
+            "Capped",
+            "Plugged"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "IPS",
+      "description": "Iron pipe set",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-MON",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "IRF",
+      "description": "Iron rod / rebar found",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-MON",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "#3 (3/8\")",
+            "#4 (1/2\")",
+            "#5 (5/8\")",
+            "#6 (3/4\")"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "IRS",
+      "description": "Iron rod / rebar set",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-MON",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "#4 (1/2\")",
+            "#5 (5/8\")",
+            "#6 (3/4\")"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "#5 (5/8\")"
+        },
+        {
+          "name": "Length",
+          "kind": "number",
+          "min": 0,
+          "max": 10,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CMF",
+      "description": "Concrete monument found",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-MON",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CMS",
+      "description": "Concrete monument set",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-MON",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BDF",
+      "description": "Brass / aluminum disk found",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-MON",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "Set in",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Rock",
+            "Structure",
+            "Curb",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "MAGF",
+      "description": "Mag / PK nail found",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-MON",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "Mag nail",
+            "PK nail",
+            "Nail & shiner",
+            "Spike"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "MAGS",
+      "description": "Mag / PK nail set",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-MON",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "Mag nail",
+            "PK nail",
+            "Nail & shiner",
+            "Spike"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "XF",
+      "description": "Chiseled X / drill hole found",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-MON",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Mark",
+          "kind": "choice",
+          "options": [
+            "Chiseled X",
+            "Drill hole",
+            "Punch mark"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        }
+      ]
+    },
+    {
+      "code": "XS",
+      "description": "Chiseled X / drill hole set",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-MON",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Mark",
+          "kind": "choice",
+          "options": [
+            "Chiseled X",
+            "Drill hole",
+            "Punch mark"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SEC",
+      "description": "Section / PLSS corner",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-PLSS",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Corner",
+          "kind": "choice",
+          "options": [
+            "Section",
+            "Quarter",
+            "Sixteenth",
+            "Meander",
+            "Closing",
+            "Township"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Monument",
+          "kind": "choice",
+          "options": [
+            "Iron rod",
+            "Iron pipe",
+            "Rebar w/ cap",
+            "Brass disk",
+            "Aluminum cap",
+            "Concrete monument",
+            "Stone",
+            "Mag nail",
+            "PK nail",
+            "Drill hole",
+            "Chiseled X",
+            "Wood hub",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Status",
+          "kind": "choice",
+          "options": [
+            "Found",
+            "Set",
+            "Reset",
+            "Searched, not found"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Cap / stamping",
+          "kind": "text",
+          "maxLength": 80,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "WC",
+      "description": "Witness corner",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-PLSS",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Monument",
+          "kind": "choice",
+          "options": [
+            "Iron rod",
+            "Iron pipe",
+            "Rebar w/ cap",
+            "Brass disk",
+            "Aluminum cap",
+            "Concrete monument",
+            "Stone",
+            "Mag nail",
+            "PK nail",
+            "Drill hole",
+            "Chiseled X",
+            "Wood hub",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Witnesses corner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Distance to corner",
+          "kind": "number",
+          "min": 0,
+          "max": 1000,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BT",
+      "description": "Bearing tree",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-PLSS",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Species",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "DBH (in)",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 0,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Scribe",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SRCH",
+      "description": "Searched, nothing found",
+      "group": "Control & monuments",
+      "type": "POINT",
+      "layer": "V-CTRL-SRCH",
+      "color": "#FF00FF",
+      "attributes": [
+        {
+          "name": "Searched for",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Method",
+          "kind": "choice",
+          "options": [
+            "Metal detector",
+            "Probe",
+            "Dig",
+            "Visual"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Notes",
+          "kind": "text",
+          "maxLength": 200,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PL",
+      "description": "Property line",
+      "group": "Boundary & right of way",
+      "type": "LINE",
+      "layer": "V-BNDY-PROP",
+      "color": "#FF0000",
+      "attributes": [
+        {
+          "name": "Deed / plat reference",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "ROW",
+      "description": "Right-of-way line",
+      "group": "Boundary & right of way",
+      "type": "LINE",
+      "layer": "V-BNDY-ROW",
+      "color": "#FF0000",
+      "attributes": [
+        {
+          "name": "Road / authority",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Width",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "EASE",
+      "description": "Easement line",
+      "group": "Boundary & right of way",
+      "type": "LINE",
+      "layer": "V-BNDY-ESMT",
+      "color": "#FF0000",
+      "attributes": [
+        {
+          "name": "Easement",
+          "kind": "choice",
+          "options": [
+            "Utility",
+            "Drainage",
+            "Access",
+            "Pipeline",
+            "Conservation",
+            "Sight",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Width",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Instrument",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SETB",
+      "description": "Building setback line",
+      "group": "Boundary & right of way",
+      "type": "LINE",
+      "layer": "V-BNDY-SETB",
+      "color": "#FF0000",
+      "attributes": [
+        {
+          "name": "Setback",
+          "kind": "number",
+          "min": 0,
+          "max": 1000,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "LOT",
+      "description": "Lot line",
+      "group": "Boundary & right of way",
+      "type": "LINE",
+      "layer": "V-BNDY-LOT",
+      "color": "#FF0000",
+      "attributes": [
+        {
+          "name": "Lot / block",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SECL",
+      "description": "Section line",
+      "group": "Boundary & right of way",
+      "type": "LINE",
+      "layer": "V-BNDY-PLSS",
+      "color": "#FF0000",
+      "attributes": []
+    },
+    {
+      "code": "QSL",
+      "description": "Quarter-section line",
+      "group": "Boundary & right of way",
+      "type": "LINE",
+      "layer": "V-BNDY-PLSS",
+      "color": "#FF0000",
+      "attributes": []
+    },
+    {
+      "code": "MNDR",
+      "description": "Meander line",
+      "group": "Boundary & right of way",
+      "type": "LINE",
+      "layer": "V-BNDY-PLSS",
+      "color": "#FF0000",
+      "attributes": []
+    },
+    {
+      "code": "JURL",
+      "description": "Jurisdiction / city limit line",
+      "group": "Boundary & right of way",
+      "type": "LINE",
+      "layer": "V-BNDY-JURS",
+      "color": "#FF0000",
+      "attributes": [
+        {
+          "name": "Jurisdiction",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "OCC",
+      "description": "Line of occupation",
+      "group": "Boundary & right of way",
+      "type": "LINE",
+      "layer": "V-BNDY-OCC",
+      "color": "#FF0000",
+      "attributes": [
+        {
+          "name": "Evidence",
+          "kind": "choice",
+          "options": [
+            "Fence",
+            "Wall",
+            "Hedge",
+            "Mow line",
+            "Building",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Notes",
+          "kind": "text",
+          "maxLength": 200,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "ENCR",
+      "description": "Encroachment",
+      "group": "Boundary & right of way",
+      "type": "POINT",
+      "layer": "V-BNDY-ENCR",
+      "color": "#FF0000",
+      "attributes": [
+        {
+          "name": "Encroaching object",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Distance over line",
+          "kind": "number",
+          "min": 0,
+          "max": 1000,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CL",
+      "description": "Centerline of road",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-CNTR",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Road name",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Surface",
+          "kind": "choice",
+          "options": [
+            "Asphalt",
+            "Concrete",
+            "Gravel",
+            "Dirt",
+            "Chip seal",
+            "Brick",
+            "Pavers"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Asphalt"
+        }
+      ]
+    },
+    {
+      "code": "CLC",
+      "description": "Crown line",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-CRWN",
+      "color": "#FFFFFF",
+      "attributes": []
+    },
+    {
+      "code": "EOP",
+      "description": "Edge of pavement",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-EOP",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Surface",
+          "kind": "choice",
+          "options": [
+            "Asphalt",
+            "Concrete",
+            "Gravel",
+            "Dirt",
+            "Chip seal",
+            "Brick",
+            "Pavers"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Asphalt"
+        }
+      ]
+    },
+    {
+      "code": "EOR",
+      "description": "Edge of road (unpaved)",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-EOR",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Surface",
+          "kind": "choice",
+          "options": [
+            "Gravel",
+            "Dirt",
+            "Grass"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Gravel"
+        }
+      ]
+    },
+    {
+      "code": "EOS",
+      "description": "Edge of shoulder",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-SHLD",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Surface",
+          "kind": "choice",
+          "options": [
+            "Asphalt",
+            "Gravel",
+            "Grass",
+            "Dirt"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Gravel"
+        }
+      ]
+    },
+    {
+      "code": "TC",
+      "description": "Top of curb",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-CURB",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Curb",
+          "kind": "choice",
+          "options": [
+            "Vertical",
+            "Rolled",
+            "Mountable",
+            "Curb & gutter",
+            "Valley gutter",
+            "Extruded"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Curb & gutter"
+        },
+        {
+          "name": "Curb height",
+          "kind": "number",
+          "min": 0,
+          "max": 3,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BC",
+      "description": "Back of curb",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-CURB",
+      "color": "#FFFFFF",
+      "attributes": []
+    },
+    {
+      "code": "FL",
+      "description": "Flowline / gutter line",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-GUTR",
+      "color": "#FFFFFF",
+      "attributes": []
+    },
+    {
+      "code": "LIP",
+      "description": "Lip of gutter",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-GUTR",
+      "color": "#FFFFFF",
+      "attributes": []
+    },
+    {
+      "code": "SW",
+      "description": "Edge of sidewalk",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-WALK",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Asphalt",
+            "Pavers",
+            "Brick",
+            "Gravel"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Concrete"
+        },
+        {
+          "name": "Width",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "DW",
+      "description": "Edge of driveway",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-DRIV",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Surface",
+          "kind": "choice",
+          "options": [
+            "Asphalt",
+            "Concrete",
+            "Gravel",
+            "Dirt",
+            "Chip seal",
+            "Brick",
+            "Pavers"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Asphalt"
+        }
+      ]
+    },
+    {
+      "code": "PKG",
+      "description": "Edge of parking lot",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-PKNG",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Surface",
+          "kind": "choice",
+          "options": [
+            "Asphalt",
+            "Concrete",
+            "Gravel",
+            "Dirt",
+            "Chip seal",
+            "Brick",
+            "Pavers"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Asphalt"
+        }
+      ]
+    },
+    {
+      "code": "STRP",
+      "description": "Pavement striping",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-STRP",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Color",
+          "kind": "choice",
+          "options": [
+            "White",
+            "Yellow",
+            "Blue",
+            "Red"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "White"
+        },
+        {
+          "name": "Pattern",
+          "kind": "choice",
+          "options": [
+            "Solid",
+            "Dashed",
+            "Double solid",
+            "Solid + dashed",
+            "Dotted"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Solid"
+        }
+      ]
+    },
+    {
+      "code": "STALL",
+      "description": "Parking stall line",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-STRP",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Stall",
+          "kind": "choice",
+          "options": [
+            "Standard",
+            "Accessible",
+            "Compact",
+            "EV",
+            "Loading"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Standard"
+        }
+      ]
+    },
+    {
+      "code": "STOPB",
+      "description": "Stop bar",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-STRP",
+      "color": "#FFFFFF",
+      "attributes": []
+    },
+    {
+      "code": "XWLK",
+      "description": "Crosswalk",
+      "group": "Roads & transportation",
+      "type": "POLYGON",
+      "layer": "V-ROAD-STRP",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Style",
+          "kind": "choice",
+          "options": [
+            "Ladder",
+            "Parallel lines",
+            "Continental",
+            "Textured"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "ARRW",
+      "description": "Pavement arrow / legend",
+      "group": "Roads & transportation",
+      "type": "POINT",
+      "layer": "V-ROAD-STRP",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Legend",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Rotation",
+          "kind": "number",
+          "min": 0,
+          "max": 360,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "MED",
+      "description": "Edge of median",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-MEDN",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Surface",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Grass",
+            "Landscaped",
+            "Gravel"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "ISL",
+      "description": "Traffic island",
+      "group": "Roads & transportation",
+      "type": "POLYGON",
+      "layer": "V-ROAD-MEDN",
+      "color": "#FFFFFF",
+      "attributes": []
+    },
+    {
+      "code": "ADA",
+      "description": "Curb ramp (ADA)",
+      "group": "Roads & transportation",
+      "type": "POLYGON",
+      "layer": "V-ROAD-RAMP",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Detectable warning",
+          "kind": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Yes"
+        },
+        {
+          "name": "Running slope %",
+          "kind": "number",
+          "min": 0,
+          "max": 30,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Cross slope %",
+          "kind": "number",
+          "min": 0,
+          "max": 10,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TDW",
+      "description": "Truncated domes",
+      "group": "Roads & transportation",
+      "type": "POLYGON",
+      "layer": "V-ROAD-RAMP",
+      "color": "#FFFFFF",
+      "attributes": []
+    },
+    {
+      "code": "GR",
+      "description": "Guardrail",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-GRDR",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "W-beam",
+            "Thrie beam",
+            "Cable",
+            "Box beam",
+            "Timber"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "W-beam"
+        },
+        {
+          "name": "Height",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        }
+      ]
+    },
+    {
+      "code": "GREND",
+      "description": "Guardrail end treatment",
+      "group": "Roads & transportation",
+      "type": "POINT",
+      "layer": "V-ROAD-GRDR",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "Turned down",
+            "Flared",
+            "Energy absorbing",
+            "Buried"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BARR",
+      "description": "Concrete barrier",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-BARR",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Profile",
+          "kind": "choice",
+          "options": [
+            "F-shape",
+            "Single slope",
+            "Vertical",
+            "Jersey"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Height",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SIGN",
+      "description": "Sign",
+      "group": "Roads & transportation",
+      "type": "POINT",
+      "layer": "V-ROAD-SIGN",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Sign",
+          "kind": "choice",
+          "options": [
+            "Stop",
+            "Yield",
+            "Speed limit",
+            "Warning",
+            "Street name",
+            "No parking",
+            "Regulatory",
+            "Guide",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Legend",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Posts",
+          "kind": "number",
+          "min": 1,
+          "max": 4,
+          "decimals": 0,
+          "integer": true,
+          "required": false,
+          "default": "1"
+        },
+        {
+          "name": "Post",
+          "kind": "choice",
+          "options": [
+            "U-channel",
+            "Square tube",
+            "Wood",
+            "Round pipe"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "MBOX",
+      "description": "Mailbox",
+      "group": "Roads & transportation",
+      "type": "POINT",
+      "layer": "V-ROAD-MISC",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Address",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BOL",
+      "description": "Bollard",
+      "group": "Roads & transportation",
+      "type": "POINT",
+      "layer": "V-ROAD-BOLL",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "Fixed",
+            "Removable",
+            "Lighted",
+            "Flexible"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Height",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "WSTP",
+      "description": "Wheel stop",
+      "group": "Roads & transportation",
+      "type": "POINT",
+      "layer": "V-ROAD-PKNG",
+      "color": "#FFFFFF",
+      "attributes": []
+    },
+    {
+      "code": "SBMP",
+      "description": "Speed hump",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-TRFC",
+      "color": "#FFFFFF",
+      "attributes": []
+    },
+    {
+      "code": "TSIG",
+      "description": "Traffic signal pole",
+      "group": "Roads & transportation",
+      "type": "POINT",
+      "layer": "V-ROAD-TRFC",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Pole",
+          "kind": "choice",
+          "options": [
+            "Mast arm",
+            "Strain pole",
+            "Pedestal"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Mast arm length",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TCAB",
+      "description": "Traffic signal cabinet",
+      "group": "Roads & transportation",
+      "type": "POINT",
+      "layer": "V-ROAD-TRFC",
+      "color": "#FFFFFF",
+      "attributes": []
+    },
+    {
+      "code": "PBTN",
+      "description": "Pedestrian push button",
+      "group": "Roads & transportation",
+      "type": "POINT",
+      "layer": "V-ROAD-TRFC",
+      "color": "#FFFFFF",
+      "attributes": []
+    },
+    {
+      "code": "TLOOP",
+      "description": "Detector loop",
+      "group": "Roads & transportation",
+      "type": "POLYGON",
+      "layer": "V-ROAD-TRFC",
+      "color": "#FFFFFF",
+      "attributes": []
+    },
+    {
+      "code": "TPB",
+      "description": "Traffic pull box",
+      "group": "Roads & transportation",
+      "type": "POINT",
+      "layer": "V-ROAD-TRFC",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Lid",
+          "kind": "choice",
+          "options": [
+            "Round",
+            "Square",
+            "Rectangular",
+            "Grate"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Round"
+        }
+      ]
+    },
+    {
+      "code": "CGRD",
+      "description": "Cattle guard",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-MISC",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Width",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "RR",
+      "description": "Railroad rail",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-RAIL",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Track",
+          "kind": "choice",
+          "options": [
+            "Mainline",
+            "Siding",
+            "Spur",
+            "Abandoned"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "RRCL",
+      "description": "Railroad centerline",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-RAIL",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Railroad",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Milepost",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "RRXG",
+      "description": "Railroad crossing signal / gate",
+      "group": "Roads & transportation",
+      "type": "POINT",
+      "layer": "V-ROAD-RAIL",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "DOT crossing no.",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BRDK",
+      "description": "Bridge deck edge",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-BRDG",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Bridge no.",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "ABUT",
+      "description": "Bridge abutment",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-BRDG",
+      "color": "#FFFFFF",
+      "attributes": []
+    },
+    {
+      "code": "PIER",
+      "description": "Bridge pier",
+      "group": "Roads & transportation",
+      "type": "POINT",
+      "layer": "V-ROAD-BRDG",
+      "color": "#FFFFFF",
+      "attributes": []
+    },
+    {
+      "code": "TRL",
+      "description": "Edge of trail / path",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-TRAL",
+      "color": "#FFFFFF",
+      "attributes": [
+        {
+          "name": "Surface",
+          "kind": "choice",
+          "options": [
+            "Asphalt",
+            "Concrete",
+            "Crushed rock",
+            "Dirt",
+            "Boardwalk"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TRLC",
+      "description": "Trail centerline",
+      "group": "Roads & transportation",
+      "type": "LINE",
+      "layer": "V-ROAD-TRAL",
+      "color": "#FFFFFF",
+      "attributes": []
+    },
+    {
+      "code": "EOW",
+      "description": "Edge of water",
+      "group": "Water features & drainage",
+      "type": "LINE",
+      "layer": "V-HYDR-EOW",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Water level",
+          "kind": "choice",
+          "options": [
+            "Normal",
+            "Low",
+            "High",
+            "Flood"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Normal"
+        },
+        {
+          "name": "Observed",
+          "kind": "date",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CRK",
+      "description": "Creek / stream centerline",
+      "group": "Water features & drainage",
+      "type": "LINE",
+      "layer": "V-HYDR-STRM",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Name",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Flow",
+          "kind": "choice",
+          "options": [
+            "Perennial",
+            "Intermittent",
+            "Ephemeral"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "THAL",
+      "description": "Thalweg",
+      "group": "Water features & drainage",
+      "type": "LINE",
+      "layer": "V-HYDR-STRM",
+      "color": "#00BFFF",
+      "attributes": []
+    },
+    {
+      "code": "TOB",
+      "description": "Top of bank",
+      "group": "Water features & drainage",
+      "type": "LINE",
+      "layer": "V-HYDR-BANK",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Bank",
+          "kind": "choice",
+          "options": [
+            "Left",
+            "Right"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TOEB",
+      "description": "Toe of bank",
+      "group": "Water features & drainage",
+      "type": "LINE",
+      "layer": "V-HYDR-BANK",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Bank",
+          "kind": "choice",
+          "options": [
+            "Left",
+            "Right"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "OHW",
+      "description": "Ordinary high water",
+      "group": "Water features & drainage",
+      "type": "LINE",
+      "layer": "V-HYDR-OHW",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Indicator",
+          "kind": "choice",
+          "options": [
+            "Debris line",
+            "Scour",
+            "Vegetation change",
+            "Stain line",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "DTCH",
+      "description": "Ditch flowline",
+      "group": "Water features & drainage",
+      "type": "LINE",
+      "layer": "V-HYDR-DTCH",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Lining",
+          "kind": "choice",
+          "options": [
+            "Grass",
+            "Earth",
+            "Riprap",
+            "Concrete",
+            "Gravel"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "DTOP",
+      "description": "Ditch top",
+      "group": "Water features & drainage",
+      "type": "LINE",
+      "layer": "V-HYDR-DTCH",
+      "color": "#00BFFF",
+      "attributes": []
+    },
+    {
+      "code": "SWAL",
+      "description": "Swale flowline",
+      "group": "Water features & drainage",
+      "type": "LINE",
+      "layer": "V-HYDR-SWAL",
+      "color": "#00BFFF",
+      "attributes": []
+    },
+    {
+      "code": "WETL",
+      "description": "Wetland boundary",
+      "group": "Water features & drainage",
+      "type": "LINE",
+      "layer": "V-HYDR-WETL",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Delineated by",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Delineated",
+          "kind": "date",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "WFLG",
+      "description": "Wetland flag",
+      "group": "Water features & drainage",
+      "type": "POINT",
+      "layer": "V-HYDR-WETL",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Flag ID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "name": "Delineated by",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CULV",
+      "description": "Culvert",
+      "group": "Water features & drainage",
+      "type": "LINE",
+      "layer": "V-HYDR-CULV",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "RCP",
+            "CMP",
+            "HDPE",
+            "PVC",
+            "Concrete box",
+            "Corrugated aluminum",
+            "Clay",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Shape",
+          "kind": "choice",
+          "options": [
+            "Round",
+            "Elliptical",
+            "Arch",
+            "Box"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Round"
+        },
+        {
+          "name": "Span",
+          "kind": "number",
+          "min": 0,
+          "max": 50,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Rise",
+          "kind": "number",
+          "min": 0,
+          "max": 50,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        }
+      ]
+    },
+    {
+      "code": "CULE",
+      "description": "Culvert end",
+      "group": "Water features & drainage",
+      "type": "POINT",
+      "layer": "V-HYDR-CULV",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "End",
+          "kind": "choice",
+          "options": [
+            "Projecting",
+            "Headwall",
+            "Flared end section",
+            "Mitered",
+            "Wingwall"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Invert",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "RCP",
+            "CMP",
+            "HDPE",
+            "PVC",
+            "Concrete box",
+            "Corrugated aluminum",
+            "Clay",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "HDWL",
+      "description": "Headwall / wingwall",
+      "group": "Water features & drainage",
+      "type": "LINE",
+      "layer": "V-HYDR-CULV",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Precast concrete",
+            "Brick",
+            "Block",
+            "Steel",
+            "Plastic",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "RIP",
+      "description": "Riprap",
+      "group": "Water features & drainage",
+      "type": "POLYGON",
+      "layer": "V-HYDR-RIP",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Class",
+          "kind": "choice",
+          "options": [
+            "Class I",
+            "Class II",
+            "Class III",
+            "Class IV",
+            "Gabion"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "POND",
+      "description": "Edge of pond / basin",
+      "group": "Water features & drainage",
+      "type": "POLYGON",
+      "layer": "V-HYDR-POND",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Use",
+          "kind": "choice",
+          "options": [
+            "Retention",
+            "Detention",
+            "Natural",
+            "Stock pond"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Water level",
+          "kind": "choice",
+          "options": [
+            "Normal",
+            "Low",
+            "High",
+            "Flood"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Normal"
+        }
+      ]
+    },
+    {
+      "code": "SPWY",
+      "description": "Spillway",
+      "group": "Water features & drainage",
+      "type": "LINE",
+      "layer": "V-HYDR-POND",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Precast concrete",
+            "Brick",
+            "Block",
+            "Steel",
+            "Plastic",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "WEIR",
+      "description": "Weir / outlet structure",
+      "group": "Water features & drainage",
+      "type": "POINT",
+      "layer": "V-HYDR-POND",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Crest elevation",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Precast concrete",
+            "Brick",
+            "Block",
+            "Steel",
+            "Plastic",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "DAM",
+      "description": "Dam / embankment crest",
+      "group": "Water features & drainage",
+      "type": "LINE",
+      "layer": "V-HYDR-POND",
+      "color": "#00BFFF",
+      "attributes": []
+    },
+    {
+      "code": "HWM",
+      "description": "High water mark",
+      "group": "Water features & drainage",
+      "type": "POINT",
+      "layer": "V-HYDR-HWM",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Event",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Date",
+          "kind": "date",
+          "required": false
+        },
+        {
+          "name": "Quality",
+          "kind": "choice",
+          "options": [
+            "Excellent",
+            "Good",
+            "Fair",
+            "Poor"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BFE",
+      "description": "Base flood elevation reference",
+      "group": "Water features & drainage",
+      "type": "POINT",
+      "layer": "V-HYDR-FLD",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "BFE",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "FIRM panel",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "FLDZ",
+      "description": "Flood zone line",
+      "group": "Water features & drainage",
+      "type": "LINE",
+      "layer": "V-HYDR-FLD",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Zone",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SPRG",
+      "description": "Spring / seep",
+      "group": "Water features & drainage",
+      "type": "POINT",
+      "layer": "V-HYDR-SPRG",
+      "color": "#00BFFF",
+      "attributes": []
+    },
+    {
+      "code": "WGAG",
+      "description": "Staff gauge",
+      "group": "Water features & drainage",
+      "type": "POINT",
+      "layer": "V-HYDR-GAGE",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Gauge reading",
+          "kind": "number",
+          "min": -100,
+          "max": 1000,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Read on",
+          "kind": "date",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "XSEC",
+      "description": "Channel cross-section shot",
+      "group": "Water features & drainage",
+      "type": "POINT",
+      "layer": "V-HYDR-XSEC",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Section ID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "name": "Position",
+          "kind": "choice",
+          "options": [
+            "LTOB",
+            "LEW",
+            "Channel",
+            "Thalweg",
+            "REW",
+            "RTOB",
+            "Overbank"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BAR",
+      "description": "Gravel / sand bar",
+      "group": "Water features & drainage",
+      "type": "POLYGON",
+      "layer": "V-HYDR-STRM",
+      "color": "#00BFFF",
+      "attributes": []
+    },
+    {
+      "code": "WTRL",
+      "description": "Water surface elevation",
+      "group": "Water features & drainage",
+      "type": "POINT",
+      "layer": "V-HYDR-WSE",
+      "color": "#00BFFF",
+      "attributes": [
+        {
+          "name": "Observed",
+          "kind": "date",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "GND",
+      "description": "Ground shot",
+      "group": "Topography & terrain",
+      "type": "POINT",
+      "layer": "V-TOPO-GRND",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "SPOT",
+      "description": "Spot elevation",
+      "group": "Topography & terrain",
+      "type": "POINT",
+      "layer": "V-TOPO-SPOT",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "TOS",
+      "description": "Top of slope",
+      "group": "Topography & terrain",
+      "type": "LINE",
+      "layer": "V-TOPO-SLOP",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "TOE",
+      "description": "Toe of slope",
+      "group": "Topography & terrain",
+      "type": "LINE",
+      "layer": "V-TOPO-SLOP",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "GB",
+      "description": "Grade break",
+      "group": "Topography & terrain",
+      "type": "LINE",
+      "layer": "V-TOPO-BRKL",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "BRK",
+      "description": "Breakline",
+      "group": "Topography & terrain",
+      "type": "LINE",
+      "layer": "V-TOPO-BRKL",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "RDG",
+      "description": "Ridge line",
+      "group": "Topography & terrain",
+      "type": "LINE",
+      "layer": "V-TOPO-BRKL",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "VLY",
+      "description": "Valley line",
+      "group": "Topography & terrain",
+      "type": "LINE",
+      "layer": "V-TOPO-BRKL",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "BERM",
+      "description": "Berm",
+      "group": "Topography & terrain",
+      "type": "LINE",
+      "layer": "V-TOPO-BERM",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "SCRP",
+      "description": "Scarp / slide edge",
+      "group": "Topography & terrain",
+      "type": "LINE",
+      "layer": "V-TOPO-SLOP",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "ROCK",
+      "description": "Rock outcrop",
+      "group": "Topography & terrain",
+      "type": "POLYGON",
+      "layer": "V-TOPO-ROCK",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "BLDR",
+      "description": "Boulder",
+      "group": "Topography & terrain",
+      "type": "POINT",
+      "layer": "V-TOPO-ROCK",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "STKP",
+      "description": "Stockpile toe",
+      "group": "Topography & terrain",
+      "type": "POLYGON",
+      "layer": "V-TOPO-STKP",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Topsoil",
+            "Fill",
+            "Aggregate",
+            "Sand",
+            "Spoil",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PIT",
+      "description": "Pit / excavation edge",
+      "group": "Topography & terrain",
+      "type": "POLYGON",
+      "layer": "V-TOPO-EXCV",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "SINK",
+      "description": "Sinkhole / depression",
+      "group": "Topography & terrain",
+      "type": "POLYGON",
+      "layer": "V-TOPO-EXCV",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "OBSC",
+      "description": "Area not surveyed / obscured",
+      "group": "Topography & terrain",
+      "type": "POLYGON",
+      "layer": "V-TOPO-OBSC",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Notes",
+          "kind": "text",
+          "maxLength": 200,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "NG",
+      "description": "Natural ground (as-built)",
+      "group": "Topography & terrain",
+      "type": "POINT",
+      "layer": "V-TOPO-ASBL",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "SG",
+      "description": "Subgrade",
+      "group": "Topography & terrain",
+      "type": "POINT",
+      "layer": "V-TOPO-ASBL",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "AGB",
+      "description": "Top of aggregate base",
+      "group": "Topography & terrain",
+      "type": "POINT",
+      "layer": "V-TOPO-ASBL",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "FG",
+      "description": "Finished grade",
+      "group": "Topography & terrain",
+      "type": "POINT",
+      "layer": "V-TOPO-ASBL",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "TOW",
+      "description": "Top of wall",
+      "group": "Topography & terrain",
+      "type": "LINE",
+      "layer": "V-TOPO-WALL",
+      "color": "#A0522D",
+      "attributes": [
+        {
+          "name": "Wall",
+          "kind": "choice",
+          "options": [
+            "Retaining",
+            "Gravity",
+            "MSE",
+            "Sheet pile",
+            "Timber",
+            "Gabion",
+            "Boulder"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Precast concrete",
+            "Brick",
+            "Block",
+            "Steel",
+            "Plastic",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BOW",
+      "description": "Bottom of wall",
+      "group": "Topography & terrain",
+      "type": "LINE",
+      "layer": "V-TOPO-WALL",
+      "color": "#A0522D",
+      "attributes": []
+    },
+    {
+      "code": "BLDG",
+      "description": "Building",
+      "group": "Structures & site",
+      "type": "POLYGON",
+      "layer": "V-BLDG-OTLN",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Use",
+          "kind": "choice",
+          "options": [
+            "Residential",
+            "Commercial",
+            "Industrial",
+            "Garage",
+            "Shed",
+            "Barn",
+            "Church",
+            "School",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Stories",
+          "kind": "number",
+          "min": 1,
+          "max": 200,
+          "decimals": 0,
+          "integer": true,
+          "required": false
+        },
+        {
+          "name": "Exterior",
+          "kind": "choice",
+          "options": [
+            "Siding",
+            "Brick",
+            "Stone",
+            "Stucco",
+            "Metal",
+            "Block",
+            "Wood"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Address",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BLDC",
+      "description": "Building corner",
+      "group": "Structures & site",
+      "type": "POINT",
+      "layer": "V-BLDG-OTLN",
+      "color": "#FFD700",
+      "attributes": []
+    },
+    {
+      "code": "FFE",
+      "description": "Finished floor elevation",
+      "group": "Structures & site",
+      "type": "POINT",
+      "layer": "V-BLDG-FFE",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Taken at",
+          "kind": "choice",
+          "options": [
+            "Door threshold",
+            "Floor",
+            "Slab edge",
+            "Garage floor"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Door threshold"
+        }
+      ]
+    },
+    {
+      "code": "GFE",
+      "description": "Garage floor elevation",
+      "group": "Structures & site",
+      "type": "POINT",
+      "layer": "V-BLDG-FFE",
+      "color": "#FFD700",
+      "attributes": []
+    },
+    {
+      "code": "LAG",
+      "description": "Lowest adjacent grade",
+      "group": "Structures & site",
+      "type": "POINT",
+      "layer": "V-BLDG-FFE",
+      "color": "#FFD700",
+      "attributes": []
+    },
+    {
+      "code": "HAG",
+      "description": "Highest adjacent grade",
+      "group": "Structures & site",
+      "type": "POINT",
+      "layer": "V-BLDG-FFE",
+      "color": "#FFD700",
+      "attributes": []
+    },
+    {
+      "code": "DOOR",
+      "description": "Door / entrance",
+      "group": "Structures & site",
+      "type": "POINT",
+      "layer": "V-BLDG-DOOR",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "Main",
+            "Side",
+            "Overhead",
+            "Emergency"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "OVHG",
+      "description": "Roof overhang / eave",
+      "group": "Structures & site",
+      "type": "LINE",
+      "layer": "V-BLDG-OVHG",
+      "color": "#FFD700",
+      "attributes": []
+    },
+    {
+      "code": "PRCH",
+      "description": "Porch / stoop",
+      "group": "Structures & site",
+      "type": "POLYGON",
+      "layer": "V-BLDG-PRCH",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Precast concrete",
+            "Brick",
+            "Block",
+            "Steel",
+            "Plastic",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "DECK",
+      "description": "Deck",
+      "group": "Structures & site",
+      "type": "POLYGON",
+      "layer": "V-BLDG-DECK",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Wood",
+            "Composite",
+            "Concrete"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PATIO",
+      "description": "Patio",
+      "group": "Structures & site",
+      "type": "POLYGON",
+      "layer": "V-BLDG-PATO",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Pavers",
+            "Flagstone",
+            "Brick"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SLAB",
+      "description": "Concrete slab / pad",
+      "group": "Structures & site",
+      "type": "POLYGON",
+      "layer": "V-BLDG-SLAB",
+      "color": "#FFD700",
+      "attributes": []
+    },
+    {
+      "code": "FDN",
+      "description": "Foundation",
+      "group": "Structures & site",
+      "type": "POLYGON",
+      "layer": "V-BLDG-FDN",
+      "color": "#FFD700",
+      "attributes": []
+    },
+    {
+      "code": "WALL",
+      "description": "Freestanding wall",
+      "group": "Structures & site",
+      "type": "LINE",
+      "layer": "V-BLDG-WALL",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Precast concrete",
+            "Brick",
+            "Block",
+            "Steel",
+            "Plastic",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Height",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "COL",
+      "description": "Column / pillar",
+      "group": "Structures & site",
+      "type": "POINT",
+      "layer": "V-BLDG-COL",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Precast concrete",
+            "Brick",
+            "Block",
+            "Steel",
+            "Plastic",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CNPY",
+      "description": "Canopy",
+      "group": "Structures & site",
+      "type": "POLYGON",
+      "layer": "V-BLDG-CNPY",
+      "color": "#FFD700",
+      "attributes": []
+    },
+    {
+      "code": "CRPT",
+      "description": "Carport",
+      "group": "Structures & site",
+      "type": "POLYGON",
+      "layer": "V-BLDG-CNPY",
+      "color": "#FFD700",
+      "attributes": []
+    },
+    {
+      "code": "STEP",
+      "description": "Steps",
+      "group": "Structures & site",
+      "type": "POLYGON",
+      "layer": "V-BLDG-STEP",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Risers",
+          "kind": "number",
+          "min": 1,
+          "max": 100,
+          "decimals": 0,
+          "integer": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "RAMP",
+      "description": "Ramp",
+      "group": "Structures & site",
+      "type": "POLYGON",
+      "layer": "V-BLDG-RAMP",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Slope %",
+          "kind": "number",
+          "min": 0,
+          "max": 30,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "POOL",
+      "description": "Pool edge",
+      "group": "Structures & site",
+      "type": "POLYGON",
+      "layer": "V-BLDG-POOL",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "In-ground",
+            "Above-ground",
+            "Spa"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TANK",
+      "description": "Above-ground tank",
+      "group": "Structures & site",
+      "type": "POINT",
+      "layer": "V-BLDG-TANK",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Contents",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Capacity",
+          "kind": "number",
+          "min": 0,
+          "max": 10000000,
+          "decimals": 0,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TOWR",
+      "description": "Tower",
+      "group": "Structures & site",
+      "type": "POINT",
+      "layer": "V-BLDG-TOWR",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "Water",
+            "Radio",
+            "Observation",
+            "Windmill"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Height",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SILO",
+      "description": "Silo / bin",
+      "group": "Structures & site",
+      "type": "POINT",
+      "layer": "V-BLDG-TANK",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Diameter",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "FLGP",
+      "description": "Flagpole",
+      "group": "Structures & site",
+      "type": "POINT",
+      "layer": "V-BLDG-SITE",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Height",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BNCH",
+      "description": "Bench",
+      "group": "Structures & site",
+      "type": "POINT",
+      "layer": "V-BLDG-SITE",
+      "color": "#FFD700",
+      "attributes": []
+    },
+    {
+      "code": "PLAY",
+      "description": "Playground equipment",
+      "group": "Structures & site",
+      "type": "POLYGON",
+      "layer": "V-BLDG-SITE",
+      "color": "#FFD700",
+      "attributes": []
+    },
+    {
+      "code": "MSGN",
+      "description": "Monument / entry sign",
+      "group": "Structures & site",
+      "type": "POINT",
+      "layer": "V-BLDG-SITE",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Legend",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "DMPS",
+      "description": "Dumpster pad",
+      "group": "Structures & site",
+      "type": "POLYGON",
+      "layer": "V-BLDG-SITE",
+      "color": "#FFD700",
+      "attributes": []
+    },
+    {
+      "code": "GRAV",
+      "description": "Grave / headstone",
+      "group": "Structures & site",
+      "type": "POINT",
+      "layer": "V-BLDG-CMTY",
+      "color": "#FFD700",
+      "attributes": [
+        {
+          "name": "Inscription",
+          "kind": "text",
+          "maxLength": 120,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "FNC",
+      "description": "Fence",
+      "group": "Fences & gates",
+      "type": "LINE",
+      "layer": "V-FENC-FENC",
+      "color": "#C0C0C0",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "Chain link",
+            "Wood privacy",
+            "Split rail",
+            "Barbed wire",
+            "Woven wire",
+            "Electric",
+            "Vinyl",
+            "Wrought iron",
+            "Block",
+            "Pipe rail",
+            "Silt fence",
+            "Construction"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Chain link"
+        },
+        {
+          "name": "Height",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        }
+      ]
+    },
+    {
+      "code": "FCP",
+      "description": "Fence corner post",
+      "group": "Fences & gates",
+      "type": "POINT",
+      "layer": "V-FENC-FENC",
+      "color": "#C0C0C0",
+      "attributes": [
+        {
+          "name": "Post",
+          "kind": "choice",
+          "options": [
+            "Wood",
+            "Steel",
+            "Concrete",
+            "Pipe",
+            "T-post"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "GATE",
+      "description": "Gate",
+      "group": "Fences & gates",
+      "type": "POINT",
+      "layer": "V-FENC-GATE",
+      "color": "#C0C0C0",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "Swing",
+            "Double swing",
+            "Sliding",
+            "Pipe",
+            "Pedestrian",
+            "Cattle panel"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Width",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "HDG",
+      "description": "Hedge row",
+      "group": "Fences & gates",
+      "type": "LINE",
+      "layer": "V-FENC-HEDG",
+      "color": "#C0C0C0",
+      "attributes": [
+        {
+          "name": "Height",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SILT",
+      "description": "Silt fence / erosion control",
+      "group": "Fences & gates",
+      "type": "LINE",
+      "layer": "V-FENC-EROS",
+      "color": "#C0C0C0",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "Silt fence",
+            "Wattle",
+            "Rock check",
+            "Inlet protection"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TREE",
+      "description": "Tree",
+      "group": "Vegetation",
+      "type": "POINT",
+      "layer": "V-VEG-TREE",
+      "color": "#00A000",
+      "attributes": [
+        {
+          "name": "Species",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Kind",
+          "kind": "choice",
+          "options": [
+            "Deciduous",
+            "Evergreen",
+            "Palm",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Deciduous"
+        },
+        {
+          "name": "DBH (in)",
+          "kind": "number",
+          "min": 0,
+          "max": 400,
+          "decimals": 0,
+          "integer": false,
+          "required": true
+        },
+        {
+          "name": "Canopy diameter",
+          "kind": "number",
+          "min": 0,
+          "max": 400,
+          "decimals": 0,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Tree height",
+          "kind": "number",
+          "min": 0,
+          "max": 400,
+          "decimals": 0,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Protected",
+          "kind": "choice",
+          "options": [
+            "No",
+            "Yes",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "No"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TCL",
+      "description": "Tree cluster",
+      "group": "Vegetation",
+      "type": "POLYGON",
+      "layer": "V-VEG-TREE",
+      "color": "#00A000",
+      "attributes": [
+        {
+          "name": "Species",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Count",
+          "kind": "number",
+          "min": 1,
+          "max": 10000,
+          "decimals": 0,
+          "integer": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "STMP",
+      "description": "Stump",
+      "group": "Vegetation",
+      "type": "POINT",
+      "layer": "V-VEG-TREE",
+      "color": "#00A000",
+      "attributes": [
+        {
+          "name": "Diameter (in)",
+          "kind": "number",
+          "min": 0,
+          "max": 400,
+          "decimals": 0,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SHRB",
+      "description": "Shrub / bush",
+      "group": "Vegetation",
+      "type": "POINT",
+      "layer": "V-VEG-SHRB",
+      "color": "#00A000",
+      "attributes": [
+        {
+          "name": "Species",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Spread",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TL",
+      "description": "Tree line / drip line",
+      "group": "Vegetation",
+      "type": "LINE",
+      "layer": "V-VEG-TREE",
+      "color": "#00A000",
+      "attributes": []
+    },
+    {
+      "code": "WDS",
+      "description": "Edge of woods",
+      "group": "Vegetation",
+      "type": "LINE",
+      "layer": "V-VEG-WOOD",
+      "color": "#00A000",
+      "attributes": []
+    },
+    {
+      "code": "LSCP",
+      "description": "Edge of landscaping",
+      "group": "Vegetation",
+      "type": "LINE",
+      "layer": "V-VEG-LSCP",
+      "color": "#00A000",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Mulch",
+            "Rock",
+            "Grass",
+            "Ground cover"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BED",
+      "description": "Planting bed",
+      "group": "Vegetation",
+      "type": "POLYGON",
+      "layer": "V-VEG-LSCP",
+      "color": "#00A000",
+      "attributes": []
+    },
+    {
+      "code": "PLNT",
+      "description": "Planter",
+      "group": "Vegetation",
+      "type": "POLYGON",
+      "layer": "V-VEG-LSCP",
+      "color": "#00A000",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Precast concrete",
+            "Brick",
+            "Block",
+            "Steel",
+            "Plastic",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CROP",
+      "description": "Crop / field line",
+      "group": "Vegetation",
+      "type": "LINE",
+      "layer": "V-VEG-FARM",
+      "color": "#00A000",
+      "attributes": [
+        {
+          "name": "Crop",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "MOW",
+      "description": "Mow line",
+      "group": "Vegetation",
+      "type": "LINE",
+      "layer": "V-VEG-LSCP",
+      "color": "#00A000",
+      "attributes": []
+    },
+    {
+      "code": "WL",
+      "description": "Water line",
+      "group": "Water utilities",
+      "type": "LINE",
+      "layer": "V-WATR-MAIN",
+      "color": "#0000FF",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "PVC",
+            "C900 PVC",
+            "HDPE",
+            "Ductile iron",
+            "Cast iron",
+            "Copper",
+            "Steel",
+            "Asbestos cement",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Depth",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Located by",
+          "kind": "choice",
+          "options": [
+            "Exposed / visual",
+            "Electronic locator",
+            "Probe",
+            "GPR",
+            "Records",
+            "Paint marks"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Electronic locator"
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "WSL",
+      "description": "Water service line",
+      "group": "Water utilities",
+      "type": "LINE",
+      "layer": "V-WATR-SERV",
+      "color": "#0000FF",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "PVC",
+            "C900 PVC",
+            "HDPE",
+            "Ductile iron",
+            "Cast iron",
+            "Copper",
+            "Steel",
+            "Asbestos cement",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "WV",
+      "description": "Water valve",
+      "group": "Water utilities",
+      "type": "POINT",
+      "layer": "V-WATR-VALV",
+      "color": "#0000FF",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Valve",
+          "kind": "choice",
+          "options": [
+            "Gate",
+            "Butterfly",
+            "Ball",
+            "Air release",
+            "Blow-off"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Gate"
+        },
+        {
+          "name": "Position",
+          "kind": "choice",
+          "options": [
+            "Open",
+            "Closed",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Unknown"
+        },
+        {
+          "name": "Depth to nut",
+          "kind": "number",
+          "min": 0,
+          "max": 50,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "FH",
+      "description": "Fire hydrant",
+      "group": "Water utilities",
+      "type": "POINT",
+      "layer": "V-WATR-HYDT",
+      "color": "#0000FF",
+      "attributes": [
+        {
+          "name": "Make",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Ports",
+          "kind": "number",
+          "min": 1,
+          "max": 4,
+          "decimals": 0,
+          "integer": true,
+          "required": false,
+          "default": "3"
+        },
+        {
+          "name": "Color",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Bury depth",
+          "kind": "number",
+          "min": 0,
+          "max": 20,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "WM",
+      "description": "Water meter",
+      "group": "Water utilities",
+      "type": "POINT",
+      "layer": "V-WATR-METR",
+      "color": "#0000FF",
+      "attributes": [
+        {
+          "name": "Meter no.",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "5/8\"",
+            "3/4\"",
+            "1\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\""
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CSTP",
+      "description": "Curb stop",
+      "group": "Water utilities",
+      "type": "POINT",
+      "layer": "V-WATR-VALV",
+      "color": "#0000FF",
+      "attributes": []
+    },
+    {
+      "code": "WVLT",
+      "description": "Water vault / manhole",
+      "group": "Water utilities",
+      "type": "POINT",
+      "layer": "V-WATR-STRC",
+      "color": "#0000FF",
+      "attributes": [
+        {
+          "name": "Rim elevation",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Precast concrete",
+            "Brick",
+            "Block",
+            "Steel",
+            "Plastic",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Lid",
+          "kind": "choice",
+          "options": [
+            "Round",
+            "Square",
+            "Rectangular",
+            "Grate"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Round"
+        },
+        {
+          "name": "Depth",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BFP",
+      "description": "Backflow preventer",
+      "group": "Water utilities",
+      "type": "POINT",
+      "layer": "V-WATR-VALV",
+      "color": "#0000FF",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PIV",
+      "description": "Post indicator valve",
+      "group": "Water utilities",
+      "type": "POINT",
+      "layer": "V-WATR-VALV",
+      "color": "#0000FF",
+      "attributes": []
+    },
+    {
+      "code": "FDC",
+      "description": "Fire department connection",
+      "group": "Water utilities",
+      "type": "POINT",
+      "layer": "V-WATR-HYDT",
+      "color": "#0000FF",
+      "attributes": []
+    },
+    {
+      "code": "WELL",
+      "description": "Water well",
+      "group": "Water utilities",
+      "type": "POINT",
+      "layer": "V-WATR-WELL",
+      "color": "#0000FF",
+      "attributes": [
+        {
+          "name": "Use",
+          "kind": "choice",
+          "options": [
+            "Domestic",
+            "Irrigation",
+            "Municipal",
+            "Stock",
+            "Abandoned"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Casing diameter (in)",
+          "kind": "number",
+          "min": 0,
+          "max": 60,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Permit no.",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SPKH",
+      "description": "Sprinkler head",
+      "group": "Water utilities",
+      "type": "POINT",
+      "layer": "V-WATR-IRRG",
+      "color": "#0000FF",
+      "attributes": []
+    },
+    {
+      "code": "IRBX",
+      "description": "Irrigation valve box",
+      "group": "Water utilities",
+      "type": "POINT",
+      "layer": "V-WATR-IRRG",
+      "color": "#0000FF",
+      "attributes": []
+    },
+    {
+      "code": "IRL",
+      "description": "Irrigation line",
+      "group": "Water utilities",
+      "type": "LINE",
+      "layer": "V-WATR-IRRG",
+      "color": "#0000FF",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SS",
+      "description": "Sanitary sewer line",
+      "group": "Sanitary sewer",
+      "type": "LINE",
+      "layer": "V-SSWR-MAIN",
+      "color": "#008000",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "PVC",
+            "SDR35 PVC",
+            "Vitrified clay",
+            "Concrete",
+            "RCP",
+            "HDPE",
+            "Ductile iron",
+            "Cast iron",
+            "Brick",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Flow",
+          "kind": "choice",
+          "options": [
+            "Gravity",
+            "Force main"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Gravity"
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SSL",
+      "description": "Sewer service lateral",
+      "group": "Sanitary sewer",
+      "type": "LINE",
+      "layer": "V-SSWR-SERV",
+      "color": "#008000",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "PVC",
+            "SDR35 PVC",
+            "Vitrified clay",
+            "Concrete",
+            "RCP",
+            "HDPE",
+            "Ductile iron",
+            "Cast iron",
+            "Brick",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SSMH",
+      "description": "Sanitary manhole",
+      "group": "Sanitary sewer",
+      "type": "POINT",
+      "layer": "V-SSWR-MH",
+      "color": "#008000",
+      "attributes": [
+        {
+          "name": "Rim elevation",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Invert in",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Invert out",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Pipes in",
+          "kind": "number",
+          "min": 0,
+          "max": 12,
+          "decimals": 0,
+          "integer": true,
+          "required": false
+        },
+        {
+          "name": "Depth to invert",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Precast concrete",
+            "Brick",
+            "Block",
+            "Steel",
+            "Plastic",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Lid",
+          "kind": "choice",
+          "options": [
+            "Round",
+            "Square",
+            "Rectangular",
+            "Grate"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Round"
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CO",
+      "description": "Cleanout",
+      "group": "Sanitary sewer",
+      "type": "POINT",
+      "layer": "V-SSWR-CO",
+      "color": "#008000",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Invert",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "LIFT",
+      "description": "Lift station",
+      "group": "Sanitary sewer",
+      "type": "POINT",
+      "layer": "V-SSWR-LIFT",
+      "color": "#008000",
+      "attributes": [
+        {
+          "name": "Wet well rim",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SEPT",
+      "description": "Septic tank",
+      "group": "Sanitary sewer",
+      "type": "POINT",
+      "layer": "V-SSWR-SEPT",
+      "color": "#008000",
+      "attributes": [
+        {
+          "name": "Capacity (gal)",
+          "kind": "number",
+          "min": 0,
+          "max": 100000,
+          "decimals": 0,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Precast concrete",
+            "Brick",
+            "Block",
+            "Steel",
+            "Plastic",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "DRNF",
+      "description": "Drain field / leach field",
+      "group": "Sanitary sewer",
+      "type": "POLYGON",
+      "layer": "V-SSWR-SEPT",
+      "color": "#008000",
+      "attributes": []
+    },
+    {
+      "code": "GRT",
+      "description": "Grease trap / interceptor",
+      "group": "Sanitary sewer",
+      "type": "POINT",
+      "layer": "V-SSWR-GRT",
+      "color": "#008000",
+      "attributes": [
+        {
+          "name": "Rim elevation",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SD",
+      "description": "Storm drain line",
+      "group": "Storm drainage",
+      "type": "LINE",
+      "layer": "V-STRM-MAIN",
+      "color": "#00C0A0",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "RCP",
+            "CMP",
+            "HDPE",
+            "PVC",
+            "Concrete box",
+            "Corrugated aluminum",
+            "Clay",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Shape",
+          "kind": "choice",
+          "options": [
+            "Round",
+            "Elliptical",
+            "Arch",
+            "Box"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Round"
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SDMH",
+      "description": "Storm manhole",
+      "group": "Storm drainage",
+      "type": "POINT",
+      "layer": "V-STRM-MH",
+      "color": "#00C0A0",
+      "attributes": [
+        {
+          "name": "Rim elevation",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Invert in",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Invert out",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Pipes in",
+          "kind": "number",
+          "min": 0,
+          "max": 12,
+          "decimals": 0,
+          "integer": true,
+          "required": false
+        },
+        {
+          "name": "Sump depth",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Precast concrete",
+            "Brick",
+            "Block",
+            "Steel",
+            "Plastic",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Lid",
+          "kind": "choice",
+          "options": [
+            "Round",
+            "Square",
+            "Rectangular",
+            "Grate"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Round"
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CB",
+      "description": "Catch basin / inlet",
+      "group": "Storm drainage",
+      "type": "POINT",
+      "layer": "V-STRM-INLT",
+      "color": "#00C0A0",
+      "attributes": [
+        {
+          "name": "Inlet",
+          "kind": "choice",
+          "options": [
+            "Curb inlet",
+            "Grate inlet",
+            "Combination",
+            "Area drain",
+            "Slotted drain",
+            "Drop inlet"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Rim elevation",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Invert out",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Sump depth",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Grate width",
+          "kind": "number",
+          "min": 0,
+          "max": 20,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Grate length",
+          "kind": "number",
+          "min": 0,
+          "max": 20,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Concrete",
+            "Precast concrete",
+            "Brick",
+            "Block",
+            "Steel",
+            "Plastic",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "AD",
+      "description": "Area / yard drain",
+      "group": "Storm drainage",
+      "type": "POINT",
+      "layer": "V-STRM-INLT",
+      "color": "#00C0A0",
+      "attributes": [
+        {
+          "name": "Rim elevation",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TRD",
+      "description": "Trench drain",
+      "group": "Storm drainage",
+      "type": "LINE",
+      "layer": "V-STRM-INLT",
+      "color": "#00C0A0",
+      "attributes": [
+        {
+          "name": "Width",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "OUTF",
+      "description": "Outfall",
+      "group": "Storm drainage",
+      "type": "POINT",
+      "layer": "V-STRM-OUTF",
+      "color": "#00C0A0",
+      "attributes": [
+        {
+          "name": "Invert",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "RCP",
+            "CMP",
+            "HDPE",
+            "PVC",
+            "Concrete box",
+            "Corrugated aluminum",
+            "Clay",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "DS",
+      "description": "Downspout",
+      "group": "Storm drainage",
+      "type": "POINT",
+      "layer": "V-STRM-DSPT",
+      "color": "#00C0A0",
+      "attributes": [
+        {
+          "name": "Discharge",
+          "kind": "choice",
+          "options": [
+            "Splash block",
+            "Underground",
+            "Surface",
+            "Rain barrel"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "UD",
+      "description": "Underdrain",
+      "group": "Storm drainage",
+      "type": "LINE",
+      "layer": "V-STRM-UNDR",
+      "color": "#00C0A0",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BMP",
+      "description": "Stormwater BMP",
+      "group": "Storm drainage",
+      "type": "POLYGON",
+      "layer": "V-STRM-BMP",
+      "color": "#00C0A0",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "Bioretention",
+            "Rain garden",
+            "Sand filter",
+            "Permeable pavement",
+            "Swale",
+            "Hydrodynamic separator",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "GAS",
+      "description": "Gas line",
+      "group": "Gas utilities",
+      "type": "LINE",
+      "layer": "V-NGAS-MAIN",
+      "color": "#FFFF00",
+      "attributes": [
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Steel",
+            "PE",
+            "Cast iron",
+            "Copper",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Pressure",
+          "kind": "choice",
+          "options": [
+            "Low",
+            "Medium",
+            "High",
+            "Transmission"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Depth",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Located by",
+          "kind": "choice",
+          "options": [
+            "Exposed / visual",
+            "Electronic locator",
+            "Probe",
+            "GPR",
+            "Records",
+            "Paint marks"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Electronic locator"
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "GSL",
+      "description": "Gas service line",
+      "group": "Gas utilities",
+      "type": "LINE",
+      "layer": "V-NGAS-SERV",
+      "color": "#FFFF00",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "GV",
+      "description": "Gas valve",
+      "group": "Gas utilities",
+      "type": "POINT",
+      "layer": "V-NGAS-VALV",
+      "color": "#FFFF00",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "GMTR",
+      "description": "Gas meter",
+      "group": "Gas utilities",
+      "type": "POINT",
+      "layer": "V-NGAS-METR",
+      "color": "#FFFF00",
+      "attributes": [
+        {
+          "name": "Meter no.",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "GREG",
+      "description": "Gas regulator station",
+      "group": "Gas utilities",
+      "type": "POINT",
+      "layer": "V-NGAS-REGS",
+      "color": "#FFFF00",
+      "attributes": []
+    },
+    {
+      "code": "GMK",
+      "description": "Gas line marker",
+      "group": "Gas utilities",
+      "type": "POINT",
+      "layer": "V-NGAS-MRKR",
+      "color": "#FFFF00",
+      "attributes": [
+        {
+          "name": "Legend / phone",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "OHE",
+      "description": "Overhead electric",
+      "group": "Electric utilities",
+      "type": "LINE",
+      "layer": "V-POWR-OVHD",
+      "color": "#FF4040",
+      "attributes": [
+        {
+          "name": "Voltage",
+          "kind": "choice",
+          "options": [
+            "Secondary (<600 V)",
+            "Distribution (4–35 kV)",
+            "Sub-transmission (35–69 kV)",
+            "Transmission (>69 kV)",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Unknown"
+        },
+        {
+          "name": "Wires",
+          "kind": "number",
+          "min": 1,
+          "max": 12,
+          "decimals": 0,
+          "integer": true,
+          "required": false
+        },
+        {
+          "name": "Low wire height",
+          "kind": "number",
+          "min": 0,
+          "max": 300,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "UGE",
+      "description": "Underground electric",
+      "group": "Electric utilities",
+      "type": "LINE",
+      "layer": "V-POWR-UNDR",
+      "color": "#FF4040",
+      "attributes": [
+        {
+          "name": "Voltage",
+          "kind": "choice",
+          "options": [
+            "Secondary (<600 V)",
+            "Distribution (4–35 kV)",
+            "Sub-transmission (35–69 kV)",
+            "Transmission (>69 kV)",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Unknown"
+        },
+        {
+          "name": "Depth",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Located by",
+          "kind": "choice",
+          "options": [
+            "Exposed / visual",
+            "Electronic locator",
+            "Probe",
+            "GPR",
+            "Records",
+            "Paint marks"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Electronic locator"
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PP",
+      "description": "Power pole",
+      "group": "Electric utilities",
+      "type": "POINT",
+      "layer": "V-POWR-POLE",
+      "color": "#FF4040",
+      "attributes": [
+        {
+          "name": "Pole no.",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Material",
+          "kind": "choice",
+          "options": [
+            "Wood",
+            "Steel",
+            "Concrete",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Wood"
+        },
+        {
+          "name": "Height",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Equipment",
+          "kind": "choice",
+          "options": [
+            "None",
+            "Transformer",
+            "Switch",
+            "Riser",
+            "Street light",
+            "Multiple"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "None"
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "GUY",
+      "description": "Guy anchor",
+      "group": "Electric utilities",
+      "type": "POINT",
+      "layer": "V-POWR-POLE",
+      "color": "#FF4040",
+      "attributes": []
+    },
+    {
+      "code": "LP",
+      "description": "Light pole",
+      "group": "Electric utilities",
+      "type": "POINT",
+      "layer": "V-POWR-LITE",
+      "color": "#FF4040",
+      "attributes": [
+        {
+          "name": "Pole",
+          "kind": "choice",
+          "options": [
+            "Steel",
+            "Aluminum",
+            "Concrete",
+            "Wood",
+            "Fiberglass"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Height",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Fixtures",
+          "kind": "number",
+          "min": 1,
+          "max": 8,
+          "decimals": 0,
+          "integer": true,
+          "required": false,
+          "default": "1"
+        }
+      ]
+    },
+    {
+      "code": "XFMR",
+      "description": "Pad-mounted transformer",
+      "group": "Electric utilities",
+      "type": "POINT",
+      "layer": "V-POWR-XFMR",
+      "color": "#FF4040",
+      "attributes": [
+        {
+          "name": "Unit no.",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "EPED",
+      "description": "Electric pedestal / junction box",
+      "group": "Electric utilities",
+      "type": "POINT",
+      "layer": "V-POWR-PED",
+      "color": "#FF4040",
+      "attributes": []
+    },
+    {
+      "code": "EHH",
+      "description": "Electric handhole / pull box",
+      "group": "Electric utilities",
+      "type": "POINT",
+      "layer": "V-POWR-HH",
+      "color": "#FF4040",
+      "attributes": [
+        {
+          "name": "Lid",
+          "kind": "choice",
+          "options": [
+            "Round",
+            "Square",
+            "Rectangular",
+            "Grate"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Round"
+        }
+      ]
+    },
+    {
+      "code": "EMH",
+      "description": "Electric manhole / vault",
+      "group": "Electric utilities",
+      "type": "POINT",
+      "layer": "V-POWR-MH",
+      "color": "#FF4040",
+      "attributes": [
+        {
+          "name": "Rim elevation",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Lid",
+          "kind": "choice",
+          "options": [
+            "Round",
+            "Square",
+            "Rectangular",
+            "Grate"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Round"
+        }
+      ]
+    },
+    {
+      "code": "EMTR",
+      "description": "Electric meter",
+      "group": "Electric utilities",
+      "type": "POINT",
+      "layer": "V-POWR-METR",
+      "color": "#FF4040",
+      "attributes": [
+        {
+          "name": "Meter no.",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TTWR",
+      "description": "Transmission tower",
+      "group": "Electric utilities",
+      "type": "POINT",
+      "layer": "V-POWR-TOWR",
+      "color": "#FF4040",
+      "attributes": [
+        {
+          "name": "Structure no.",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Height",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "SUBS",
+      "description": "Substation fence",
+      "group": "Electric utilities",
+      "type": "POLYGON",
+      "layer": "V-POWR-SUBS",
+      "color": "#FF4040",
+      "attributes": [
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "EVCH",
+      "description": "EV charger",
+      "group": "Electric utilities",
+      "type": "POINT",
+      "layer": "V-POWR-EVCH",
+      "color": "#FF4040",
+      "attributes": []
+    },
+    {
+      "code": "OHC",
+      "description": "Overhead communication",
+      "group": "Communications",
+      "type": "LINE",
+      "layer": "V-COMM-OVHD",
+      "color": "#FF8000",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "Telephone",
+            "Cable TV",
+            "Fiber",
+            "Mixed"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "UGC",
+      "description": "Underground communication",
+      "group": "Communications",
+      "type": "LINE",
+      "layer": "V-COMM-UNDR",
+      "color": "#FF8000",
+      "attributes": [
+        {
+          "name": "Type",
+          "kind": "choice",
+          "options": [
+            "Telephone",
+            "Cable TV",
+            "Fiber",
+            "Duct bank"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Depth",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Located by",
+          "kind": "choice",
+          "options": [
+            "Exposed / visual",
+            "Electronic locator",
+            "Probe",
+            "GPR",
+            "Records",
+            "Paint marks"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Electronic locator"
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "FO",
+      "description": "Fiber optic line",
+      "group": "Communications",
+      "type": "LINE",
+      "layer": "V-COMM-FIBR",
+      "color": "#FF8000",
+      "attributes": [
+        {
+          "name": "Ducts",
+          "kind": "number",
+          "min": 1,
+          "max": 48,
+          "decimals": 0,
+          "integer": true,
+          "required": false
+        },
+        {
+          "name": "Depth",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TPED",
+      "description": "Telecom pedestal",
+      "group": "Communications",
+      "type": "POINT",
+      "layer": "V-COMM-PED",
+      "color": "#FF8000",
+      "attributes": [
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "THH",
+      "description": "Telecom handhole",
+      "group": "Communications",
+      "type": "POINT",
+      "layer": "V-COMM-HH",
+      "color": "#FF8000",
+      "attributes": [
+        {
+          "name": "Lid",
+          "kind": "choice",
+          "options": [
+            "Round",
+            "Square",
+            "Rectangular",
+            "Grate"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Round"
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TMH",
+      "description": "Telecom manhole",
+      "group": "Communications",
+      "type": "POINT",
+      "layer": "V-COMM-MH",
+      "color": "#FF8000",
+      "attributes": [
+        {
+          "name": "Rim elevation",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "FOMK",
+      "description": "Fiber / telecom marker",
+      "group": "Communications",
+      "type": "POINT",
+      "layer": "V-COMM-MRKR",
+      "color": "#FF8000",
+      "attributes": [
+        {
+          "name": "Legend / phone",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CELL",
+      "description": "Cell tower",
+      "group": "Communications",
+      "type": "POINT",
+      "layer": "V-COMM-TOWR",
+      "color": "#FF8000",
+      "attributes": [
+        {
+          "name": "Height",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PCL",
+      "description": "Pipeline centerline",
+      "group": "Pipeline integrity",
+      "type": "LINE",
+      "layer": "V-PIPE-CNTR",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Product",
+          "kind": "choice",
+          "options": [
+            "Natural gas",
+            "Crude oil",
+            "Refined products",
+            "NGL",
+            "CO2",
+            "Hydrogen",
+            "Water",
+            "Produced water",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Wall thickness (in)",
+          "kind": "number",
+          "min": 0,
+          "max": 3,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Coating",
+          "kind": "choice",
+          "options": [
+            "FBE",
+            "Coal tar",
+            "Asphalt enamel",
+            "Tape wrap",
+            "Wax",
+            "Polyethylene",
+            "Bare",
+            "Unknown"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Line ID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Located by",
+          "kind": "choice",
+          "options": [
+            "Exposed / visual",
+            "Electronic locator",
+            "Probe",
+            "GPR",
+            "Records",
+            "Paint marks"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Electronic locator"
+        }
+      ]
+    },
+    {
+      "code": "DOC",
+      "description": "Depth of cover",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-DOC",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Cover",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "integer": false,
+          "required": true
+        },
+        {
+          "name": "Measured",
+          "kind": "choice",
+          "options": [
+            "Probe",
+            "Locator",
+            "Exposed",
+            "Tape to top of pipe"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Locator"
+        },
+        {
+          "name": "Line ID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TSTA",
+      "description": "CP test station",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-CP",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Station",
+          "kind": "choice",
+          "options": [
+            "Potential",
+            "Bond",
+            "Insulating joint",
+            "Coupon",
+            "Casing",
+            "Foreign crossing"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Station ID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "On potential (mV)",
+          "kind": "number",
+          "min": -5000,
+          "max": 5000,
+          "decimals": 0,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Off potential (mV)",
+          "kind": "number",
+          "min": -5000,
+          "max": 5000,
+          "decimals": 0,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "RECT",
+      "description": "Rectifier",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-CP",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Rectifier ID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Output volts",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Output amps",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "ANBD",
+      "description": "Anode / ground bed",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-CP",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Anode",
+          "kind": "choice",
+          "options": [
+            "Magnesium",
+            "Zinc",
+            "Impressed current",
+            "Ribbon"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PMKR",
+      "description": "Pipeline marker",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-MRKR",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Marker",
+          "kind": "choice",
+          "options": [
+            "Line marker post",
+            "Aerial marker",
+            "Flush marker",
+            "Casing vent",
+            "Warning sign"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Legend / phone",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Condition",
+          "kind": "choice",
+          "options": [
+            "Good",
+            "Fair",
+            "Poor",
+            "Damaged",
+            "Destroyed"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Good"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "CVNT",
+      "description": "Casing vent",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-CASE",
+      "color": "#8000FF",
+      "attributes": []
+    },
+    {
+      "code": "CASE",
+      "description": "Casing end",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-CASE",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "End",
+          "kind": "choice",
+          "options": [
+            "Upstream",
+            "Downstream"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "XING",
+      "description": "Crossing",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-XING",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Crosses",
+          "kind": "choice",
+          "options": [
+            "Road",
+            "Railroad",
+            "Water",
+            "Foreign pipeline",
+            "Utility",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Crossed feature / owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Separation",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "FLX",
+      "description": "Foreign line crossing",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-XING",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Owner",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Product",
+          "kind": "choice",
+          "options": [
+            "Natural gas",
+            "Crude oil",
+            "Refined products",
+            "NGL",
+            "CO2",
+            "Hydrogen",
+            "Water",
+            "Produced water",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Separation",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "GW",
+      "description": "Girth weld",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-WELD",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Weld ID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "name": "Joint no.",
+          "kind": "number",
+          "min": 0,
+          "max": 1000000,
+          "decimals": 0,
+          "integer": true,
+          "required": false
+        },
+        {
+          "name": "Joint length",
+          "kind": "number",
+          "min": 0,
+          "max": 200,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Exposed",
+          "kind": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "allowOther": true,
+          "required": false,
+          "default": "Yes"
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "LSW",
+      "description": "Long seam weld position",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-WELD",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Clock position (hh:mm)",
+          "kind": "text",
+          "maxLength": 5,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "ANOM",
+      "description": "Pipe anomaly",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-ANOM",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Anomaly",
+          "kind": "choice",
+          "options": [
+            "External corrosion",
+            "Internal corrosion",
+            "Dent",
+            "Gouge",
+            "Crack",
+            "Coating damage",
+            "Lamination",
+            "Weld anomaly",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Clock position (hh:mm)",
+          "kind": "text",
+          "maxLength": 5,
+          "required": false
+        },
+        {
+          "name": "Axial length (in)",
+          "kind": "number",
+          "min": 0,
+          "max": 1000,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Depth (% WT)",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "ILI feature ID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": true
+        }
+      ]
+    },
+    {
+      "code": "ILIR",
+      "description": "ILI reference / AGM",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-AGM",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "AGM ID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "name": "Run",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "DIG",
+      "description": "Dig / bell-hole limits",
+      "group": "Pipeline integrity",
+      "type": "POLYGON",
+      "layer": "V-PIPE-DIG",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Dig ID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "name": "Purpose",
+          "kind": "choice",
+          "options": [
+            "ILI anomaly",
+            "DA direct examination",
+            "Repair",
+            "Tie-in",
+            "Damage prevention",
+            "Other"
+          ],
+          "allowOther": true,
+          "required": false
+        },
+        {
+          "name": "Dug",
+          "kind": "date",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "BEND",
+      "description": "Field bend / elbow",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-FTNG",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Bend angle",
+          "kind": "number",
+          "min": 0,
+          "max": 180,
+          "decimals": 1,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Bend",
+          "kind": "choice",
+          "options": [
+            "Field bend",
+            "Factory elbow",
+            "Overbend",
+            "Sag bend",
+            "Side bend"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TEE",
+      "description": "Tee / branch",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-FTNG",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Size",
+          "kind": "choice",
+          "options": [
+            "1/2\"",
+            "3/4\"",
+            "1\"",
+            "1-1/4\"",
+            "1-1/2\"",
+            "2\"",
+            "3\"",
+            "4\"",
+            "6\"",
+            "8\"",
+            "10\"",
+            "12\"",
+            "15\"",
+            "16\"",
+            "18\"",
+            "20\"",
+            "21\"",
+            "24\"",
+            "27\"",
+            "30\"",
+            "36\"",
+            "42\"",
+            "48\"",
+            "54\"",
+            "60\"",
+            "72\""
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "MLV",
+      "description": "Mainline valve",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-VALV",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Valve ID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Actuator",
+          "kind": "choice",
+          "options": [
+            "Manual",
+            "Gas over oil",
+            "Electric",
+            "Hydraulic"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PIG",
+      "description": "Pig launcher / receiver",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-VALV",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Trap",
+          "kind": "choice",
+          "options": [
+            "Launcher",
+            "Receiver"
+          ],
+          "allowOther": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "REPR",
+      "description": "Repair",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-REPR",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Repair",
+          "kind": "choice",
+          "options": [
+            "Type A sleeve",
+            "Type B sleeve",
+            "Composite wrap",
+            "Clamp",
+            "Recoat",
+            "Cut-out"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Length",
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Installed",
+          "kind": "date",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "WTC",
+      "description": "Wall thickness / grade change",
+      "group": "Pipeline integrity",
+      "type": "POINT",
+      "layer": "V-PIPE-FTNG",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Wall thickness (in)",
+          "kind": "number",
+          "min": 0,
+          "max": 3,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Grade",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PROW",
+      "description": "Pipeline right-of-way edge",
+      "group": "Pipeline integrity",
+      "type": "LINE",
+      "layer": "V-PIPE-ROW",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Width",
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "HCA",
+      "description": "HCA / class location boundary",
+      "group": "Pipeline integrity",
+      "type": "LINE",
+      "layer": "V-PIPE-HCA",
+      "color": "#8000FF",
+      "attributes": [
+        {
+          "name": "Designation",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "NOTE",
+      "description": "Note",
+      "group": "Miscellaneous",
+      "type": "POINT",
+      "layer": "V-MISC-NOTE",
+      "color": "#808080",
+      "attributes": [
+        {
+          "name": "Note",
+          "kind": "text",
+          "maxLength": 250,
+          "required": true
+        }
+      ]
+    },
+    {
+      "code": "PHO",
+      "description": "Photo point",
+      "group": "Miscellaneous",
+      "type": "POINT",
+      "layer": "V-MISC-PHOT",
+      "color": "#808080",
+      "attributes": [
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": true
+        },
+        {
+          "name": "Direction",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Notes",
+          "kind": "text",
+          "maxLength": 200,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "TEMP",
+      "description": "Temporary point",
+      "group": "Miscellaneous",
+      "type": "POINT",
+      "layer": "V-MISC-TEMP",
+      "color": "#808080",
+      "attributes": []
+    },
+    {
+      "code": "STK",
+      "description": "Construction stake",
+      "group": "Miscellaneous",
+      "type": "POINT",
+      "layer": "V-MISC-STAK",
+      "color": "#808080",
+      "attributes": [
+        {
+          "name": "Station",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Offset",
+          "kind": "number",
+          "min": -1000,
+          "max": 1000,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Cut (+) / fill (-)",
+          "kind": "number",
+          "min": -1000,
+          "max": 1000,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        },
+        {
+          "name": "Marked on stake",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "HUB",
+      "description": "Hub & tack / lath",
+      "group": "Miscellaneous",
+      "type": "POINT",
+      "layer": "V-MISC-STAK",
+      "color": "#808080",
+      "attributes": []
+    },
+    {
+      "code": "BORE",
+      "description": "Soil boring",
+      "group": "Miscellaneous",
+      "type": "POINT",
+      "layer": "V-MISC-GEOT",
+      "color": "#808080",
+      "attributes": [
+        {
+          "name": "Boring ID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "name": "Boring depth",
+          "kind": "number",
+          "min": 0,
+          "max": 1000,
+          "decimals": 2,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "MW",
+      "description": "Monitoring well",
+      "group": "Miscellaneous",
+      "type": "POINT",
+      "layer": "V-MISC-GEOT",
+      "color": "#808080",
+      "attributes": [
+        {
+          "name": "Well ID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "name": "Top of casing",
+          "kind": "number",
+          "min": -1000,
+          "max": 30000,
+          "decimals": 3,
+          "integer": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "PERC",
+      "description": "Perc / test pit",
+      "group": "Miscellaneous",
+      "type": "POINT",
+      "layer": "V-MISC-GEOT",
+      "color": "#808080",
+      "attributes": [
+        {
+          "name": "Test ID",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "LOCM",
+      "description": "Utility locate mark",
+      "group": "Miscellaneous",
+      "type": "POINT",
+      "layer": "V-MISC-LOCT",
+      "color": "#808080",
+      "attributes": [
+        {
+          "name": "Utility",
+          "kind": "choice",
+          "options": [
+            "Electric (red)",
+            "Gas/oil (yellow)",
+            "Communication (orange)",
+            "Water (blue)",
+            "Sewer/storm (green)",
+            "Reclaimed (purple)",
+            "Proposed (white)",
+            "Survey (pink)"
+          ],
+          "allowOther": true,
+          "required": true
+        },
+        {
+          "name": "Ticket no.",
+          "kind": "text",
+          "maxLength": 60,
+          "required": false
+        },
+        {
+          "name": "Marked",
+          "kind": "date",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "UNKU",
+      "description": "Unknown utility",
+      "group": "Miscellaneous",
+      "type": "POINT",
+      "layer": "V-MISC-UNKN",
+      "color": "#808080",
+      "attributes": [
+        {
+          "name": "Notes",
+          "kind": "text",
+          "maxLength": 200,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "UNK",
+      "description": "Unidentified object",
+      "group": "Miscellaneous",
+      "type": "POINT",
+      "layer": "V-MISC-UNKN",
+      "color": "#808080",
+      "attributes": [
+        {
+          "name": "Notes",
+          "kind": "text",
+          "maxLength": 200,
+          "required": false
+        },
+        {
+          "name": "Photo",
+          "kind": "photo",
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "OBST",
+      "description": "Obstruction",
+      "group": "Miscellaneous",
+      "type": "POINT",
+      "layer": "V-MISC-OBST",
+      "color": "#808080",
+      "attributes": [
+        {
+          "name": "Notes",
+          "kind": "text",
+          "maxLength": 200,
+          "required": false
+        }
+      ]
+    },
+    {
+      "code": "LIMS",
+      "description": "Limits of survey",
+      "group": "Miscellaneous",
+      "type": "LINE",
+      "layer": "V-MISC-LIMS",
+      "color": "#808080",
+      "attributes": []
+    }
+  ]
+}

@@ -44,7 +44,7 @@ public object LandXmlExport {
                 val name = line.code + if (line.string.isNotEmpty()) "_" + line.string else ""
                 sb.append("    <PlanFeature name=\"").append(xml(name)).append("\" desc=\"").append(xml(line.type.name.lowercase())).append("\">\n")
                 sb.append("      <CoordGeom>\n")
-                val v = line.vertices
+                val v = LineGeometry.drawn(line)
                 val arcs = LineGeometry.arcs(line).associateBy { it.startIndex }
                 var i = 0
                 val n = v.size

@@ -8,6 +8,7 @@ import org.opensurvey.core.codes.FeatureLibrary
 import org.opensurvey.core.codes.FeatureType
 import org.opensurvey.core.codes.Linework
 import org.opensurvey.core.codes.LineworkBuilder
+import org.opensurvey.core.codes.Vertex
 import org.opensurvey.core.codes.VertexKind
 import org.opensurvey.core.cogo.Angles
 import org.opensurvey.core.cogo.ArcSegment
@@ -62,39 +63,153 @@ public class ExportData(
 public data class PathVertex(public val n: Double, public val e: Double, public val z: Double?, public val bulge: Double, public val name: String)
 
 /**
- * Arc pieces of a path, as found in the codes: [startIndex] to [endIndex] lie on one circle.
+ * Arc pieces of a path, as found in the codes: drawn vertices [startIndex] to [endIndex] (indices
+ * into [LineGeometry.drawn]) lie on one circle.
  */
-public data class ArcRun(public val startIndex: Int, public val endIndex: Int, public val arc: ArcSegment)
+public data class ArcRun(public val startIndex: Int, public val endIndex: Int, public val arc: ArcSegment, public val definedBy: CurveDefinition)
+
+/** What fixed a curve's circle. */
+public enum class CurveDefinition { PI, MIDPOINT, POINT_ON_CURVE }
+
+/** Something about a line's coding a crew should look at. Distances in the job unit. */
+public data class LineworkIssue(public val line: String, public val point: String, public val message: String, public val misclosure: Double? = null)
 
 public object LineGeometry {
-    /**
-     * The circles of a line's arcs. An arc needs a point between its start and end (the crew
-     * shoots at least one on-arc point); an arc with only its two ends is drawn straight.
-     */
-    public fun arcs(line: Linework): List<ArcRun> {
-        val v = line.vertices
-        val out = ArrayList<ArcRun>()
+    /** The vertices that are drawn: a PI inside a curve is construction only. */
+    public fun drawn(line: Linework): List<Vertex> = line.vertices.filter { it.kind != VertexKind.ARC_PI }
+
+    private val inside = setOf(VertexKind.ON_ARC, VertexKind.MID_ARC, VertexKind.ARC_PI)
+
+    /** One curve in the full vertex list: POC at [start], PT (or the next POC, or the last point) at [end]. */
+    private data class Span(val start: Int, val end: Int, val terminated: Boolean)
+
+    private fun spans(v: List<Vertex>): List<Span> {
+        val out = ArrayList<Span>()
         var i = 0
         while (i < v.size) {
             if (v[i].kind != VertexKind.ARC_START) { i++; continue }
             var j = i + 1
-            while (j < v.size && v[j].kind == VertexKind.ON_ARC) j++
-            val end = if (j < v.size && v[j].kind == VertexKind.ARC_END) j else j - 1
-            if (end - i >= 2) {
-                val mid = v[(i + end) / 2].point
-                val a = v[i].point
-                val b = v[end].point
-                ArcSegment.throughThreePoints(Coord(a.n, a.e, a.z), Coord(mid.n, mid.e, mid.z), Coord(b.n, b.e, b.z))
-                    ?.let { out += ArcRun(i, end, it) }
-            }
-            i = maxOf(end, i + 1)
+            while (j < v.size && v[j].kind in inside) j++
+            val terminated = j < v.size && (v[j].kind == VertexKind.ARC_END || v[j].kind == VertexKind.ARC_START)
+            var end = if (terminated) j else j - 1
+            while (end > i && v[end].kind == VertexKind.ARC_PI) end-- // an open curve can't end on its PI
+            out += Span(i, end, terminated)
+            i = if (terminated && v[j].kind == VertexKind.ARC_START) j else maxOf(end, i + 1)
         }
         return out
     }
 
+    private fun c(x: Vertex) = Coord(x.point.n, x.point.e, x.point.z)
+
+    /**
+     * The circle of one curve, in order of preference:
+     * - a PI: tangent at the POC towards the PI, through the PT (the classic PC–PI–PT curve);
+     * - an MP: through POC, MP and PT;
+     * - otherwise the middle shot on the curve.
+     * A curve with only its two ends is drawn straight.
+     */
+    private fun circle(v: List<Vertex>, s: Span): Pair<ArcSegment, CurveDefinition>? {
+        if (s.end - s.start < 1) return null
+        val a = c(v[s.start]); val b = c(v[s.end])
+        val between = (s.start + 1 until s.end).map { v[it] }
+        between.firstOrNull { it.kind == VertexKind.ARC_PI }?.let { pi ->
+            return tangentArc(a, c(pi), b)?.let { it to CurveDefinition.PI }
+        }
+        between.firstOrNull { it.kind == VertexKind.MID_ARC }?.let { mp ->
+            return ArcSegment.throughThreePoints(a, c(mp), b)?.let { it to CurveDefinition.MIDPOINT }
+        }
+        val on = between.filter { it.kind == VertexKind.ON_ARC }
+        if (on.isEmpty()) return null
+        return ArcSegment.throughThreePoints(a, c(on[on.size / 2]), b)?.let { it to CurveDefinition.POINT_ON_CURVE }
+    }
+
+    /** Arc leaving [a] towards [pi] and passing through [b]. Null when b is on the tangent. */
+    internal fun tangentArc(a: Coord, pi: Coord, b: Coord): ArcSegment? {
+        val tn = pi.n - a.n; val te = pi.e - a.e
+        val t = kotlin.math.hypot(tn, te)
+        if (t < 1e-9) return null
+        // Left normal of the tangent (x = east, y = north): (−te, tn)/t in (e, n).
+        val ln = te / t; val le = -tn / t
+        val dn = b.n - a.n; val de = b.e - a.e
+        val dot = ln * dn + le * de
+        if (abs(dot) < 1e-9 * (1 + dn * dn + de * de)) return null
+        val r = (dn * dn + de * de) / (2 * dot) // signed: > 0 centre to the left
+        val center = Coord(a.n + r * ln, a.e + r * le)
+        return ArcSegment(a, b, center, clockwise = r < 0)
+    }
+
+    /**
+     * The circles of a line's curves, with indices into [drawn]. A POC while a curve is open ends
+     * that curve and starts the next, so compound and reverse curves need no PT in between.
+     */
+    public fun arcs(line: Linework): List<ArcRun> {
+        val v = line.vertices
+        val drawnIndex = IntArray(v.size)
+        var k = 0
+        for (i in v.indices) drawnIndex[i] = if (v[i].kind == VertexKind.ARC_PI) -1 else k++
+        return spans(v).mapNotNull { s ->
+            circle(v, s)?.let { (arc, how) -> ArcRun(drawnIndex[s.start], drawnIndex[s.end], arc, how) }
+        }
+    }
+
+    /**
+     * Checks a crew can act on before leaving the site, at [tolerance] in the job unit:
+     * POL points off the straight between their neighbours, PTs off the tangent from the PI
+     * (unequal tangent lengths), curve shots off the circle, and curves that can't be drawn.
+     */
+    public fun checks(line: Linework, tolerance: Double): List<LineworkIssue> {
+        val name = line.code + if (line.string.isNotEmpty()) line.string else ""
+        val v = line.vertices
+        val d = drawn(line)
+        val out = ArrayList<LineworkIssue>()
+        for ((i, x) in d.withIndex()) {
+            if (x.kind != VertexKind.ON_LINE) continue
+            if (i == 0 || i == d.lastIndex) {
+                out += LineworkIssue(name, x.point.name, "Point on line at the end of the line: nothing to check it against")
+                continue
+            }
+            val off = offsetFromChord(c(d[i - 1]), c(d[i + 1]), c(x))
+            if (abs(off) > tolerance) out += LineworkIssue(name, x.point.name, "Point on line is off the straight between ${d[i - 1].point.name} and ${d[i + 1].point.name}", off)
+        }
+        for (s in spans(v)) {
+            val poc = v[s.start].point.name
+            if (!s.terminated) out += LineworkIssue(name, poc, "Curve from $poc has no PT; it ends at ${v[s.end].point.name}")
+            val fit = circle(v, s)
+            if (fit == null) {
+                out += LineworkIssue(name, poc, "Curve from $poc has no MP, PI or shot on the curve, or they are in line; drawn straight")
+                continue
+            }
+            val (arc, how) = fit
+            if (how == CurveDefinition.PI) {
+                val pi = (s.start + 1 until s.end).map { v[it] }.first { it.kind == VertexKind.ARC_PI }
+                val t1 = c(pi).horizontalDistanceTo(c(v[s.start]))
+                val t2 = c(pi).horizontalDistanceTo(c(v[s.end]))
+                if (abs(t1 - t2) > tolerance) out += LineworkIssue(name, v[s.end].point.name, "PT is not tangent to the PI ${pi.point.name}: tangents differ", t2 - t1)
+            }
+            for (k in s.start + 1 until s.end) {
+                val x = v[k]
+                if (x.kind == VertexKind.ARC_PI) continue
+                val off = arc.center.horizontalDistanceTo(c(x)) - arc.radius
+                if (abs(off) > tolerance) out += LineworkIssue(name, x.point.name, "Shot is off the curve (radius ${"%.3f".format(java.util.Locale.US, arc.radius)})", off)
+            }
+        }
+        return out
+    }
+
+    /** Checks for every line. */
+    public fun checks(lines: List<Linework>, tolerance: Double): List<LineworkIssue> = lines.flatMap { checks(it, tolerance) }
+
+    private fun offsetFromChord(a: Coord, b: Coord, p: Coord): Double {
+        val dn = b.n - a.n; val de = b.e - a.e
+        val len = kotlin.math.hypot(dn, de)
+        if (len < 1e-12) return p.horizontalDistanceTo(a)
+        // Positive right of travel a → b.
+        return ((p.e - a.e) * dn - (p.n - a.n) * de) / len
+    }
+
     /** The line as a path with DXF-style bulges (positive = counter-clockwise seen from above). */
     public fun path(line: Linework): List<PathVertex> {
-        val v = line.vertices
+        val v = drawn(line)
         val bulges = DoubleArray(v.size)
         for (run in arcs(line)) {
             for (k in run.startIndex until run.endIndex) {

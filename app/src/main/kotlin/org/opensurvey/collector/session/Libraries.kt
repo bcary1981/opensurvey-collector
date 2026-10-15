@@ -24,6 +24,24 @@ class Libraries(private val context: Context) {
     fun list(): List<String> =
         dir.listFiles { f -> f.isFile && f.name.endsWith(".json") }?.map { it.nameWithoutExtension }?.sorted().orEmpty()
 
+    /**
+     * Installs the libraries that ship with the app (assets/libraries) and refreshes them when an
+     * update ships a newer copy. A library the crew imported under the same name is replaced.
+     */
+    suspend fun installBundled() = withContext(Dispatchers.IO) {
+        val assets = context.assets
+        for (name in assets.list("libraries").orEmpty().filter { it.endsWith(".json") }) {
+            runCatching {
+                val bytes = assets.open("libraries/$name").use { it.readBytes() }
+                val target = File(dir, name)
+                if (!target.exists() || !target.readBytes().contentEquals(bytes)) {
+                    LibraryFiles.fromJson(bytes.toString(Charsets.UTF_8)) // never install a broken file
+                    File(dir, "$name.tmp").apply { writeBytes(bytes); target.delete(); renameTo(target) }
+                }
+            }
+        }
+    }
+
     suspend fun load(id: String): FeatureLibrary? = withContext(Dispatchers.IO) {
         runCatching { LibraryFiles.fromJson(File(dir, "$id.json").readText()) }.getOrNull()
     }
@@ -61,6 +79,8 @@ class Libraries(private val context: Context) {
     }
 
     companion object {
+        /** The library that ships with the app (tools/feature-library). */
+        const val STANDARD = "OpenSurvey_Standard"
         fun safe(name: String) = name.replace(Regex("[^A-Za-z0-9._-]+"), "_").take(60).ifBlank { "library" }
     }
 }

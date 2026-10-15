@@ -61,10 +61,10 @@ class LineworkTest {
     private fun pt(code: String, e: Double = 0.0) = CodedPoint("P${(n + 1).toInt()}", n++, e, null, code)
 
     @Test fun `parser splits codes, string numbers and controls`() {
-        val p = CodeParser.parse("EP1 ST BC2 PC TREE", pipeline)
+        val p = CodeParser.parse("EP1 ST BC2 POC TREE", pipeline)
         assertEquals(listOf("EP" to "1", "BC" to "2", "TREE" to ""), p.features.map { it.code to it.string })
         assertEquals(setOf("ST"), p.features[0].controls)
-        assertEquals(setOf("PC"), p.features[1].controls)
+        assertEquals(setOf("POC"), p.features[1].controls)
         assertNull(p.features[2].feature)
         assertEquals(listOf("END"), CodeParser.parse("END EP", pipeline).unknownControls)
     }
@@ -90,11 +90,32 @@ class LineworkTest {
     }
 
     @Test fun `arcs are marked from start to end`() {
-        val l = LineworkBuilder.build(listOf(pt("BC"), pt("BC PC"), pt("BC"), pt("BC"), pt("BC PT"), pt("BC")), pipeline).single()
+        val l = LineworkBuilder.build(listOf(pt("BC"), pt("BC POC"), pt("BC"), pt("BC"), pt("BC PT"), pt("BC")), pipeline).single()
         assertEquals(
             listOf(VertexKind.LINE, VertexKind.ARC_START, VertexKind.ON_ARC, VertexKind.ON_ARC, VertexKind.ARC_END, VertexKind.LINE),
             l.vertices.map { it.kind },
         )
+    }
+
+    @Test fun `curve and line control words work on every line code`() {
+        val l = LineworkBuilder.build(
+            listOf(
+                pt("EP3 ST"), pt("EP3 POL"), pt("EP3 PI"), pt("EP3 POC"), pt("EP3 PI"), pt("EP3 MP"),
+                pt("EP3 PT"), pt("EP3 POC"), pt("EP3"), pt("EP3 POC"), pt("EP3 PT"), pt("EP3 END"), pt("EP3"),
+            ),
+            pipeline,
+        ).single()
+        assertEquals("3", l.string)
+        assertEquals(
+            listOf(
+                VertexKind.LINE, VertexKind.ON_LINE, VertexKind.CORNER, VertexKind.ARC_START, VertexKind.ARC_PI, VertexKind.MID_ARC,
+                VertexKind.ARC_END, VertexKind.ARC_START, VertexKind.ON_ARC, VertexKind.ARC_START, VertexKind.ARC_END, VertexKind.LINE,
+            ),
+            l.vertices.map { it.kind },
+        )
+        val d = ControlCodes()
+        assertEquals(setOf("ST", "END", "CLO", "POC", "PT", "POL", "MP", "PI"), d.all)
+        assertEquals(8, d.described().size)
     }
 
     @Test fun `one point can feed two lines, point codes make no linework`() {

@@ -15,7 +15,7 @@ Current state: Phase 3 (design data and instruments) done. A crew can connect a 
 | `:core-nmea` | Streaming NMEA 0183 framer, checksum, decoders for GGA, GST, GSA, RMC, GSV, and `GnssStateAggregator` (pairs precisions to positions by UTC epoch) | No, pure Kotlin |
 | `:core-geodesy` | Transverse Mercator (Krüger series) and Lambert Conformal Conic, all 122 SPCS 83 State Plane zones and UTM, scale factor and convergence, elevation and combined factors, NGS geoid grid reader (GEOID18 format), and site calibration (2D similarity + inclined plane) with residuals. Matches PROJ to within 0.001 mm | No, pure Kotlin |
 | `:core-cogo` | Coordinate geometry: inverse, bearing/distance, turned angle, intersections (bearing-bearing, bearing-distance, distance-distance, four-point), points from a baseline, projections to lines and arcs, bisectors, subdivision, rotate/scale/translate, areas with arcs, area subdivision (hinge and parallel), curve and triangle solutions, deflection tables, weighted point averaging, compass and transit traverse adjustment, point and line stakeout deltas | No, pure Kotlin |
-| `:core-codes` | Feature libraries: point/line/polygon codes, typed attributes (text, number with range and decimals, pick list, date, photo) with validation and carried-forward defaults, code search, and automatic linework from control words (start, end, close, arc start/end, string numbers, several codes per point). Library files: our JSON format, CSV code lists, and FXL import (best effort, every skipped item reported) | No, pure Kotlin |
+| `:core-codes` | Feature libraries: point/line/polygon codes, typed attributes (text, number with range and decimals, pick list, date, photo) with validation and carried-forward defaults, code search, and automatic linework from control words that work on every line code: ST, END, CLO, POC, MP, PI, PT, POL (see [docs/linework-codes.md](docs/linework-codes.md)), string numbers, several codes per point. Library files: our JSON format, CSV code lists, and FXL import (codes, groups, attributes, control codes; every skipped item reported) | No, pure Kotlin |
 | `:core-survey` | Survey styles (Topo, Rapid point, Observed control), per-epoch tolerance checks, `MeasureSession` (averaging, fix-loss restart, timeout, spread check), antenna setup, length units, point auto-naming, grid conversion both ways, keyed/computed/imported points stored in grid as entered, check shots, continuous-topo trigger, the `JobStore` contract with an in-memory reference, PNEZD and geodetic CSV export | No, pure Kotlin |
 | `:core-design` | Alignments (lines, arcs, clothoid spirals, station/offset both ways, vertical profiles with parabolic curves), TIN surfaces (Delaunay, elevation lookup, exact and gridded volumes), LandXML import of alignments, profiles and surfaces | No, pure Kotlin |
 | `:core-instruments` | Leica GeoCOM client (measure, orientation, turn to, ATR) and laser rangefinder parsing | No, pure Kotlin |
@@ -62,7 +62,7 @@ With a phone or emulator attached, the Room store's on-device tests:
 7. **Files → PNEZD** and check it against a known control point.
 
 **Codes, linework and stakeout**
-1. **Library → Load from file** (our JSON, an FXL library, or a CSV code list). Type a code: suggestions appear; its attributes appear below and are checked before the shot.
+1. Jobs start with the built-in **OpenSurvey Standard** library (266 codes for topo, boundary, roads, hydrology, utilities and pipeline integrity). **Library → Load from file** takes our JSON, an FXL library, or a CSV code list. Type a code: suggestions appear; its attributes appear below and are checked before the shot. After a line code, chips add control words (ST, POC, MP, PI, PT, POL, END, CLO); see [docs/linework-codes.md](docs/linework-codes.md).
 2. Shoot a curb as `BC`, `BC PC`, `BC`, `BC PT`, `BC` and a building as `BLDG` ×3. The **Map** draws both; **Files → DXF** gives a true arc on the curb's layer and a closed building.
 3. **Files → Import points** with the office's PNEZD file. Tap an imported point (map or list), **Stake**: walk it in with forward/right directions and the bullseye, then **Measure as-staked**. The record carries the design point, ΔN/ΔE and cut/fill.
 4. **Check** mode on a control point reports ΔN/ΔE/ΔZ without changing the point. **Continuous** stores a point every set distance while walking a ditch line.
@@ -107,14 +107,14 @@ With a phone or emulator attached, the Room store's on-device tests:
 
 ## Test status
 
-209 JVM tests pass:
+217 JVM tests pass:
 
 - `:core-nmea` (36): framing, binary interleave, checksums, hemispheres, precision, multi-constellation, epoch pairing.
 - `:core-geodesy` (23): TM and LCC against PROJ, all State Plane zones in metres and EPSG feet, UTM, scale and convergence, geoid grids, site calibration, ITRF2014→NAD83(2011) against PROJ, custom projections.
 - `:core-cogo` (31): angle formats, every intersection, arcs and polylines, areas and subdivision, curve and triangle solutions, averaging, traverse adjustment, stakeout deltas, total station setup and reduction, resection (with and without distances), taped sides.
-- `:core-codes` (16): attribute validation, library rules, code parsing, linework, JSON round trip, CSV code lists, FXL import, DTDs refused.
+- `:core-codes` (19): attribute validation, library rules, code parsing, linework and every control word, JSON round trip, CSV code lists, FXL import, DTDs refused, the shipped standard library.
 - `:core-survey` (46): measurement sessions and tolerances, units, antenna offsets, grid conversion both ways, receiver datum, site calibration, point edits, keyed points, check shots, continuous trigger, PNEZD and geodetic CSV, the full `JobStore` contract.
-- `:core-io` (10): arcs as exact bulges, DXF, LandXML, KML, GeoJSON, CSV import, survey and stakeout reports, locator parsing.
+- `:core-io` (15): arcs as exact bulges, curves from POC/PI/MP/PT, linework checks (POL straightness, PI tangency, shots off the curve), DXF, LandXML, KML, GeoJSON, CSV import, survey and stakeout reports, locator parsing.
 - `:core-design` (7): line–arc–line stationing, station/offset off every element and the ends, clothoid against the series solution, vertical curves, TIN elevations and exact volumes, surface against surface, LandXML import with spirals, pntRef and faces.
 - `:core-instruments` (5): GeoCOM requests, units, errors and warnings; laser sentences with and without checksum.
 - `:platform-ntrip` (31): protocol, chunked v2, source table, CRC-24Q, 1005/1006, full client sessions against a fake caster, NTRIP server (v1 and v2) and RTCM frame extraction.

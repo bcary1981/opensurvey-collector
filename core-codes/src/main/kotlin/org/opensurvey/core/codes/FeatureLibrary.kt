@@ -96,25 +96,45 @@ public data class FeatureCode(
     public val layer: String = code,
     /** Display colour as 0xRRGGBB. */
     public val color: Int = 0x000000,
+    /** Group for code lists and button grids, e.g. "Transportation". */
+    public val group: String = "",
 )
 
 /**
  * Words that change how linework is built when they follow a line code in the code field,
- * e.g. "EP1 ST" or "FENCE CLO". Every word is configurable per library.
+ * e.g. "EOP1 POC", "TOS2 PI", "FENCE CLO". They work with every line and polygon code, and
+ * every word is configurable per library. See docs/linework-codes.md.
  */
 public data class ControlCodes(
     /** Start a new string of this code (ends any open one with the same code and number). */
     public val start: String = "ST",
-    /** Add this point, then end the string. */
+    /** Add this point, then stop the string. */
     public val end: String = "END",
-    /** Add this point, join back to the string's first point, and end it. */
+    /** Add this point, join back to the string's first point, and stop it. */
     public val close: String = "CLO",
-    /** This point begins an arc (point of curvature). */
-    public val arcStart: String = "PC",
-    /** This point ends the arc (point of tangency). Points in between lie on the arc. */
+    /** Point of curvature: this point begins a curve. */
+    public val arcStart: String = "POC",
+    /** Point of tangency: this point ends the curve; the line carries on straight. */
     public val arcEnd: String = "PT",
+    /** Point on line: a shot on a straight run, drawn through and checked for straightness. */
+    public val pointOnLine: String = "POL",
+    /** Midpoint of curve: the shot that defines the curve between POC and PT. */
+    public val midCurve: String = "MP",
+    /**
+     * Point of intersection of the tangents. Inside a curve (between POC and PT) it is not drawn:
+     * it makes the curve tangent to both tangents. Outside a curve it is an angle point.
+     */
+    public val pi: String = "PI",
 ) {
-    public val all: Set<String> get() = setOf(start, end, close, arcStart, arcEnd).map { it.uppercase() }.toSet()
+    public val all: Set<String>
+        get() = setOf(start, end, close, arcStart, arcEnd, pointOnLine, midCurve, pi).map { it.uppercase() }.toSet()
+
+    /** Control words in the order a crew reads them, with what they do. */
+    public fun described(): List<Pair<String, String>> = listOf(
+        start to "Start a new line", end to "Stop the line", close to "Close back to the start",
+        arcStart to "Point of curvature (curve begins)", midCurve to "Midpoint of curve", pi to "Point of intersection",
+        arcEnd to "Point of tangency (curve ends)", pointOnLine to "Point on line (straight, checked)",
+    )
 }
 
 public data class FeatureLibrary(

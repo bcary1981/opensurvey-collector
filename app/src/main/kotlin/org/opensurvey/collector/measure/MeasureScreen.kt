@@ -66,6 +66,10 @@ import org.opensurvey.core.survey.SurveyStyle
 import org.opensurvey.core.codes.AttributeDef
 import org.opensurvey.core.codes.FeatureLibrary
 import org.opensurvey.core.codes.FeatureType
+import org.opensurvey.core.codes.CodeParser
+import androidx.compose.material3.AssistChip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -225,7 +229,7 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
             Column(Modifier.weight(1f)) {
                 Text(library?.let { "Codes: ${it.name}" } ?: "No feature library", fontWeight = FontWeight.SemiBold)
                 Text(
-                    library?.let { "${it.codes.size} codes · control ${it.control.start}/${it.control.end}/${it.control.close}/${it.control.arcStart}/${it.control.arcEnd}" }
+                    library?.let { "${it.codes.size} codes · control ${it.control.all.joinToString(" ")}" }
                         ?: "Load a library (JSON, FXL or CSV code list) for code lists, attributes and linework",
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -257,6 +261,7 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
             )
         }
         library?.let { lib -> CodeSuggestions(lib, form.code, enabled = !measuring, onPick = vm::setCode) }
+        library?.let { lib -> ControlChips(lib, form.code, enabled = !measuring, onPick = vm::setCode) }
         library?.let { lib ->
             val attrs = remember(lib, form.code) { codeAttributes(lib, form.code) }
             if (attrs.isNotEmpty()) AttributeForm(
@@ -581,6 +586,28 @@ private fun CodeSuggestions(lib: FeatureLibrary, field: String, enabled: Boolean
                         maxLines = 1,
                     )
                 },
+            )
+        }
+    }
+}
+
+/**
+ * After a line or polygon code, the control words as chips: tap ST, POC, MP, PT… to add it to
+ * that code. Words the code already has are left out.
+ */
+@Composable
+private fun ControlChips(lib: FeatureLibrary, field: String, enabled: Boolean, onPick: (String) -> Unit) {
+    val last = remember(lib, field) { CodeParser.parse(field, lib).features.lastOrNull() }
+    val f = last?.feature ?: return
+    if (f.type == FeatureType.POINT) return
+    val words = remember(lib) { lib.control.described() }
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        words.filter { (w, _) -> w.uppercase() !in last.controls }.forEach { (w, what) ->
+            AssistChip(
+                enabled = enabled,
+                onClick = { onPick(field.trimEnd() + " " + w) },
+                label = { Text(w, fontWeight = FontWeight.SemiBold) },
+                modifier = Modifier.semantics { contentDescription = "$w: $what" },
             )
         }
     }

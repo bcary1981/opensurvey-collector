@@ -20,7 +20,7 @@ public data class CodeToken(
 public data class ParsedCodes(public val features: List<CodeToken>, public val unknownControls: List<String>)
 
 /**
- * Splits a code field such as "EP1 ST BC2 PC" into features and their control words.
+ * Splits a code field such as "EP1 ST BC2 POC" into features and their control words.
  *
  * A word that is a library code (optionally followed by digits for the string number) starts a
  * new feature; a control word applies to the feature before it. Codes are matched longest
@@ -56,11 +56,28 @@ public object CodeParser {
 /** A coded point in measurement order. Coordinates in the job's grid. */
 public data class CodedPoint(public val name: String, public val n: Double, public val e: Double, public val z: Double?, public val codeField: String)
 
-public enum class VertexKind { LINE, ARC_START, ON_ARC, ARC_END }
+public enum class VertexKind {
+    /** An ordinary vertex: the line may change direction here. */
+    LINE,
+    /** POL: on a straight run between its neighbours. */
+    ON_LINE,
+    /** PI outside a curve: an angle point. */
+    CORNER,
+    /** POC: the curve begins. */
+    ARC_START,
+    /** A point on the curve. */
+    ON_ARC,
+    /** MP: the midpoint shot that defines the curve. */
+    MID_ARC,
+    /** PI inside a curve: the tangents' intersection, used to build the curve and not drawn. */
+    ARC_PI,
+    /** PT: the curve ends. */
+    ARC_END,
+}
 
 public data class Vertex(public val point: CodedPoint, public val kind: VertexKind)
 
-/** A built line or polygon. Arcs are marked on their vertices: start, any on-arc points, end. */
+/** A built line or polygon. Curves are marked on their vertices: POC, points on it (MP, PI), PT. */
 public data class Linework(
     public val code: String,
     public val string: String,
@@ -106,10 +123,16 @@ public object LineworkBuilder {
                 meta[key] = t
                 val list = open.getOrPut(key) { mutableListOf() }
                 val arcOpen = inArc[key] == true
+                fun has(word: String) = word.uppercase() in ctl
                 val kind = when {
-                    c.arcStart.uppercase() in ctl -> { inArc[key] = true; VertexKind.ARC_START }
-                    c.arcEnd.uppercase() in ctl && arcOpen -> { inArc[key] = false; VertexKind.ARC_END }
+                    // A POC while a curve is open ends that curve and starts the next (compound or reverse curve).
+                    has(c.arcStart) -> { inArc[key] = true; VertexKind.ARC_START }
+                    has(c.arcEnd) && arcOpen -> { inArc[key] = false; VertexKind.ARC_END }
+                    arcOpen && has(c.pi) -> VertexKind.ARC_PI
+                    arcOpen && has(c.midCurve) -> VertexKind.MID_ARC
                     arcOpen -> VertexKind.ON_ARC
+                    has(c.pi) -> VertexKind.CORNER
+                    has(c.pointOnLine) -> VertexKind.ON_LINE
                     else -> VertexKind.LINE
                 }
                 list += Vertex(p, kind)
