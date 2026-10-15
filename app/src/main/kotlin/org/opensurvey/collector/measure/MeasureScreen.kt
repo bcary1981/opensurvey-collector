@@ -159,6 +159,9 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
     val pointImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { vm.importPoints(it, importOrder) }
     }
+    val designImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { vm.importDesign(it) }
+    }
     var exportMenu by remember { mutableStateOf(false) }
     var editingCs by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<String?>(null) }
@@ -197,6 +200,10 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
                             onClick = { exportMenu = false; importOrder = o; pointImporter.launch(arrayOf("text/*", "application/octet-stream", "*/*")) },
                         )
                     }
+                    DropdownMenuItem(
+                        text = { Text("Import design: LandXML alignments and surfaces") },
+                        onClick = { exportMenu = false; designImporter.launch(arrayOf("text/xml", "application/xml", "*/*")) },
+                    )
                     HorizontalDivider()
                     MeasureViewModel.ExportFormat.entries.forEach { f ->
                         DropdownMenuItem(
@@ -265,7 +272,7 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
             )
             OutlinedButton(enabled = !measuring, onClick = vm::cycleAntennaUnit) { Text(form.antennaUnit.symbol) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MeasureMode.entries.forEach { m ->
                 FilterChip(
                     selected = form.mode == m,
@@ -290,7 +297,18 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
             }
             Text("One-epoch points while you walk, named from ${form.pointName} on, with this code.", style = MaterialTheme.typography.bodySmall)
         }
-        if (form.mode != MeasureMode.CONTINUOUS) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (form.mode == MeasureMode.LASER) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(form.declination, { vm.updateForm(form.copy(declination = it)) }, Modifier.weight(1f),
+                    label = { Text("Declination° (E +)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text))
+                OutlinedTextField(form.laserHeight, { vm.updateForm(form.copy(laserHeight = it)) }, Modifier.weight(1f),
+                    label = { Text("Laser ht") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                OutlinedTextField(form.laserTargetHeight, { vm.updateForm(form.copy(laserTargetHeight = it)) }, Modifier.weight(1f),
+                    label = { Text("Target ht") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            }
+            Text("Stand on the rod with a fixed solution and fire the laser: each shot stores ${form.pointName} onwards. Use 0 declination if the laser is set to true north.", style = MaterialTheme.typography.bodySmall)
+        }
+        if (form.mode != MeasureMode.CONTINUOUS && form.mode != MeasureMode.LASER) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SurveyStyle.PRESETS.forEach { s ->
                 FilterChip(
                     selected = form.style.name == s.name,
@@ -333,6 +351,7 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo, onStake: (Strin
                         MeasureMode.TOPO -> "Measure ${form.pointName}"
                         MeasureMode.CHECK -> "Check ${form.pointName}"
                         MeasureMode.CONTINUOUS -> "Start continuous"
+                        MeasureMode.LASER -> "Waiting for laser shots"
                     },
                     fontSize = 20.sp,
                 )
@@ -478,7 +497,8 @@ private fun CoordinateSystemRow(cs: CoordinateSystem?, converter: GridConverter?
                 Text(converter.projectionDef.name + if (converter.isCalibrated) " · calibrated" else "", fontWeight = FontWeight.SemiBold)
                 Text(
                     "${MeasureViewModel.unitName(cs.unit)} · " + (cs.geoidId?.let { "geoid $it" } ?: "no geoid (ellipsoid heights)") +
-                        (converter.outputEpsg?.let { " · EPSG:$it" } ?: ""),
+                        (converter.outputEpsg?.let { " · EPSG:$it" } ?: "") +
+                        (if (cs.receiverDatum != org.opensurvey.core.survey.ReceiverDatum.AS_IS) " · receiver ${cs.receiverDatum.label}" else ""),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

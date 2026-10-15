@@ -34,7 +34,7 @@ import org.opensurvey.core.survey.StoreResult
 import org.opensurvey.core.survey.SurveyStyle
 import java.util.Locale
 
-enum class StakeMode { POINT, LINE }
+enum class StakeMode(val label: String) { POINT("Point"), LINE("Line"), ALIGNMENT("Alignment"), SURFACE("Surface") }
 
 /** Which way "up" is on the bullseye and how deltas are worded. */
 enum class StakeReference { TRAVEL, NORTH }
@@ -50,12 +50,28 @@ data class StakeSetup(
     /** Station and offset to stake along the line; blank = just show where the rod is. */
     val station: String = "",
     val offset: String = "",
+    val alignment: String = "",
+    val surface: String = "",
 )
 
 sealed interface StakeView {
     data class Message(val text: String) : StakeView
     data class ToPoint(val target: JobPoint, val d: StakeDeltas, val rover: Rover, val onTarget: Boolean) : StakeView
     data class ToLine(val d: LineStakeDeltas, val rover: Rover, val toTarget: StakeDeltas?, val onTarget: Boolean) : StakeView
+    /** Rod relative to an alignment; cut/fill against the profile at its station (centreline grade). */
+    data class ToAlignment(
+        val name: String,
+        val station: Double,
+        val offset: Double,
+        val onAlignment: Boolean,
+        val designElevation: Double?,
+        val cutFill: Double?,
+        val rover: Rover,
+        val toTarget: StakeDeltas?,
+        val onTarget: Boolean,
+    ) : StakeView
+    /** Cut/fill against a surface under the rod. */
+    data class OnSurface(val name: String, val designElevation: Double?, val cutFill: Double?, val rover: Rover) : StakeView
 }
 
 sealed interface StakeShot {
@@ -77,8 +93,10 @@ class StakeoutViewModel(app: Application) : AndroidViewModel(app) {
 
     val points: StateFlow<List<JobPoint>> = JobSession.points
 
-    val view: StateFlow<StakeView> = combine(_setup, JobSession.points, JobSession.rover, JobSession.converter) { s, pts, rover, conv ->
-        compute(s, pts, rover, conv?.system?.unit)
+    val design: StateFlow<org.opensurvey.collector.session.Design> = JobSession.design
+
+    val view: StateFlow<StakeView> = combine(_setup, JobSession.points, JobSession.rover, JobSession.converter, JobSession.design) { s, pts, rover, conv, design ->
+        compute(s, pts, rover, conv?.system?.unit, design)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StakeView.Message("Pick a point to stake"))
 
     init {
@@ -100,7 +118,7 @@ class StakeoutViewModel(app: Application) : AndroidViewModel(app) {
     fun tolerance(unit: LengthUnit?): Double =
         _setup.value.tolerance.toDoubleOrNull()?.takeIf { it > 0 } ?: defaultTolerance(unit)
 
-    private fun compute(s: StakeSetup, pts: List<JobPoint>, rover: Rover?, unit: LengthUnit?): StakeView {
+    private fun compute(s: StakeSetup, pts: List<JobPoint>, rover: Rover?, unit: LengthUnit?, design: org.opensurvey.collector.session.Design): StakeView {
         if (JobSession.store.value == null) return StakeView.Message("Open a job on the Measure tab first")
         if (unit == null) return StakeView.Message("Set the job's coordinate system on the Measure tab")
         if (rover == null) return StakeView.Message("Waiting for a position from the receiver")
@@ -131,6 +149,23 @@ class StakeoutViewModel(app: Application) : AndroidViewModel(app) {
                 val on = toTarget?.isOnTarget(tol) ?: (kotlin.math.abs(d.offset) <= tol && !d.outsideItem)
                 StakeView.ToLine(d, rover, toTarget, on)
             }
+            StakeMode.ALIGNMENT -> {
+                val a = design.alignment(s.alignment) ?: design.alignments.firstOrNull()
+                    ?: return StakeView.Message("No alignments in this job: Measure → Files → Import design")
+                val so = a.horizontal.locate(here)
+                val z = a.elevationAt(so.station)
+                val sta = s.station.toDoubleOrNull()
+                val target = sta?.let { a.pointAt(it, s.offset.toDoubleOrNull() ?: 0.0) }
+                val toTarget = target?.let { Stakeout.toPoint(here, it, travel) }
+                val on = toTarget?.isOnTarget(tol) ?: false
+                StakeView.ToAlignment(a.name, so.station, so.offset, so.onAlignment, z, z?.let { rover.elevation - it }, rover, toTarget, on)
+            }
+            StakeMode.SURFACE -> {
+                val sf = design.surface(s.surface) ?: design.surfaces.firstOrNull()
+                    ?: return StakeView.Message("No surfaces in this job: Measure → Files → Import design")
+                val z = sf.elevationAt(rover.northing, rover.easting)
+                StakeView.OnSurface(sf.name, z, z?.let { rover.elevation - it }, rover)
+            }
         }
     }
 
@@ -148,6 +183,8 @@ class StakeoutViewModel(app: Application) : AndroidViewModel(app) {
         val (code, design) = when (v) {
             is StakeView.ToPoint -> "STAKE ${v.target.name}" to v.target
             is StakeView.ToLine -> "STAKE LINE" to null
+            is StakeView.ToAlignment -> "STAKE ${v.name}" to null
+            is StakeView.OnSurface -> "STAKE ${v.name}" to null
             is StakeView.Message -> return done(v.text, false)
         }
         val request = try {
@@ -181,6 +218,20 @@ class StakeoutViewModel(app: Application) : AndroidViewModel(app) {
                             put("station", f(it.d.station))
                             put("offset", f(it.d.offset))
                             it.d.cutFill?.let { cf -> put("cut_fill", f(cf)) }
+                        }
+                        (v as? StakeView.ToAlignment)?.let {
+                            // Station, offset and cut/fill of the stored shot itself, not of the moment before.
+                            val a = JobSession.design.value.alignment(it.name)
+                            val so = a?.horizontal?.locate(org.opensurvey.core.cogo.Coord(g.northing, g.easting))
+                            put("stake_line", it.name)
+                            so?.let { x -> put("station", f(x.station)); put("offset", f(x.offset)) }
+                            so?.let { x -> a?.elevationAt(x.station) }?.let { z -> put("design_z", f(z)); put("cut_fill", f(g.elevation - z)) }
+                        }
+                        (v as? StakeView.OnSurface)?.let {
+                            put("stake_surface", it.name)
+                            JobSession.design.value.surface(it.name)?.elevationAt(g.northing, g.easting)?.let { z ->
+                                put("design_z", f(z)); put("cut_fill", f(g.elevation - z))
+                            }
                         }
                     }
                     val point = m.copy(request = m.request.copy(attributes = attrs))

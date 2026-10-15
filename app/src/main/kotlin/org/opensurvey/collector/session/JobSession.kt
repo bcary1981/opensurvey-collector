@@ -64,6 +64,9 @@ object JobSession {
     /** Next free point name, shared so Measure and Stakeout don't hand out the same name. */
     val nextPointName = MutableStateFlow("1")
 
+    /** Alignments and surfaces imported into the open job. */
+    val design = MutableStateFlow(Design())
+
     /** A point picked on the map or in a list to stake next. */
     val stakeTarget = MutableStateFlow<String?>(null)
 

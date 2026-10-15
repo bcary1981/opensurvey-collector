@@ -86,7 +86,7 @@ class CogoViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 private enum class Tool(val label: String) {
-    KEY_IN("Key in"), INVERSE("Inverse"), TRAVERSE("Brg–dist"), INTERSECT("Intersect"), BASELINE("From line"), AREA("Area"), CALIBRATE("Calibrate")
+    KEY_IN("Key in"), INVERSE("Inverse"), TRAVERSE("Brg–dist"), INTERSECT("Intersect"), BASELINE("From line"), AREA("Area"), TAPED("Taped sides"), VOLUME("Volumes"), CALIBRATE("Calibrate")
 }
 
 private enum class IntersectKind(val label: String) { BB("Brg–brg"), BD("Brg–dist"), DD("Dist–dist"), FOUR("4-point") }
@@ -120,6 +120,8 @@ fun CogoScreen(vm: CogoViewModel) {
             Tool.INTERSECT -> Intersect(vm, points, unit)
             Tool.BASELINE -> Baseline(vm, points, unit)
             Tool.AREA -> Area(points, unit)
+            Tool.TAPED -> Taped(vm, points, unit)
+            Tool.VOLUME -> Volume(unit)
             Tool.CALIBRATE -> CalibrationPanel()
         }
         message?.let { (text, ok) ->
@@ -389,3 +391,95 @@ private fun expandNames(s: String): List<String> = s.split(Regex("[\\s,]+")).fil
 }
 
 private fun f(v: Double) = "%.3f".format(Locale.US, v)
+
+/** Structure corners from two shot corners and taped sides, square corners assumed. */
+@Composable
+private fun Taped(vm: CogoViewModel, points: List<JobPoint>, unit: LengthUnit?) {
+    var a by rememberSaveable { mutableStateOf("") }
+    var b by rememberSaveable { mutableStateOf("") }
+    var sides by rememberSaveable { mutableStateOf("") }
+    var right by rememberSaveable { mutableStateOf(true) }
+    var code by rememberSaveable { mutableStateOf("BLDG") }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PointPicker("Corner 1", a, points, Modifier.weight(1f)) { a = it }
+        PointPicker("Corner 2", b, points, Modifier.weight(1f)) { b = it }
+    }
+    Field("Taped sides after corner 2 (e.g. 20.5 30 20.5)", sides, Modifier.fillMaxWidth(), text = true) { sides = it }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        FilterChip(right, { right = true }, { Text("Turn right") })
+        FilterChip(!right, { right = false }, { Text("Turn left") })
+        Field("Code", code, Modifier.weight(1f), text = true) { code = it }
+    }
+    val p1 = coordOf(points, a)
+    val p2 = coordOf(points, b)
+    val lengths = sides.split(Regex("[\\s,]+")).filter { it.isNotBlank() }.mapNotNull { it.toDoubleOrNull() }
+    if (p1 != null && p2 != null && lengths.isNotEmpty()) {
+        val r = org.opensurvey.core.cogo.Taping.rectangular(p1, p2, lengths, right)
+        val new = r.corners.drop(2)
+        val sym = unit?.symbol.orEmpty()
+        Result(
+            new.mapIndexed { i, c -> "Corner ${i + 3}" to "N ${f(c.n)}  E ${f(c.e)}" } +
+                listOf("Misclosure" to if (lengths.size >= 2) "${f(r.misclosure)} $sym" else "— (tape all sides to check)"),
+        )
+        val next by JobSession.nextPointName.collectAsStateWithLifecycle()
+        OutlinedButton(onClick = {
+            var name = next
+            new.forEach { c ->
+                vm.store(name, c.copy(z = p1.z), code, PointSource.COMPUTED, "Taped from $a-$b")
+                name = PointNames.next(name)
+            }
+        }) { Text("Store ${new.size} corner(s) from $next") }
+    }
+}
+
+/** Cut and fill of a surface against an elevation or another surface. */
+@Composable
+private fun Volume(unit: LengthUnit?) {
+    val design by JobSession.design.collectAsStateWithLifecycle()
+    var surface by rememberSaveable { mutableStateOf("") }
+    var other by rememberSaveable { mutableStateOf("") }
+    var elevation by rememberSaveable { mutableStateOf("") }
+    var spacing by rememberSaveable { mutableStateOf("1") }
+    if (design.surfaces.isEmpty()) {
+        Text("No surfaces in this job. Import a LandXML surface (Measure → Files → Import design).")
+        return
+    }
+    val s = design.surface(surface) ?: design.surfaces.first()
+    Text("Surface", fontWeight = FontWeight.SemiBold)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        design.surfaces.forEach { x -> FilterChip(x.name == s.name, { surface = x.name }, { Text(x.name) }) }
+    }
+    Text("Against", fontWeight = FontWeight.SemiBold)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilterChip(other.isEmpty(), { other = "" }, { Text("An elevation") })
+        design.surfaces.filter { it.name != s.name }.forEach { x -> FilterChip(other == x.name, { other = x.name }, { Text(x.name) }) }
+    }
+    val sym = unit?.symbol.orEmpty()
+    val big = if (unit == LengthUnit.METER || unit == null) "m³" else "yd³"
+    fun cubic(v: Double) = if (unit == LengthUnit.METER || unit == null) v else v / 27.0
+    val result = if (other.isEmpty()) {
+        Field("Elevation ($sym)", elevation, Modifier.fillMaxWidth()) { elevation = it }
+        elevation.toDoubleOrNull()?.let { s.volumesAgainstElevation(it) }
+    } else {
+        Field("Grid spacing ($sym)", spacing, Modifier.fillMaxWidth()) { spacing = it }
+        val o = design.surface(other)
+        val sp = spacing.toDoubleOrNull()?.takeIf { it > 0 }
+        if (o != null && sp != null) remember(s, o, sp) { s.volumesAgainst(o, sp) } else null
+    }
+    result?.let { v ->
+        Result(
+            listOf(
+                "Cut" to "%.2f %s".format(Locale.US, cubic(v.cut), big),
+                "Fill" to "%.2f %s".format(Locale.US, cubic(v.fill), big),
+                "Net (cut − fill)" to "%.2f %s".format(Locale.US, cubic(v.net), big),
+                "Cut area" to "%.1f sq %s".format(Locale.US, v.cutArea, sym),
+                "Fill area" to "%.1f sq %s".format(Locale.US, v.fillArea, sym),
+            ),
+        )
+        Text(
+            if (other.isEmpty()) "Exact prisms against the level plane: cut where ${s.name} is above it."
+            else "Cut where ${s.name} is above $other, sampled every ${spacing} $sym where both surfaces exist.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}

@@ -6,6 +6,8 @@ package org.opensurvey.collector.measure
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,6 +61,16 @@ fun CoordinateSystemDialog(
     var geoid by remember { mutableStateOf(current?.geoidId) }
     var geoidList by remember { mutableStateOf(geoids) }
     var query by remember { mutableStateOf("") }
+    var datum by remember { mutableStateOf(current?.receiverDatum ?: org.opensurvey.core.survey.ReceiverDatum.AS_IS) }
+    var customOpen by remember { mutableStateOf(current?.projectionId?.contains(':') == true) }
+    val customValues = current?.projectionId?.takeIf { it.contains(':') }?.substringAfter(':')?.split(',').orEmpty()
+    var customKind by remember { mutableStateOf(current?.projectionId?.substringBefore(':')?.takeIf { it == "LCC" } ?: "TM") }
+    var c1 by remember { mutableStateOf(customValues.getOrElse(0) { "" }) }
+    var c2 by remember { mutableStateOf(customValues.getOrElse(1) { "" }) }
+    var c3 by remember { mutableStateOf(customValues.getOrElse(2) { "" }) }
+    var c4 by remember { mutableStateOf(customValues.getOrElse(3) { "" }) }
+    var c5 by remember { mutableStateOf(customValues.getOrElse(4) { "" }) }
+    var c6 by remember { mutableStateOf(customValues.getOrElse(5) { "" }) }
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
@@ -85,7 +97,7 @@ fun CoordinateSystemDialog(
         onDismissRequest = onDismiss,
         title = { Text("Coordinate system") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(selected?.let { "Selected: ${it.name}" } ?: "No zone selected", style = MaterialTheme.typography.titleSmall)
                 LazyColumn(Modifier.heightIn(max = 260.dp)) {
                     if (suggested.isNotEmpty()) {
@@ -102,6 +114,37 @@ fun CoordinateSystemDialog(
                     }
                     items(searched, key = { "q-" + it.id }) { z -> ZoneRow(z, z.id == projectionId) { projectionId = z.id } }
                 }
+                TextButton(onClick = { customOpen = !customOpen }) { Text(if (customOpen) "Hide custom projection" else "Custom projection (low-distortion, county, other grids)…") }
+                if (customOpen) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(customKind == "TM", { customKind = "TM" }, { Text("Transverse Mercator") })
+                        FilterChip(customKind == "LCC", { customKind = "LCC" }, { Text("Lambert (2 parallels)") })
+                    }
+                    val labels = if (customKind == "TM") listOf("Origin latitude°", "Central meridian°", "Scale k₀", "False easting (m)", "False northing (m)")
+                    else listOf("Origin latitude°", "Central meridian°", "Std parallel 1°", "Std parallel 2°", "False easting (m)", "False northing (m)")
+                    val values = listOf(c1, c2, c3, c4, c5, c6)
+                    val setters = listOf<(String) -> Unit>({ c1 = it }, { c2 = it }, { c3 = it }, { c4 = it }, { c5 = it }, { c6 = it })
+                    labels.forEachIndexed { i, l ->
+                        OutlinedTextField(values[i], setters[i], Modifier.fillMaxWidth(), label = { Text(l) }, singleLine = true)
+                    }
+                    val id = customKind + ":" + values.take(labels.size).joinToString(",") { it.trim() }
+                    val def = ProjectionCatalog.custom(id)
+                    OutlinedButton(enabled = def != null, onClick = { projectionId = id }) { Text(if (def == null) "Enter all values" else "Use this projection") }
+                    Text("GRS80 ellipsoid, NAD83 datum. Values in degrees and metres as published for the projection.", style = MaterialTheme.typography.bodySmall)
+                }
+                HorizontalDivider()
+                Text("Receiver positions are in", style = MaterialTheme.typography.labelLarge)
+                org.opensurvey.core.survey.ReceiverDatum.entries.forEach { d ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = datum == d, onClick = { datum = d })
+                        Text(d.label)
+                    }
+                }
+                Text(
+                    "Choose ITRF when corrections come from a PPP/RTX service or a network broadcasting ITRF; " +
+                        "the app then transforms each position to NAD83(2011) at its observation date. Most state RTK networks broadcast NAD83: leave it as received.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 HorizontalDivider()
                 Text("Units", style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -129,7 +172,7 @@ fun CoordinateSystemDialog(
         },
         confirmButton = {
             TextButton(enabled = projectionId != null, onClick = {
-                projectionId?.let { onSave(CoordinateSystem(it, unit, geoid)) }
+                projectionId?.let { onSave(CoordinateSystem(it, unit, geoid, receiverDatum = datum)) }
             }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },

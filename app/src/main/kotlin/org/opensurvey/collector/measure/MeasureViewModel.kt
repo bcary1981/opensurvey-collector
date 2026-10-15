@@ -78,6 +78,8 @@ enum class MeasureMode(val label: String) {
     CHECK("Check"),
     /** Store a point every so many metres / seconds while walking. */
     CONTINUOUS("Continuous"),
+    /** Each laser shot stores a point offset from the rod. */
+    LASER("Laser offset"),
 }
 
 data class MeasureForm(
@@ -91,6 +93,10 @@ data class MeasureForm(
     val continuousSeconds: String = "",
     /** Add the utility locator's latest reading to the shot's attributes. */
     val attachLocator: Boolean = true,
+    /** Laser offsets: magnetic declination (east +), laser height above the mark, target height; job unit. */
+    val declination: String = "0",
+    val laserHeight: String = "1.5",
+    val laserTargetHeight: String = "0",
     /** As typed, in [antennaUnit]. */
     val antennaHeight: String = "2.000",
     val antennaUnit: LengthUnit = LengthUnit.METER,
@@ -123,6 +129,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
     val allPoints = JobSession.points
     val featureLibrary: StateFlow<FeatureLibrary?> = JobSession.library.asStateFlow()
     private val libraries = Libraries(app)
+    private val designs = org.opensurvey.collector.session.Designs(app)
     val points: Flow<List<SurveyPoint>> = _store.flatMapLatest { it?.points() ?: flowOf(emptyList()) }
 
     private val _form = MutableStateFlow(MeasureForm())
@@ -154,6 +161,12 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
             // Reopen the last job after a restart or crash, right where the crew left off.
             prefs.getString(KEY_LAST_JOB, null)?.let { id -> if (_store.value == null) open(id) }
         }
+        // Laser offsets: each shot stores a point while Laser offset mode is on.
+        viewModelScope.launch {
+            org.opensurvey.collector.instruments.LaserLink.shots.collect { shot ->
+                if (_form.value.mode == MeasureMode.LASER && _store.value != null) storeLaserShot(shot)
+            }
+        }
         // Stakeout and COGO move the shared next name on; follow it unless the crew is mid-shot.
         viewModelScope.launch {
             JobSession.nextPointName.collect { n ->
@@ -179,6 +192,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         _coordinateSystem.value = null
         _converter.value = null
         JobSession.library.value = null
+        JobSession.design.value = org.opensurvey.collector.session.Design()
         prefs.edit().remove(KEY_LAST_JOB).apply()
     }
 
@@ -195,6 +209,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         val next = s.setting(JobSettings.NEXT_POINT_NAME) ?: "1"
         JobSession.nextPointName.value = next
         JobSession.library.value = s.setting(JobSettings.FEATURE_LIBRARY)?.let { libraries.load(it) }
+        JobSession.design.value = designs.load(s.job.name).first
         val lastAttrs = s.setting(JobSettings.LAST_ATTRIBUTES)?.let { parseAttributes(it) }.orEmpty()
         lastAttributes = lastAttrs
         _form.value = MeasureForm(
@@ -279,12 +294,12 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         val store = _store.value ?: return@launch
         // A calibration only holds for the projection, unit and geoid it was solved in.
         val old = _coordinateSystem.value
-        val keep = old?.calibration?.takeIf { old.projectionId == cs.projectionId && old.unit == cs.unit && old.geoidId == cs.geoidId }
+        val keep = old?.calibration?.takeIf { old.projectionId == cs.projectionId && old.unit == cs.unit && old.geoidId == cs.geoidId && old.receiverDatum == cs.receiverDatum }
         val next = cs.copy(calibration = cs.calibration ?: keep)
         store.putSetting(JobSettings.COORDINATE_SYSTEM, next.encode())
         applyCoordinateSystem(next)
         if (old?.calibration != null && keep == null) {
-            _ui.value = MeasureUi.Problem("The site calibration was removed because the projection, unit or geoid changed. Solve it again under COGO → Calibrate.")
+            _ui.value = MeasureUi.Problem("The site calibration was removed because the projection, unit, geoid or receiver datum changed. Solve it again under COGO → Calibrate.")
         }
     }
 
@@ -368,6 +383,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         }
         val locator = if (f.attachLocator) org.opensurvey.collector.locator.LocatorLink.freshReading()?.attributes().orEmpty() else emptyMap()
         if (f.mode == MeasureMode.CONTINUOUS) return startContinuous(store, manager, f, attrs + locator)
+        if (f.mode == MeasureMode.LASER) return problem("In Laser offset mode, fire the laser: each shot stores a point")
         val request = try {
             val height = f.antennaHeight.trim().toDoubleOrNull() ?: error("Enter the antenna height")
             MeasureRequest(
@@ -411,6 +427,45 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
                 }
             watchdog.cancel()
         }
+    }
+
+    /**
+     * A laser shot from the rod: grid azimuth = laser azimuth + declination − grid convergence,
+     * horizontal distance in the job unit, height from the rod tip + laser height + rise − target height.
+     */
+    private suspend fun storeLaserShot(shot: org.opensurvey.core.instruments.LaserShot) {
+        val store = _store.value ?: return
+        val conv = _converter.value ?: return problem("Laser offsets need the job's coordinate system")
+        val f = _form.value
+        val gnss = GnssHub.manager.value?.gnss?.value ?: return problem("No receiver position for the laser offset")
+        val rover = JobSession.rover(gnss, conv, JobSession.antenna.value) ?: return problem("No receiver position for the laser offset")
+        if (gnss.fixQuality != org.opensurvey.core.nmea.FixQuality.RTK_FIXED) return problem("Laser offset refused: the receiver isn't fixed")
+        val hdM = shot.horizontal ?: return problem("The laser sent no distance")
+        val az = shot.azimuth ?: return problem("The laser sent no azimuth (does it have a compass?)")
+        val decl = f.declination.toDoubleOrNull() ?: 0.0
+        val gamma = conv.projectionDef.create().factors(rover.latitude, rover.longitude).convergenceDeg
+        val gridAz = org.opensurvey.core.cogo.Angles.normalize(az + decl - gamma)
+        val u = conv.system.unit
+        val target = org.opensurvey.core.cogo.polar(rover.coord, gridAz, u.fromMeters(hdM))
+        val z = shot.verticalDistance?.let { vd ->
+            rover.elevation + (f.laserHeight.toDoubleOrNull() ?: 0.0) + u.fromMeters(vd) - (f.laserTargetHeight.toDoubleOrNull() ?: 0.0)
+        }
+        val name = JobSession.nextPointName.value
+        val r = JobSession.storeKeyed(
+            name, target.n, target.e, z, f.code, org.opensurvey.core.survey.PointSource.COMPUTED, "Laser offset from rod",
+            attributes = mapOf(
+                "laser_hd_m" to "%.3f".format(Locale.US, hdM), "laser_az" to "%.2f".format(Locale.US, az),
+                "laser_inc" to (shot.inclination?.let { "%.2f".format(Locale.US, it) } ?: ""),
+                "declination" to "%.2f".format(Locale.US, decl), "grid_az" to "%.4f".format(Locale.US, gridAz),
+            ),
+        )
+        if (r is StoreResult.Stored) {
+            Shots.beep()
+            val next = PointNames.nextFree(name, store.pointNames())
+            store.putSetting(JobSettings.NEXT_POINT_NAME, next)
+            JobSession.nextPointName.value = next
+            _ui.value = MeasureUi.Stored("Laser offset $name: %.2f m at %.1f° grid".format(Locale.US, hdM, gridAz))
+        } else problem("$name is already used: change the point name")
     }
 
     fun cancelMeasure() {
@@ -723,6 +778,18 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         } ?: "No coordinate system (geodetic only)",
         unitSymbol = conv?.system?.unit?.symbol ?: "m",
     )
+
+    /** Imports alignments and surfaces from a LandXML file into the open job. */
+    fun importDesign(uri: Uri) = viewModelScope.launch {
+        val store = _store.value ?: return@launch problem("Open a job first")
+        val r = runCatching { designs.import(store.job.name, uri) }.getOrElse { return@launch problem("Design not loaded: ${it.message}") }
+        val (design, _) = designs.load(store.job.name)
+        JobSession.design.value = design
+        _ui.value = MeasureUi.Stored(
+            "Design: ${r.alignments.size} alignment(s), ${r.surfaces.size} surface(s)" +
+                if (r.warnings.isEmpty()) "" else ". " + r.warnings.take(3).joinToString("; ") + if (r.warnings.size > 3) "…" else "",
+        )
+    }
 
     fun dismissMessage() {
         if (_ui.value is MeasureUi.Stored || _ui.value is MeasureUi.Problem) _ui.value = MeasureUi.Ready

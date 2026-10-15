@@ -52,6 +52,8 @@ dependencies {
     implementation(project(":platform-gnss"))
     implementation(project(":data"))
     implementation(project(":core-io"))
+    implementation(project(":core-design"))
+    implementation(project(":core-instruments"))
     implementation(libs.maplibre.android)
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

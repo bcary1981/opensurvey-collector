@@ -274,7 +274,13 @@ private fun addJobLayers(style: Style) {
     style.addSource(GeoJsonSource(SRC_ROVER, empty))
     style.addLayer(
         LineLayer(LYR_LINES, SRC_LINES).withProperties(
-            PropertyFactory.lineColor("#FF6D00"),
+            PropertyFactory.lineColor(
+                Expression.match(
+                    Expression.get("kind"),
+                    Expression.color(android.graphics.Color.parseColor("#FF6D00")),
+                    Expression.stop("design", Expression.color(android.graphics.Color.parseColor("#2962FF"))),
+                ),
+            ),
             PropertyFactory.lineWidth(2.5f),
         ),
     )

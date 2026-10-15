@@ -57,7 +57,7 @@ class MapViewModel(app: Application) : AndroidViewModel(app) {
     val follow: StateFlow<Boolean> = _follow.asStateFlow()
     fun setFollow(on: Boolean) { _follow.value = on }
 
-    val layers: StateFlow<MapLayers> = combine(JobSession.points, JobSession.library, JobSession.converter) { pts, lib, conv ->
+    val layers: StateFlow<MapLayers> = combine(JobSession.points, JobSession.library, JobSession.converter, JobSession.design) { pts, lib, conv, design ->
         val features = pts.mapNotNull { p ->
             val lat = p.latitude ?: return@mapNotNull null
             val lon = p.longitude ?: return@mapNotNull null
@@ -76,12 +76,25 @@ class MapViewModel(app: Application) : AndroidViewModel(app) {
                 Feature.fromGeometry(LineString.fromLngLats(ll)).apply { addStringProperty("code", l.code) }
             }
         }
+        // Alignments, sampled finely enough for the curves to look right at street zoom.
+        val designLines = if (conv == null) emptyList() else design.alignments.mapNotNull { a ->
+            val h = a.horizontal
+            val steps = (h.length / 2.0).toInt().coerceIn(20, 2000)
+            val ll = (0..steps).map { i ->
+                val c = h.pointAt(h.startStation + h.length * i / steps)
+                conv.toGeodetic(c.n, c.e, null).let { g -> Point.fromLngLat(g.longitude, g.latitude) }
+            }
+            Feature.fromGeometry(LineString.fromLngLats(ll)).apply {
+                addStringProperty("code", a.name)
+                addStringProperty("kind", "design")
+            }
+        }
         val bounds = if (features.isEmpty()) null else {
             val lats = pts.mapNotNull { it.latitude }
             val lons = pts.mapNotNull { it.longitude }
             doubleArrayOf(lats.min(), lons.min(), lats.max(), lons.max())
         }
-        MapLayers(FeatureCollection.fromFeatures(features), FeatureCollection.fromFeatures(lines), features.size, bounds)
+        MapLayers(FeatureCollection.fromFeatures(features), FeatureCollection.fromFeatures(lines + designLines), features.size, bounds)
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapLayers(FeatureCollection.fromFeatures(emptyList()), FeatureCollection.fromFeatures(emptyList()), 0, null))
 

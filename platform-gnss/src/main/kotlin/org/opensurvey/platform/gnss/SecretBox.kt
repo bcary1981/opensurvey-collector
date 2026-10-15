@@ -20,7 +20,7 @@ import javax.crypto.spec.GCMParameterSpec
  *
  * Output format: "v1:" + Base64(12-byte IV ‖ ciphertext+tag).
  */
-internal object SecretBox {
+object SecretBox {
     private const val ALIAS = "opensurvey.ntrip.v1"
     private const val PREFIX = "v1:"
     private const val TAG = "SecretBox"

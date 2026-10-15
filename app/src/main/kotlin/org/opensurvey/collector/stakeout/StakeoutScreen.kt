@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -84,16 +85,34 @@ fun StakeoutScreen(vm: StakeoutViewModel) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Stakeout", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            FilterChip(setup.mode == StakeMode.POINT, { vm.update(setup.copy(mode = StakeMode.POINT)) }, { Text("Point") })
-            FilterChip(setup.mode == StakeMode.LINE, { vm.update(setup.copy(mode = StakeMode.LINE)) }, { Text("Line") })
+        val design by vm.design.collectAsStateWithLifecycle()
+        Text("Stakeout", style = MaterialTheme.typography.headlineSmall)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            StakeMode.entries.forEach { m -> FilterChip(setup.mode == m, { vm.update(setup.copy(mode = m)) }, { Text(m.label) }) }
         }
 
         when (setup.mode) {
             StakeMode.POINT -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 PointPicker("Point to stake", setup.target, points, Modifier.weight(1f)) { vm.update(setup.copy(target = it)) }
                 OutlinedButton(onClick = vm::nextTarget) { Text("Next") }
+            }
+            StakeMode.ALIGNMENT -> {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    design.alignments.forEachIndexed { i, a ->
+                        val selected = setup.alignment == a.name || (setup.alignment.isBlank() && i == 0)
+                        FilterChip(selected, { vm.update(setup.copy(alignment = a.name)) }, { Text(a.name) })
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumberField("Station to stake", setup.station, Modifier.weight(1f)) { vm.update(setup.copy(station = it)) }
+                    NumberField("Offset, + right", setup.offset, Modifier.weight(1f)) { vm.update(setup.copy(offset = it)) }
+                }
+            }
+            StakeMode.SURFACE -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                design.surfaces.forEachIndexed { i, sf ->
+                    val selected = setup.surface == sf.name || (setup.surface.isBlank() && i == 0)
+                    FilterChip(selected, { vm.update(setup.copy(surface = sf.name)) }, { Text(sf.name) })
+                }
             }
             StakeMode.LINE -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -147,6 +166,38 @@ fun StakeoutScreen(vm: StakeoutViewModel) {
                 s.toTarget?.let {
                     Directions(it, s.onTarget, sym, setup.reference)
                     Bullseye(it, s.onTarget, vm.tolerance(unit), unit)
+                }
+            }
+            else -> Unit // alignment and surface views follow
+        }
+
+        (view as? StakeView.ToAlignment)?.let { s ->
+            val metric = unit == LengthUnit.METER
+            Card(
+                Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = if (s.onTarget) OnTarget.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Big("Sta " + org.opensurvey.core.design.Alignment.formatStation(s.station, metric), s.onTarget)
+                    Big((if (s.offset >= 0) "Right " else "Left ") + "${f3(abs(s.offset))} $sym", s.onTarget)
+                    s.cutFill?.let { Big(cutFill(it, sym), s.onTarget) } ?: Text("No profile at this station", style = MaterialTheme.typography.bodySmall)
+                    s.designElevation?.let { Text("Design elevation ${f3(it)} (centreline grade)", style = MaterialTheme.typography.bodySmall) }
+                    if (!s.onAlignment) Text("Beyond the ends of ${s.name}", color = MaterialTheme.colorScheme.error)
+                }
+            }
+            s.toTarget?.let {
+                Directions(it, s.onTarget, sym, setup.reference)
+                Bullseye(it, s.onTarget, vm.tolerance(unit), unit)
+            }
+        }
+        (view as? StakeView.OnSurface)?.let { s ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (s.cutFill == null) Text("The rod is outside surface ${s.name}", color = MaterialTheme.colorScheme.error)
+                    else {
+                        Big(cutFill(s.cutFill, sym), false)
+                        Text("Surface ${s.name}: ${f3(s.designElevation)}   Rod: ${f3(s.rover.elevation)}", fontFamily = FontFamily.Monospace)
+                    }
                 }
             }
         }

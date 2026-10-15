@@ -81,6 +81,12 @@ class GnssConnectionManager(
     private val _stats = MutableStateFlow(NmeaStreamParser.Stats(0, 0, 0, 0, 0))
     val stats: StateFlow<NmeaStreamParser.Stats> = _stats.asStateFlow()
 
+    /**
+     * Every chunk of bytes as read from the receiver, before NMEA parsing (e.g. to relay a
+     * base receiver's RTCM to a caster). Called on the read thread; must not block.
+     */
+    @Volatile var rawTap: ((ByteArray, Int, Int) -> Unit)? = null
+
     @Volatile private var current: GnssTransport? = null
     @Volatile private var lastByteAt = 0L
     @Volatile private var staleTimeout = false
@@ -199,6 +205,7 @@ class GnssConnectionManager(
                 val now = clockMillis()
                 lastByteAt = now
                 rawLog?.write(buf, 0, n)
+                rawTap?.let { tap -> runCatching { tap(buf, 0, n) } }
                 val messages = parser.feed(buf, 0, n)
                 if (messages.isEmpty()) continue
                 ensureActive() // never publish after stop()
