@@ -58,7 +58,12 @@ jobs:
           changed=$(git status --porcelain --untracked-files=all data/schemas | awk '{print $2}')
           if [ -n "$changed" ]; then
             echo "::warning title=Room schema not committed::Commit data/schemas so migrations can be tested."
-            for f in $changed; do echo "::notice title=room-schema $f::$(base64 -w0 "$f")"; done
+            # Notices are cut at 4 KB, so each file is gzipped and sent in numbered parts.
+            for f in $changed; do
+              gzip -9c "$f" | base64 -w0 | fold -w 4000 | nl -nln -w1 -s' ' | while read -r n part; do
+                echo "::notice title=room-schema $n $f::$part"
+              done
+            done
           fi
 
       - name: Android lint
