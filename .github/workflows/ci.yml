@@ -77,7 +77,24 @@ jobs:
           fi
 
       - name: Android lint
-        run: ./gradlew --stacktrace lintDebug
+        shell: bash
+        run: |
+          ./gradlew lintDebug || {
+            # Repeat lint errors as one annotation (the HTML report is in the artifacts).
+            python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          out = []
+          for f in glob.glob("**/build/reports/lint-results-debug.xml", recursive=True):
+              for i in ET.parse(f).getroot().iter("issue"):
+                  if i.get("severity") in ("Error", "Fatal"):
+                      loc = i.find("location")
+                      where = f"{loc.get('file','?').split('/src/')[-1]}:{loc.get('line','?')}" if loc is not None else "?"
+                      out.append(f"{i.get('id')} {where} {i.get('message')}")
+          msg = "%0A".join(m.replace("%", "%25") for m in out[:40]) or "lint failed (no XML report found)"
+          print(f"::error title=Lint errors::{msg}")
+          PY
+            exit 1
+          }
 
       - name: Upload test and lint reports
         if: always()
