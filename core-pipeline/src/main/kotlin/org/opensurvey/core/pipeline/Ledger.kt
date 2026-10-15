@@ -67,7 +67,8 @@ public enum class CoverMethod(public val label: String) {
 public data class LedgerSettings(
     val direction: Direction = Direction.DOWNSTREAM,
     val weldIdDefault: WeldIdDefault = WeldIdDefault.INCREASING,
-    val nextJointFromTally: Boolean = true,
+    /** Offer the joint after the last one in the tally. Only for lines laid in tally order: joints are usually shifted, cut and laid out of order. */
+    val nextJointFromTally: Boolean = false,
     val warnJointNotInTally: Boolean = true,
     /** Measured weld-to-weld distance vs the tally length (default 0.2 m in feet or metres by job). */
     val jointLengthTolerance: Double = 0.2,
@@ -126,6 +127,43 @@ public data class Ledger(
     val weldMap: WeldMap = WeldMap(emptyList()),
     val settings: LedgerSettings = LedgerSettings(),
 ) {
+    /** What a typed joint number resolves to. */
+    public sealed interface JointMatch {
+        public data class Found(val id: String) : JointMatch
+        public data class Several(val ids: List<String>) : JointMatch
+        public data object None : JointMatch
+    }
+
+    /**
+     * Resolves what a crew typed for a joint, since joints go in out of order: the exact ID,
+     * else a unique match by mill number or last digits ("347" → J-10347). When several match,
+     * joints still free on the needed side (no weld [ahead] / behind them yet) are preferred.
+     */
+    public fun resolveJoint(text: String, ahead: Boolean? = null): JointMatch {
+        val t = tally ?: return JointMatch.None
+        val q = text.trim()
+        if (q.isEmpty()) return JointMatch.None
+        t[q]?.let { return JointMatch.Found(t.id(it)) }
+        val all = t.search(q).map(t::id)
+        if (all.size <= 1) return all.firstOrNull()?.let { JointMatch.Found(it) } ?: JointMatch.None
+        val free = all.filter { id ->
+            val (behind, aheadWeld) = weldMap.weldsOn(id)
+            when (ahead) {
+                true -> behind == null // it will be the joint ahead of the new weld: no weld behind it yet
+                false -> aheadWeld == null
+                null -> behind == null || aheadWeld == null
+            }
+        }
+        return if (free.size == 1) JointMatch.Found(free[0]) else JointMatch.Several(free.ifEmpty { all })
+    }
+
+    /** Cuts pipe off a joint (tally [Tally.cut]); the shortened joint keeps its welds. */
+    public fun cut(id: String, cutLength: Double, keepPup: Boolean = true, pupId: String? = null, fix: Fix? = null): Pair<Ledger, CutResult> {
+        val t = tally ?: throw IllegalArgumentException("Load a tally first")
+        val r = t.cut(id, cutLength, keepPup, pupId, fix)
+        return copy(tally = r.tally) to r
+    }
+
     /** Renames a joint in the tally and every weld-map record that uses it. */
     public fun renameJoint(old: String, new: String): Ledger =
         copy(tally = tally?.rename(old, new), weldMap = weldMap.renameJoint(old, new))

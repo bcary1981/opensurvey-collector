@@ -56,12 +56,17 @@ public data class Joint(
     val modified: Boolean = false,
     /** For a PUP (partial unit of pipe): the joint it was cut from. */
     val pupOf: String? = null,
+    /** The length before the joint was first cut (the manifest length), kept for the record. */
+    val originalLength: Double? = null,
     /** When and where it was last checked or recorded. */
     val fix: Fix? = null,
 ) {
     public val isPup: Boolean get() = pupOf != null
     public operator fun get(column: String?): String? = column?.let { values[it] }?.takeIf { it.isNotBlank() }
 }
+
+/** What a cut did: the shortened joint and the PUP made from the piece cut off, if kept. */
+public data class CutResult(val tally: Tally, val jointId: String, val newLength: Double, val pupId: String?, val cutLength: Double)
 
 /** A PUP the app offers to add when a joint was shortened by more than the minimum PUP length. */
 public data class PupSuggestion(val motherId: String, val suggestedId: String, val length: Double)
@@ -160,20 +165,60 @@ public class Tally(
     /** Marks a joint checked without changing it. */
     public fun check(id: String, fix: Fix?): Tally = update(id, emptyMap(), fix).tally
 
-    /** Adds a PUP cut from [motherId]: the mother's details, the given ID and length. */
+    /**
+     * Adds a PUP cut from [motherId]: the mother's details (heat, size, wall, grade, coating…),
+     * the given ID and length. The mother keeps a record of its length before the cut.
+     */
     public fun addPup(motherId: String, pupId: String, length: Double, fix: Fix?, overrides: Map<String, String> = emptyMap()): Tally {
         val mother = get(motherId) ?: throw IllegalArgumentException("Joint $motherId isn't in the tally")
-        require(pupId.isNotBlank() && pupId !in this) { "Joint $pupId is already in the tally" }
+        require(pupId.isNotBlank() && pupId !in this) { "Joint ${pupId.trim()} is already in the tally" }
+        require(length > 0) { "The PUP length must be more than zero" }
         val values = mother.values + overrides + buildMap {
             put(spec.idColumn, pupId.trim())
             spec.lengthColumn?.let { put(it, fmt(length)) }
         }
-        return copy(joints = joints + Joint(values, checked = true, pupOf = id(mother), fix = fix))
+        val mi = index.getValue(key(motherId))
+        val list = joints.toMutableList()
+        if (mother.originalLength == null) length(mother)?.let { list[mi] = mother.copy(originalLength = it + length) }
+        return copy(joints = list + Joint(values, checked = true, pupOf = id(mother), fix = fix, originalLength = length))
     }
 
-    /** A free PUP name: the mother's ID with A, B, C… */
-    public fun nextPupId(motherId: String): String =
-        ('A'..'Z').map { "$motherId$it" }.firstOrNull { it !in this } ?: "$motherId-PUP${joints.size}"
+    /**
+     * Cuts pipe off a joint, as at a tie-in: the joint is shortened by [cutLength] and, when
+     * [keepPup], the piece cut off becomes a new joint ([pupId], default the next free
+     * "-A, -B, -C" name) with the joint's details. JOINT#220 at 40 cut by 10 leaves 220 at 30 and
+     * makes 220-A at 10. Works on PUPs too: their PUPs take the next letter of the original joint.
+     */
+    public fun cut(id: String, cutLength: Double, keepPup: Boolean = true, pupId: String? = null, fix: Fix? = null): CutResult {
+        val i = index[key(id)] ?: throw IllegalArgumentException("Joint $id isn't in the tally")
+        val j = joints[i]
+        val len = length(j) ?: throw IllegalArgumentException("Joint $id has no length to cut")
+        val col = spec.lengthColumn ?: throw IllegalArgumentException("Choose the tally's length column in Setup first")
+        require(cutLength > 0 && cutLength < len - 1e-9) { "The cut must be more than zero and less than the joint's ${fmt(len)}" }
+        val newLen = len - cutLength
+        val shortened = j.copy(values = j.values + (col to fmt(newLen)), modified = true, originalLength = j.originalLength ?: len, fix = fix ?: j.fix)
+        var t = copy(joints = joints.toMutableList().also { it[i] = shortened })
+        val pid = if (keepPup) (pupId?.trim()?.takeIf { it.isNotEmpty() } ?: t.nextPupId(id(j))) else null
+        if (pid != null) t = t.addPup(id(j), pid, cutLength, fix)
+        return CutResult(t, id(j), newLen, pid, cutLength)
+    }
+
+    /** The joint a PUP was first cut from, following PUPs of PUPs back to the mill joint. */
+    public fun rootOf(id: String): String {
+        var cur = get(id) ?: return id
+        val seen = HashSet<String>()
+        while (true) {
+            val m = cur.pupOf ?: return id(cur)
+            if (!seen.add(key(m))) return id(cur)
+            cur = get(m) ?: return m
+        }
+    }
+
+    /** The next free PUP name for pipe cut from [motherId]: "220-A", "220-B" … "220-Z", "220-AA" … */
+    public fun nextPupId(motherId: String): String {
+        val root = rootOf(motherId)
+        return generateSequence(1) { it + 1 }.map { "$root-${letters(it)}" }.first { it !in this }
+    }
 
     /** Renames a joint (weld maps referring to it are renamed by [Ledger.renameJoint]). */
     public fun rename(id: String, newId: String): Tally {
@@ -220,7 +265,7 @@ public class Tally(
         for (j in joints) {
             val f = j.fix
             rows += columns.map { j.values[it].orEmpty() } + listOf(
-                if (j.checked) "Y" else "", if (j.modified) "Y" else "", j.pupOf.orEmpty(),
+                if (j.checked) "Y" else "", if (j.modified) "Y" else "", j.pupOf.orEmpty(), j.originalLength?.let { fmt(it) }.orEmpty(),
                 f?.at?.toString().orEmpty(), f?.latitude?.let { "%.9f".format(java.util.Locale.US, it) }.orEmpty(),
                 f?.longitude?.let { "%.9f".format(java.util.Locale.US, it) }.orEmpty(), f?.height?.let { fmt(it, 3) }.orEmpty(),
                 f?.northing?.let { fmt(it, 3) }.orEmpty(), f?.easting?.let { fmt(it, 3) }.orEmpty(), f?.elevation?.let { fmt(it, 3) }.orEmpty(),
@@ -233,10 +278,18 @@ public class Tally(
     public companion object {
         public const val STATUS_PREFIX: String = "OS_"
         public val STATUS_COLUMNS: List<String> = listOf(
-            "OS_CHECKED", "OS_MODIFIED", "OS_PUP_OF", "OS_TIME", "OS_LAT", "OS_LON", "OS_HEIGHT", "OS_NORTHING", "OS_EASTING", "OS_ELEVATION", "OS_STATION",
+            "OS_CHECKED", "OS_MODIFIED", "OS_PUP_OF", "OS_ORIGINAL_LENGTH", "OS_TIME", "OS_LAT", "OS_LON", "OS_HEIGHT", "OS_NORTHING", "OS_EASTING", "OS_ELEVATION", "OS_STATION",
         )
 
         internal fun key(id: String): String = jkey(id)
+
+        /** 1 → A, 26 → Z, 27 → AA … */
+        public fun letters(n: Int): String {
+            var k = n
+            val sb = StringBuilder()
+            while (k > 0) { k--; sb.append('A' + k % 26); k /= 26 }
+            return sb.reverse().toString()
+        }
 
         /**
          * Reads a tally or a mill manifest. Columns are picked by name unless [spec] says
@@ -265,6 +318,7 @@ public class Tally(
                     checked = st("OS_CHECKED").equals("Y", true),
                     modified = st("OS_MODIFIED").equals("Y", true),
                     pupOf = st("OS_PUP_OF").ifEmpty { null },
+                    originalLength = d("OS_ORIGINAL_LENGTH"),
                     fix = time?.let { Fix(it, d("OS_LAT"), d("OS_LON"), d("OS_HEIGHT"), d("OS_NORTHING"), d("OS_EASTING"), d("OS_ELEVATION"), d("OS_STATION")) },
                 )
             }

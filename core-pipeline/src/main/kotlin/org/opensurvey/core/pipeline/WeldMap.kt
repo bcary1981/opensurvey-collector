@@ -120,7 +120,7 @@ public class WeldMap(public val records: List<MapRecord>, public val fieldNames:
      * ahead becomes the next joint behind (upstream, the reverse); the other joint is the next
      * one in the tally when [fromTally]; the ID steps by [idDefault].
      */
-    public fun nextDefaults(last: MapRecord?, direction: Direction, idDefault: WeldIdDefault, tally: Tally?, fromTally: Boolean = true): MapRecord {
+    public fun nextDefaults(last: MapRecord?, direction: Direction, idDefault: WeldIdDefault, tally: Tally?, fromTally: Boolean = false): MapRecord {
         if (last == null) return MapRecord(MapKind.WELD, "")
         val id = when (idDefault) {
             WeldIdDefault.INCREASING -> step(last.id, +1)

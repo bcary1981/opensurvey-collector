@@ -236,6 +236,30 @@ class PipelineViewModel(app: Application) : AndroidViewModel(app) {
 
     fun skipPup() { _pup.value = null; step(true) }
 
+    /** The PUP name a cut on [id] would get: 220 → 220-A, then 220-B… */
+    fun nextPupId(id: String): String = PipelineSession.ledger.value?.tally?.nextPupId(id).orEmpty()
+
+    /**
+     * Cuts pipe off a joint (a tie-in, a fit-up): shortened by [cutLength], or to [newLength];
+     * the piece cut off becomes a PUP ([pupId], "-A, -B, -C") with the joint's details unless scrapped.
+     */
+    fun cutJoint(id: String, cutLength: String, newLength: String, keepPup: Boolean, pupId: String) {
+        val l = PipelineSession.ledger.value ?: return
+        val t = l.tally ?: return say("Load a tally first")
+        val j = t[id] ?: return say("Joint $id isn't in the tally")
+        val len = t.length(j) ?: return say("Joint $id has no length")
+        val cut = cutLength.trim().toDoubleOrNull() ?: newLength.trim().toDoubleOrNull()?.let { len - it } ?: return say("Enter the length cut off or the new length")
+        try {
+            val (nl, r) = l.cut(t.id(j), cut, keepPup, pupId, PipelineSession.currentFix())
+            update(nl)
+            if (_editor.value.id?.equals(r.jointId, true) == true) select(r.jointId)
+            say(
+                "${r.jointId} cut to ${"%.2f".format(Locale.US, r.newLength)} (was ${"%.2f".format(Locale.US, len)})" +
+                    (r.pupId?.let { ". PUP $it, ${"%.2f".format(Locale.US, r.cutLength)} long, added to the tally" } ?: ". The ${"%.2f".format(Locale.US, r.cutLength)} cut off was scrapped"),
+            )
+        } catch (x: IllegalArgumentException) { say(x.message) }
+    }
+
     fun renameJoint(newId: String) {
         val l = PipelineSession.ledger.value ?: return
         val id = _editor.value.id ?: return
@@ -276,7 +300,20 @@ class PipelineViewModel(app: Application) : AndroidViewModel(app) {
     /** Stores the record. Warnings (joint not in tally, joint reused) ask once; [force] stores anyway. */
     fun storeRecord(force: Boolean = false) {
         val l = PipelineSession.ledger.value ?: return say("Open a pipeline first")
-        val f = _map.value
+        var f = _map.value
+        // Joints go in out of order: resolve what was typed (full ID, mill number or last digits).
+        fun resolve(text: String, ahead: Boolean?): String? {
+            if (text.isBlank()) return text
+            return when (val m = l.resolveJoint(text, ahead)) {
+                is Ledger.JointMatch.Found -> m.id
+                is Ledger.JointMatch.Several -> { say("\"${text.trim()}\" matches ${m.ids.take(6).joinToString()}: type more of it"); null }
+                Ledger.JointMatch.None -> text
+            }
+        }
+        val back = if (f.kind == MapKind.WELD) resolve(f.jointBack, ahead = false) ?: return else f.jointBack
+        val ahead = resolve(f.jointAhead, ahead = if (f.kind == MapKind.WELD) true else null) ?: return
+        f = f.copy(jointBack = back, jointAhead = ahead)
+        _map.value = f
         val r = MapRecord(
             f.kind, f.id.trim(),
             jointBack = f.jointBack.trim().takeIf { it.isNotEmpty() && f.kind == MapKind.WELD },

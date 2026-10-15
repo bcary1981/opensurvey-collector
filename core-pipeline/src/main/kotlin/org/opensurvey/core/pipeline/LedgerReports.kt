@@ -23,10 +23,10 @@ public object LedgerReports {
                 "Joints" to p.joints.toString(), "Checked" to "${p.checked} of ${p.joints}", "PUPs" to p.pups.toString(),
                 "Total length" to (p.tallyLength?.let { fmt(it) } ?: "–"), "Mapped in welds" to t.joints.count { j -> l.weldMap.weldsOn(t.id(j)).let { it.first != null || it.second != null } }.toString(),
             )
-            val head = t.columns + listOf("Checked", "PUP of", "Weld behind", "Weld ahead", "Recorded")
+            val head = t.columns + listOf("Checked", "PUP of", "Length before cut", "Weld behind", "Weld ahead", "Recorded")
             table(head, t.joints.map { j ->
                 val (behind, ahead) = l.weldMap.weldsOn(t.id(j))
-                t.columns.map { j.values[it].orEmpty() } + listOf(if (j.checked) "✓" else "", j.pupOf.orEmpty(), behind?.id.orEmpty(), ahead?.id.orEmpty(), j.fix?.at?.let { time(it, zone) }.orEmpty())
+                t.columns.map { j.values[it].orEmpty() } + listOf(if (j.checked) "✓" else "", j.pupOf.orEmpty(), if (j.pupOf == null) j.originalLength?.let { fmt(it) }.orEmpty() else "", behind?.id.orEmpty(), ahead?.id.orEmpty(), j.fix?.at?.let { time(it, zone) }.orEmpty())
             }, flag = { row -> row[t.columns.size].isEmpty() })
         }
     }

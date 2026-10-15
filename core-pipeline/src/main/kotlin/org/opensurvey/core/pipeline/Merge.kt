@@ -43,7 +43,7 @@ public object Merge {
                     val differ = cols.filter { (mine.values[it] ?: "") != (j.values[it] ?: "") }
                     if (differ.isNotEmpty() && mine.modified && j.modified) conflicts += "Joint $id: ${differ.joinToString()} differ; kept the ${if (newer) "crew's" else "primary"} values"
                     val win = if (newer) j else mine
-                    out[i] = win.copy(checked = mine.checked || j.checked, modified = mine.modified || j.modified, pupOf = win.pupOf ?: mine.pupOf ?: j.pupOf)
+                    out[i] = win.copy(checked = mine.checked || j.checked, modified = mine.modified || j.modified, pupOf = win.pupOf ?: mine.pupOf ?: j.pupOf, originalLength = mine.originalLength ?: j.originalLength)
                     updated++
                 }
                 t0.copy(columns = cols, joints = out)

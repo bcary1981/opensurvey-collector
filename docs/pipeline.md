@@ -53,9 +53,15 @@ empty tally with your columns.
   one; size, wall, grade, coating and the like carry over.
 - **Mill manifest** (Files): load the manufacturer's data to check against. Any field that
   differs is shown before you save.
-- **PUPs**: shorten a joint by more than the minimum PUP length and you're offered a PUP of the
-  remainder, named after the mother (J104A, J104B…) with the mother's details. Answer "No" when
-  it was a correction.
+- **Cut pipe** (on a joint in the tally, or **Cut…** next to a joint in the weld map): enter the
+  length cut off or the new length. The joint is shortened and the piece cut off becomes a
+  **PUP** with the next letter: JOINT#220 at 40 ft, cut 10 ft at a tie-in, becomes 30 ft and
+  **220-A** (10 ft) is added with 220's heat, size, wall, grade and coating. The next cut gives
+  220-B, then 220-C; cutting a PUP again also takes the next letter of the original joint. The
+  PUP ID can be changed, or the piece scrapped. The joint keeps its welds and its manifest length
+  (reported as "length before cut").
+- Editing a joint's length down by more than the minimum PUP length also offers a PUP of the
+  remainder; answer "No" when it was a correction to the mill data.
 - **Rename** changes a joint's unique ID and every weld-map record that uses it.
 
 ## 2. Weld map
@@ -63,9 +69,13 @@ empty tally with your columns.
 Pick **Weld**, **Bend** or **Loose end**. Set the direction in Setup (downstream follows the
 flow).
 
-- Working downstream, the last joint ahead becomes the next joint behind; the next joint
-  ahead comes from the tally (its next joint), and the weld number steps up (W0099 → W0100).
-  Upstream it all runs the other way.
+- **Joints go in in any order.** Pipe is shifted, cut and laid out of tally order, so nothing
+  assumes the tally order: the weld map is built only from the joints each weld actually joins.
+  Working downstream, the last joint ahead becomes the next joint behind and the weld number
+  steps up (W0099 → W0100); you enter the joint ahead (upstream, the reverse). Only if a line
+  really is laid in tally order, Setup can offer the next tally joint too.
+- Type a joint's full ID, its mill number or just its last digits: a unique match fills in
+  (joints that still have that side free are preferred); several matches are listed to tap.
 - The joint fields say whether the joint is in the tally; the tally details of both joints
   show underneath.
 - The weld details are the WELD code's own attributes (welder initials, date, weld type, NDE…),

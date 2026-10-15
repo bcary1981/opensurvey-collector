@@ -59,14 +59,15 @@ class TallyTest {
         assertTrue(small.tally["J3"]!!.modified)
         val cut = t.update("J3", mapOf("Length" to "30.05"), Fix(T0))
         val pup = cut.pup!!
-        assertEquals("J3A", pup.suggestedId)
+        assertEquals("J3-A", pup.suggestedId)
         assertEquals(10.0, pup.length, 1e-9)
         val withPup = cut.tally.addPup(pup.motherId, pup.suggestedId, pup.length, Fix(T0))
-        val p = withPup["J3A"]!!
+        val p = withPup["J3-A"]!!
         assertEquals("J3", p.pupOf)
         assertEquals("H7740", withPup.heat(p))
         assertEquals("10.00", p["Length"])
-        assertEquals("J3B", withPup.nextPupId("J3"))
+        assertEquals("J3-B", withPup.nextPupId("J3"))
+        assertEquals(40.05, withPup["J3"]!!.originalLength!!, 1e-9)
         assertEquals(1, withPup.stats().pups)
         assertThrows(IllegalArgumentException::class.java) { withPup.addPup("J3", "J1", 1.0, null) }
     }
@@ -78,6 +79,38 @@ class TallyTest {
         val mine = Tally.fromCsv("Unique ID,Pipe No,Heat No,Length (ft),Coating\nA1,10347,H7740,40.050,FBE\n", TallyColumns("Unique ID", "Pipe No", "Length (ft)", "Heat No")).first
         val diffs = mine.compare(mine.joints[0], m)
         assertEquals(listOf(ManifestDiff("Coating", "FBE", "FBE, ARO")), diffs) // 40.050 = 40.05
+    }
+
+    @Test fun `cut pipe at a tie-in makes a dash-letter PUP and keeps the manifest length`() {
+        val t = Tally.fromCsv("Joint #,Heat #,Length,Size,Grade\n220,H901,40,16,X52\n221,H901,40,16,X52\n", minPupLength = 2.0).first
+        val r = t.cut("220", 10.0, fix = Fix(T0))
+        assertEquals(30.0, r.newLength, 1e-9)
+        assertEquals("220-A", r.pupId)
+        val j = r.tally["220"]!!
+        assertEquals("30.00", j["Length"])
+        assertEquals(40.0, j.originalLength!!, 1e-9)
+        assertTrue(j.modified)
+        val pup = r.tally["220-A"]!!
+        assertEquals("10.00", pup["Length"]); assertEquals("H901", pup["Heat #"]); assertEquals("X52", pup["Grade"]); assertEquals("220", pup.pupOf)
+        // Cut again: the mother gives 220-B; a PUP cut again also takes the original joint's next letter.
+        val r2 = r.tally.cut("220", 5.0)
+        assertEquals("220-B", r2.pupId)
+        assertEquals(40.0, r2.tally["220"]!!.originalLength!!, 1e-9) // still the manifest length
+        val r3 = r2.tally.cut("220-A", 2.0)
+        assertEquals("220-C", r3.pupId)
+        assertEquals("220", r3.tally.rootOf("220-C"))
+        assertEquals("8.00", r3.tally["220-A"]!!["Length"])
+        // Scrap: shortened, no PUP; and a chosen ID.
+        val scrap = t.cut("221", 1.5, keepPup = false)
+        assertNull(scrap.pupId)
+        assertEquals(2, scrap.tally.joints.size)
+        assertEquals("221-X", t.cut("221", 3.0, pupId = "221-X").pupId)
+        assertThrows(IllegalArgumentException::class.java) { t.cut("220", 40.0) }
+        // The status columns round-trip.
+        val back = Tally.fromCsv(r3.tally.toCsv()).first
+        assertEquals(40.0, back["220"]!!.originalLength!!, 1e-9)
+        assertEquals("220-A", back["220-C"]!!.pupOf)
+        assertEquals("AA", Tally.letters(27)); assertEquals("Z", Tally.letters(26))
     }
 
     @Test fun `rename, duplicates and new joints`() {
@@ -101,10 +134,12 @@ class WeldMapTest {
 
     @Test fun `next defaults follow the direction and the tally`() {
         val m = WeldMap(emptyList()).put(weld("W0099", "J1", "J2"), t)
-        val down = m.nextDefaults(m["W0099"], Direction.DOWNSTREAM, WeldIdDefault.INCREASING, t)
+        val down = m.nextDefaults(m["W0099"], Direction.DOWNSTREAM, WeldIdDefault.INCREASING, t, fromTally = true)
         assertEquals(MapRecord(MapKind.WELD, "W0100", "J2", "J3"), down)
         val up = WeldMap(emptyList()).put(weld("12-005", "J3", "J4"), t)
-        val u = up.nextDefaults(up["12-005"], Direction.UPSTREAM, WeldIdDefault.DECREASING, t)
+        val u = up.nextDefaults(up["12-005"], Direction.UPSTREAM, WeldIdDefault.DECREASING, t, fromTally = true)
+        // By default nothing is assumed about laying order: only the carried joint is filled.
+        assertEquals(MapRecord(MapKind.WELD, "W0100", "J2", null), m.nextDefaults(m["W0099"], Direction.DOWNSTREAM, WeldIdDefault.INCREASING, t))
         assertEquals(MapRecord(MapKind.WELD, "12-004", "J2", "J3"), u) // J3 carried ahead; the joint before it in the tally behind
         assertEquals("", WeldMap.step("WELD", 1))
         assertEquals("W10", WeldMap.step("W9", 1))
@@ -215,6 +250,36 @@ class LedgerTest {
         assertTrue(s.cover!!.belowMinimum)
         // Points not on the pipe get no cover or joint checks.
         assertNull(l.check(ng, listOf(w1), links).cover)
+    }
+
+    @Test fun `joints laid out of tally order still chain, check and report`() {
+        val t = Tally.fromCsv("Joint #,Pipe #,Heat #,Length\nJ-10341,10341,H1,40.0\nJ-10342,10342,H2,39.0\nJ-20347,20347,H3,38.0\nJ-10347,10347,H4,41.0\n").first
+        var l = Ledger("Out of order", t)
+        // Welded J-20347 → J-10341 → J-10342: nothing like tally order.
+        fun weld(id: String, b: String, a: String) { l = l.copy(weldMap = l.weldMap.put(MapRecord(MapKind.WELD, id, b, a), t)) }
+        weld("W1", "J-20347", "J-10341")
+        weld("W2", "J-10341", "J-10342")
+        assertEquals(listOf("W1", "W2"), l.weldMap.sequence().map { it.id })
+        val next = l.weldMap.nextDefaults(l.weldMap["W2"], Direction.DOWNSTREAM, WeldIdDefault.INCREASING, t, l.settings.nextJointFromTally)
+        assertEquals(MapRecord(MapKind.WELD, "W3", "J-10342", null), next)
+        // "347" matches two joints. As the joint behind a new weld, J-20347 is taken (W1 is ahead of it): J-10347.
+        assertEquals(Ledger.JointMatch.Found("J-10347"), l.resolveJoint("347", ahead = false))
+        // As a joint ahead both are still open (J-20347 is the upstream end of the string): ask.
+        assertEquals(Ledger.JointMatch.Several(listOf("J-20347", "J-10347")), l.resolveJoint("347", ahead = true))
+        assertEquals(Ledger.JointMatch.Found("J-10342"), l.resolveJoint("42"))
+        assertEquals(Ledger.JointMatch.None, l.resolveJoint("999"))
+        assertTrue(l.resolveJoint("103") is Ledger.JointMatch.Several)
+        // Joint length is checked between the welds actually on J-10341 (40.0), wherever it sits in the tally.
+        val links = Links.detect(names)
+        val p1 = PipePoint("1", "WELD", 0.0, 0.0, 100.0, mapOf("X-Ray #" to "W1", "Joint# Back" to "J-20347", "Joint# Ahead" to "J-10341"))
+        val p2 = PipePoint("2", "WELD", 40.05, 0.0, 100.0, mapOf("X-Ray #" to "W2", "Joint# Back" to "J-10341", "Joint# Ahead" to "J-10342"))
+        val jl = l.jointLength(p2, listOf(p1), links)!!
+        assertEquals("J-10341", jl.joint); assertEquals(0.05, jl.difference, 1e-9)
+        // A tie-in cut on J-10342 keeps its weld and makes J-10342-A for elsewhere on the line.
+        val (cut, r) = l.cut("J-10342", 10.0, fix = Fix(T0))
+        assertEquals("J-10342-A", r.pupId)
+        assertEquals("W2", cut.weldMap.weldsOn("J-10342").first!!.id)
+        assertEquals(Ledger.JointMatch.Found("J-10342-A"), cut.resolveJoint("J-10342-A"))
     }
 
     @Test fun `weld not mapped or already surveyed is flagged`() {

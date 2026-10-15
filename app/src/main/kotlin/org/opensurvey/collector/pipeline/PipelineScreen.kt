@@ -161,6 +161,7 @@ private fun TallySection(vm: PipelineViewModel, l: Ledger) {
     val defs = remember(lib) { PipelineSession.tallyAttributes(lib) }
     var query by remember { mutableStateOf("") }
     var renaming by remember { mutableStateOf(false) }
+    var cutting by remember { mutableStateOf<String?>(null) }
     var withPosition by rememberSaveable { mutableStateOf(true) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Field("Joint ID, mill # or last digits", query, Modifier.weight(1f), text = true) { query = it }
@@ -171,6 +172,7 @@ private fun TallySection(vm: PipelineViewModel, l: Ledger) {
         OutlinedButton(onClick = { vm.step(true) }) { Text("Next") }
         OutlinedButton(onClick = vm::newJoint) { Text("New joint") }
         if (e.id != null) OutlinedButton(onClick = { renaming = true }) { Text("Rename") }
+        if (e.id != null) OutlinedButton(onClick = { cutting = e.id }) { Text("Cut pipe") }
     }
     if (e.matches.isNotEmpty()) {
         Text("${e.matches.size} joints match:", style = MaterialTheme.typography.bodySmall)
@@ -229,6 +231,7 @@ private fun TallySection(vm: PipelineViewModel, l: Ledger) {
             dismissButton = { TextButton(onClick = vm::skipPup) { Text("No, a correction") } },
         )
     }
+    cutting?.let { id -> CutDialog(vm, l, id) { cutting = null } }
     if (renaming) {
         var id by remember { mutableStateOf(e.id.orEmpty()) }
         AlertDialog(
@@ -259,8 +262,8 @@ private fun WeldMapSection(vm: PipelineViewModel, l: Ledger) {
             Text(if (f.editing != null) "Editing ${f.editing}" else "New ${f.kind.label.lowercase()}", fontWeight = FontWeight.SemiBold)
             Field(if (f.kind == MapKind.WELD) "Weld / X-ray #" else "${f.kind.label} ID", f.id, text = true) { vm.setMap(f.copy(id = it)) }
             if (f.kind == MapKind.WELD) {
-                JointField("Joint behind", f.jointBack, l) { vm.setMap(f.copy(jointBack = it)) }
-                JointField("Joint ahead", f.jointAhead, l) { vm.setMap(f.copy(jointAhead = it)) }
+                JointField("Joint behind (any order; last digits work)", f.jointBack, l, ahead = false) { vm.setMap(f.copy(jointBack = it)) }
+                JointField("Joint ahead", f.jointAhead, l, ahead = true) { vm.setMap(f.copy(jointAhead = it)) }
             } else {
                 JointField("Joint", f.jointAhead, l) { vm.setMap(f.copy(jointAhead = it)) }
             }
@@ -280,7 +283,7 @@ private fun WeldMapSection(vm: PipelineViewModel, l: Ledger) {
             }
         }
     }
-    JointDetails(l, f)
+    JointDetails(vm, l, f)
     Text("Weld map in pipeline order (tap to edit)", fontWeight = FontWeight.SemiBold)
     val seq = remember(l.weldMap) { l.weldMap.sequence() }
     seq.takeLast(60).forEach { r ->
@@ -316,26 +319,86 @@ private fun WeldMapSection(vm: PipelineViewModel, l: Ledger) {
 
 /** The tally details of the joints on the record being entered. */
 @Composable
-private fun JointDetails(l: Ledger, f: MapForm) {
+private fun JointDetails(vm: PipelineViewModel, l: Ledger, f: MapForm) {
     val t = l.tally ?: return
-    val js = listOf(f.jointBack, f.jointAhead).filter { it.isNotBlank() }.mapNotNull { id -> t[id]?.let { id to it } }
+    var cutting by remember { mutableStateOf<String?>(null) }
+    val js = listOf(f.jointBack, f.jointAhead).filter { it.isNotBlank() }.mapNotNull { id -> t[id]?.let { t.id(it) to it } }
     if (js.isEmpty()) return
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             js.forEach { (id, j) ->
-                Text("$id" + (if (!j.checked) " (not checked)" else ""), fontWeight = FontWeight.SemiBold, color = if (j.checked) Color.Unspecified else BAD)
-                Text(t.columns.filter { it != t.spec.idColumn }.mapNotNull { c -> j[c]?.let { "$c $it" } }.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        id + (j.pupOf?.let { " (PUP of $it)" } ?: "") + (if (!j.checked) " (not checked)" else ""),
+                        Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = if (j.checked) Color.Unspecified else BAD,
+                    )
+                    TextButton(onClick = { cutting = id }) { Text("Cut…") }
+                }
+                Text(
+                    t.columns.filter { it != t.spec.idColumn }.mapNotNull { c -> j[c]?.let { "$c $it" } }.joinToString(" · ") +
+                        (j.originalLength?.takeIf { j.pupOf == null }?.let { " · was ${"%.2f".format(Locale.US, it)} before cutting" } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
     }
+    cutting?.let { id -> CutDialog(vm, l, id) { cutting = null } }
+}
+
+/**
+ * Cut pipe off a joint: by the length cut off or the new length. The piece cut off becomes a
+ * PUP named with the next "-A, -B, -C" letter (editable), or is scrapped.
+ */
+@Composable
+private fun CutDialog(vm: PipelineViewModel, l: Ledger, id: String, onDone: () -> Unit) {
+    val t = l.tally ?: return
+    val j = t[id] ?: return
+    val len = t.length(j)
+    var cut by remember(id) { mutableStateOf("") }
+    var newLen by remember(id) { mutableStateOf("") }
+    var keep by remember(id) { mutableStateOf(true) }
+    var pupId by remember(id) { mutableStateOf(vm.nextPupId(id)) }
+    val cutValue = cut.toDoubleOrNull() ?: newLen.toDoubleOrNull()?.let { n -> len?.let { it - n } }
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text("Cut pipe: ${t.id(j)}") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Length now ${len?.let { "%.2f".format(Locale.US, it) } ?: "unknown"}" + (j.originalLength?.takeIf { j.pupOf == null }?.let { ", ${"%.2f".format(Locale.US, it)} in the manifest" } ?: ""))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Field("Cut off", cut, Modifier.weight(1f)) { cut = it; if (it.isNotBlank()) newLen = "" }
+                    Field("or new length", newLen, Modifier.weight(1f)) { newLen = it; if (it.isNotBlank()) cut = "" }
+                }
+                if (cutValue != null && len != null) Text(
+                    "${t.id(j)} becomes ${"%.2f".format(Locale.US, len - cutValue)}; ${if (keep) "$pupId is ${"%.2f".format(Locale.US, cutValue)}" else "${"%.2f".format(Locale.US, cutValue)} scrapped"}",
+                    color = if (cutValue <= 0 || cutValue >= len) BAD else OK, style = MaterialTheme.typography.bodySmall,
+                )
+                Check("Keep the cut piece as a PUP", keep) { keep = it }
+                if (keep) Field("PUP joint #", pupId, text = true) { pupId = it }
+                Text("The PUP takes this joint's heat, size, wall, grade and coating. The shortened joint keeps its welds.", style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(onClick = { vm.cutJoint(t.id(j), cut, newLen, keep, pupId); onDone() }) { Text("Cut") } },
+        dismissButton = { TextButton(onClick = onDone) { Text("Cancel") } },
+    )
 }
 
 @Composable
-private fun JointField(label: String, value: String, l: Ledger, onChange: (String) -> Unit) {
-    val known = value.isNotBlank() && l.tally?.contains(value) == true
+private fun JointField(label: String, value: String, l: Ledger, ahead: Boolean? = null, onChange: (String) -> Unit) {
+    val match = remember(value, l) { if (value.isBlank()) null else l.resolveJoint(value, ahead) }
     Column {
         Field(label, value, text = true, onChange = onChange)
-        if (value.isNotBlank()) Text(if (known) "In the tally" else "Not in the tally", color = if (known) OK else BAD, style = MaterialTheme.typography.bodySmall)
+        when (match) {
+            null -> Unit
+            is Ledger.JointMatch.Found -> if (match.id.equals(value.trim(), true)) {
+                val j = l.tally?.get(match.id)
+                Text("In the tally" + (j?.pupOf?.let { " · PUP of $it" } ?: ""), color = OK, style = MaterialTheme.typography.bodySmall)
+            } else TextButton(onClick = { onChange(match.id) }) { Text("→ ${match.id}") }
+            is Ledger.JointMatch.Several -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                match.ids.take(8).forEach { id -> TextButton(onClick = { onChange(id) }) { Text(id) } }
+            }
+            Ledger.JointMatch.None -> Text("Not in the tally", color = BAD, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 
@@ -445,7 +508,7 @@ private fun SetupSection(vm: PipelineViewModel, l: Ledger) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         WeldIdDefault.entries.forEach { d -> FilterChip(selected = idDef == d, onClick = { idDef = d }, label = { Text(d.name.lowercase().replaceFirstChar { it.uppercase() }) }) }
     }
-    Check("Next joint from the tally", nextFromTally) { nextFromTally = it }
+    Check("Offer the next joint in the tally (only if pipe is laid in tally order)", nextFromTally) { nextFromTally = it }
     Check("Warn when a joint isn't in the tally", warnTally) { warnTally = it }
     HorizontalDivider()
     Text("As-built checks", fontWeight = FontWeight.SemiBold)
