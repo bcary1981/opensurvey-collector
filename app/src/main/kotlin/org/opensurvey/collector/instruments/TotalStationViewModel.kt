@@ -106,11 +106,11 @@ class TotalStationViewModel(app: Application) : AndroidViewModel(app) {
             fail(it.message ?: "Measurement failed"); return null
         }
         _last.value = m
-        if (m.slopeDistance == null) { fail("No distance: aim at the prism and measure again"); return null }
+        val sdM = m.slopeDistance ?: run { fail("No distance: aim at the prism and measure again"); return null }
         if (m.warningCode != null) _message.value = "Instrument warning ${m.warningCode}: reading may be less accurate" to false
         // The instrument reports metres; the job works in its own unit.
         val unit = JobSession.converter.value?.system?.unit ?: org.opensurvey.core.survey.LengthUnit.METER
-        return TsReading(m.hz, m.zenith, unit.fromMeters(m.slopeDistance), targetHeight)
+        return TsReading(m.hz, m.zenith, unit.fromMeters(sdM), targetHeight)
     }
 
     // --- Setup ------------------------------------------------------------------------------

@@ -34,8 +34,11 @@ class Designs(private val context: Context) {
         val surfaces = ArrayList<Surface>()
         val files = dir(jobName).listFiles { f -> f.isFile && f.name.endsWith(".xml", true) }.orEmpty().sortedBy { it.name }
         for (f in files) {
-            val r = runCatching { f.inputStream().use { LandXmlDesign.read(it) } }.getOrElse {
-                warnings += "${f.name}: ${it.message}"; continue
+            val result = runCatching { f.inputStream().use { LandXmlDesign.read(it) } }
+            val r = result.getOrNull()
+            if (r == null) {
+                warnings += "${f.name}: ${result.exceptionOrNull()?.message}"
+                continue
             }
             alignments += r.alignments
             surfaces += r.surfaces

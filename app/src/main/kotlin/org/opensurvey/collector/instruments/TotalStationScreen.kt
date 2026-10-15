@@ -195,7 +195,7 @@ fun TotalStationScreen(vm: TotalStationViewModel, devices: List<Pair<String, Str
         st?.let { s ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    val big = { t: String -> Text(t, fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace) }
+                    val big: @Composable (String) -> Unit = { t -> Text(t, fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace) }
                     big((if (s.goOut >= 0) "Out " else "In ") + "%.3f %s".format(Locale.US, abs(s.goOut), sym))
                     big((if (s.goRight >= 0) "Right " else "Left ") + "%.3f %s".format(Locale.US, abs(s.goRight), sym))
                     s.deltas.cutFill?.let { big((if (it >= 0) "Cut " else "Fill ") + "%.3f %s".format(Locale.US, abs(it), sym)) }
