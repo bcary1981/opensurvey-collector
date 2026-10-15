@@ -1,17 +1,18 @@
 [versions]
-# Known-good set; bump together in Android Studio's upgrade assistant.
-agp = "8.7.3"
-kotlin = "2.1.0"
+# Known-good set (Gradle 9.8, AGP 9.4 with built-in Kotlin, Kotlin 2.3 because KSP has no 2.4 line yet).
+# Bump together and let CI confirm.
+agp = "9.4.0"
+kotlin = "2.3.20"
 coroutines = "1.9.0"
 junit = "5.11.4"
 composeBom = "2024.12.01"
 activityCompose = "1.9.3"
 lifecycle = "2.8.7"
 coreKtx = "1.15.0"
-ksp = "2.1.0-1.0.29"
-room = "2.6.1"
-# 1.13.x supports Gradle 8; newer releases may require a newer Gradle.
-licensee = "1.13.0"
+# KSP 2.x is versioned on its own; 2.3.x runs on Kotlin 2.3.
+ksp = "2.3.12"
+room = "2.8.5"
+licensee = "1.14.1"
 androidxTestRunner = "1.6.2"
 androidxTestExtJunit = "1.2.1"
 # Map view. BSD-2-Clause; its dependencies are MIT / Apache-2.0.
@@ -48,9 +49,9 @@ lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx
 
 [plugins]
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+room = { id = "androidx.room", version.ref = "room" }
 licensee = { id = "app.cash.licensee", version.ref = "licensee" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

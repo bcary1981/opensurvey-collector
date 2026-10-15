@@ -27,7 +27,7 @@ Current state: Phase 3 (design data and instruments) done. A crew can connect a 
 
 ## Build and run
 
-1. Open the folder in Android Studio (Ladybug or newer). It creates `local.properties` with your SDK path.
+1. Open the folder in Android Studio Quail 4 (2026.1.4) or newer, which supports Android Gradle plugin 9.4. It creates `local.properties` with your SDK path.
 2. Let Gradle sync, then run `app` on a phone.
 3. Pair the receiver in Android Bluetooth settings first, then pick it in the app.
 4. Receiver setup: GGA, GST, GSA and RMC at 1 Hz; RTCM 3 accepted on its Bluetooth port; **antenna height set to 0 on the receiver** (the app applies the pole height itself and records it with every shot).

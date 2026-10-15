@@ -1,12 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Brandon Cary
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 android {
@@ -20,7 +18,7 @@ android {
 
     // Migration tests open every exported schema version.
     sourceSets {
-        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+        getByName("androidTest").assets.directories += "$projectDir/schemas"
     }
 
     compileOptions {
@@ -29,13 +27,9 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
-}
-
-ksp {
+room {
     // Exported schemas are committed so every future migration can be tested against them.
-    arg("room.schemaLocation", "$projectDir/schemas")
+    schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {

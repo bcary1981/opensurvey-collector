@@ -1,11 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Brandon Cary
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.licensee)
 }
@@ -31,10 +28,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-}
-
-kotlin {
-    compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
 }
 
 // License gate: the build fails if any library shipped in the APK has a license not listed here.
