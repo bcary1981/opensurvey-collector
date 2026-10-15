@@ -104,8 +104,12 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         get() = File(getApplication<Application>().getExternalFilesDir(null) ?: getApplication<Application>().filesDir, "geoids")
 
     init {
-        // Reopen the last job after a restart or crash, right where the crew left off.
-        prefs.getString(KEY_LAST_JOB, null)?.let { id -> viewModelScope.launch { open(id) } }
+        viewModelScope.launch {
+            // Pick up job files copied in over USB, and repair a lost or damaged job list.
+            runCatching { library.refresh() }
+            // Reopen the last job after a restart or crash, right where the crew left off.
+            prefs.getString(KEY_LAST_JOB, null)?.let { id -> open(id) }
+        }
     }
 
     // --- Jobs -------------------------------------------------------------------------

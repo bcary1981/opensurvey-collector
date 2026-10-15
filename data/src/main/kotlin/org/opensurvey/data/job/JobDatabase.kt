@@ -7,6 +7,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import java.io.File
 
@@ -30,8 +31,16 @@ abstract class JobDatabase : RoomDatabase() {
         fun open(context: Context, file: File): JobDatabase =
             Room.databaseBuilder(context.applicationContext, JobDatabase::class.java, file.absolutePath)
                 .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+                .addMigrations(*MIGRATIONS)
                 .addCallback(DurabilityCallback)
                 .build()
+
+        /**
+         * Every schema change gets an explicit migration here and a test against the exported
+         * schema in data/schemas. Destructive migration is never enabled: a job file holds
+         * field data that can't be re-measured.
+         */
+        val MIGRATIONS: Array<Migration> = emptyArray()
     }
 }
 

@@ -51,6 +51,16 @@ jobs:
       - name: Build debug APK
         run: ./gradlew --stacktrace :app:assembleDebug
 
+      # Room exports the job-file schema at build time. It must be committed so every future
+      # migration can be tested against it; if it isn't, the new schema is attached as a notice.
+      - name: Room schema is committed
+        run: |
+          changed=$(git status --porcelain --untracked-files=all data/schemas | awk '{print $2}')
+          if [ -n "$changed" ]; then
+            echo "::warning title=Room schema not committed::Commit data/schemas so migrations can be tested."
+            for f in $changed; do echo "::notice title=room-schema $f::$(base64 -w0 "$f")"; done
+          fi
+
       - name: Android lint
         run: ./gradlew --stacktrace lintDebug
 

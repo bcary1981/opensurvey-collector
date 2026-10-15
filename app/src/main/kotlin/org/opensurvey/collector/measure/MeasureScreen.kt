@@ -8,6 +8,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import org.opensurvey.core.survey.GridCoordinate
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -76,18 +86,20 @@ fun MeasureScreen(vm: MeasureViewModel) {
 private fun JobPicker(jobs: List<JobInfo>, error: String?, onCreate: (String) -> Unit, onOpen: (String) -> Unit) {
     var name by remember { mutableStateOf("") }
     val date = remember { DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.US).withZone(ZoneId.systemDefault()) }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Jobs", style = MaterialTheme.typography.headlineSmall)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                name, { name = it }, Modifier.weight(1f), label = { Text("New job name") }, singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-            )
-            Button(enabled = name.isNotBlank(), onClick = { onCreate(name); name = "" }) { Text("Create") }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Text("Jobs", style = MaterialTheme.typography.headlineSmall) }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    name, { name = it }, Modifier.weight(1f), label = { Text("New job name") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                )
+                Button(enabled = name.isNotBlank(), onClick = { onCreate(name); name = "" }) { Text("Create") }
+            }
         }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        if (jobs.isEmpty()) Text("No jobs yet.")
-        jobs.forEach { j ->
+        error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+        if (jobs.isEmpty()) item { Text("No jobs yet.") }
+        items(jobs, key = { it.id }) { j ->
             Card(onClick = { onOpen(j.id) }, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Text(j.name, fontWeight = FontWeight.SemiBold)
@@ -115,8 +127,32 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo) {
     var deleting by remember { mutableStateOf<String?>(null) }
     val safeName = job.name.replace(Regex("[^A-Za-z0-9._-]+"), "_")
     val measuring = ui is MeasureUi.Measuring
+    var filter by remember { mutableStateOf("") }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Keep the display on while a shot is being collected; the crew may not touch the screen.
+    val view = LocalView.current
+    DisposableEffect(measuring) {
+        view.keepScreenOn = measuring
+        onDispose { view.keepScreenOn = false }
+    }
+    // A shot that is committed to disk is felt as well as heard.
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(ui) {
+        if (ui is MeasureUi.Stored) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+
+    // Grid coordinates are computed once per change of points or coordinate system, not per frame.
+    val rows: List<Pair<SurveyPoint, GridCoordinate?>> = remember(points, converter) {
+        points.map { it to converter?.convert(it) }
+    }
+    val shown = remember(rows, filter) {
+        val q = filter.trim()
+        if (q.isEmpty()) rows else rows.filter { (p, _) -> p.name.contains(q, true) || p.code.contains(q, true) }
+    }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      item(key = "workspace") {
+      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(job.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
             Box {
@@ -190,9 +226,21 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo) {
         }
 
         // Points
-        Text("Points (${points.size})", style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (filter.isBlank()) "Points (${points.size})" else "Points (${shown.size} of ${points.size})",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        OutlinedTextField(
+            filter, { filter = it }, Modifier.fillMaxWidth(),
+            label = { Text("Find point or code") }, singleLine = true,
+        )
         Text("Long-press a point to delete it. Deleted points stay in the job history.", style = MaterialTheme.typography.bodySmall)
-        points.take(100).forEach { p -> PointRow(p, converter, onLongPress = { deleting = p.name }) }
+      }
+      }
+      items(shown, key = { it.first.name }) { (p, g) -> PointRow(p, g, onLongPress = { deleting = p.name }) }
     }
 
     if (editingCs) {
@@ -239,8 +287,8 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo) {
     }
 }
 
-@Composable
 /** [poleM] reduces the live height to the ground; null shows the antenna height and says so. */
+@Composable
 private fun LiveSolution(s: GnssState, converter: GridConverter?, poleM: Double?) {
     val color = when (s.fixQuality) {
         FixQuality.RTK_FIXED -> Color(0xFF1B7F3B)
@@ -312,15 +360,14 @@ private fun Message(text: String, color: Color, onDismiss: () -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PointRow(p: SurveyPoint, converter: GridConverter?, onLongPress: () -> Unit) {
+private fun PointRow(p: SurveyPoint, g: GridCoordinate?, onLongPress: () -> Unit) {
     Column(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = onLongPress).padding(vertical = 6.dp)) {
         Row {
             Text(p.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text(p.code, modifier = Modifier.weight(1f))
-            if (converter == null) Text("h %.3f m".format(Locale.US, p.ellipsoidHeight), fontFamily = FontFamily.Monospace)
+            if (g == null) Text("h %.3f m".format(Locale.US, p.ellipsoidHeight), fontFamily = FontFamily.Monospace)
         }
-        if (converter != null) {
-            val g = converter.convert(p)
+        if (g != null) {
             Text(
                 "N %.3f  E %.3f  %s %.3f".format(Locale.US, g.northing, g.easting, if (g.heightType == HeightType.ORTHOMETRIC) "Z" else "h", g.elevation),
                 fontFamily = FontFamily.Monospace,

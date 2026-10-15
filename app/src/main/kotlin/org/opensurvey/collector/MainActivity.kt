@@ -109,9 +109,7 @@ private fun AppRoot() {
             }
             when (tab) {
                 0 -> StatusScreen()
-                1 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-                    MeasureScreen(measureVm)
-                }
+                1 -> MeasureScreen(measureVm) // scrolls itself (lazy list of points)
                 else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
                     AboutScreen()
                 }

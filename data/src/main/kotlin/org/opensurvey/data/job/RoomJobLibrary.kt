@@ -4,6 +4,9 @@
 package org.opensurvey.data.job
 
 import android.content.Context
+import android.database.DatabaseErrorHandler
+import android.database.sqlite.SQLiteDatabase
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +50,50 @@ class RoomJobLibrary(
     private val list = MutableStateFlow(readIndex())
 
     override fun jobs(): Flow<List<JobInfo>> = list.asStateFlow()
+
+    /**
+     * Reconciles the job list with the files on disk: drops entries whose file is gone and adds
+     * job files that aren't listed (copied in over USB, or after the index was lost or damaged),
+     * reading each one's name from inside the file. Safe to call at any time.
+     */
+    suspend fun refresh(): Unit = lock.withLock {
+        withContext(Dispatchers.IO) {
+            val known = list.value.associateBy { it.id }
+            val found = jobsDir.listFiles { f -> f.isFile && f.name.endsWith(".job") }.orEmpty().mapNotNull { f ->
+                val id = f.name.removeSuffix(".job")
+                known[id] ?: readMeta(f, id)
+            }.sortedByDescending { it.createdAt }
+            if (found != list.value) {
+                writeIndex(found)
+                list.value = found
+            }
+        }
+    }
+
+    /**
+     * Reads a job file's name and date from a temporary copy, so an unknown or damaged file is
+     * never modified (Android's default handler deletes databases it considers corrupt).
+     */
+    private fun readMeta(file: File, id: String): JobInfo? {
+        val tmpDir = File(app.cacheDir, "job-probe").apply { mkdirs() }
+        val tmp = File(tmpDir, "$id.db")
+        return try {
+            file.copyTo(tmp, overwrite = true)
+            File(file.path + "-wal").takeIf { it.exists() }?.copyTo(File(tmp.path + "-wal"), overwrite = true)
+            val db = SQLiteDatabase.openDatabase(tmp.path, null, SQLiteDatabase.OPEN_READWRITE, DatabaseErrorHandler { })
+            db.use {
+                it.rawQuery("SELECT name, createdAtMillis, notes FROM job_meta WHERE `key` = 'job'", null).use { c ->
+                    if (!c.moveToFirst()) null
+                    else JobInfo(id, c.getString(0), Instant.ofEpochMilli(c.getLong(1)), c.getString(2).orEmpty())
+                }
+            }
+        } catch (e: Exception) {
+            Log.w("RoomJobLibrary", "Skipping ${file.name}: not a readable job file (${e.javaClass.simpleName})")
+            null
+        } finally {
+            tmpDir.listFiles()?.forEach { it.delete() }
+        }
+    }
 
     override suspend fun create(name: String): JobInfo = lock.withLock {
         require(name.isNotBlank()) { "Job name is required" }

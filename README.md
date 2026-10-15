@@ -83,13 +83,12 @@ With a phone or emulator attached, the Room store's on-device tests:
 - `:platform-ntrip` (27): protocol, chunked v2, source table, CRC-24Q, 1005/1006, and full sessions against a fake caster.
 - `:platform-gnss` (4): connection manager with a fake transport.
 
-Written but not yet run (needs Android Studio): the Android UI and service code, and 4 on-device Room tests in `:data` (persistence across reopen, duplicate handling, soft delete, backup on close).
+CI also builds the debug APK and runs Android lint on every push. Written but not yet run (they need a device or emulator): 6 on-device tests in `:data` (persistence across reopen, duplicate handling, soft delete, backup on close, job list rebuild, junk files left untouched).
 
 ## Known follow-ups
 
 - Coordinates are geodetic in the receiver's datum. Grid coordinates (State Plane, UTM, geoid, calibration) are the next milestone.
 - A point with several observations uses its latest one; weighted averaging comes with the control workflow.
-- Move the NTRIP password to Keystore-backed storage before public release.
 - Feature-code attribute forms (FXL) plug into `MeasureRequest.attributes`, which is already stored.
 
 ## Next up (Phase 1, milestone 3)

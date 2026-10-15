@@ -11,8 +11,9 @@ import org.opensurvey.platform.ntrip.NtripVersion
  * Saved caster settings, plus whether corrections should resume after a restart.
  *
  * Stored in app-private SharedPreferences (not readable by other apps, excluded from
- * backup by allowBackup=false). Moving the password to Android Keystore-backed storage
- * is a tracked follow-up before public release.
+ * backup by allowBackup=false). The password is encrypted with a key in the Android
+ * Keystore ([SecretBox]); a plaintext password saved by an earlier version is encrypted the
+ * first time it is read.
  */
 class NtripSettingsStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("ntrip", Context.MODE_PRIVATE)
@@ -25,7 +26,7 @@ class NtripSettingsStore(context: Context) {
                 port = prefs.getInt(PORT, 2101),
                 mountpoint = prefs.getString(MOUNT, "").orEmpty(),
                 username = prefs.getString(USER, "").orEmpty(),
-                password = prefs.getString(PASS, "").orEmpty(),
+                password = readPassword(),
                 useTls = prefs.getBoolean(TLS, false),
                 version = if (prefs.getString(VERSION, "V2") == "V1") NtripVersion.V1 else NtripVersion.V2,
                 sendGga = prefs.getBoolean(SEND_GGA, true),
@@ -39,11 +40,20 @@ class NtripSettingsStore(context: Context) {
             .putInt(PORT, config.port)
             .putString(MOUNT, config.mountpoint)
             .putString(USER, config.username)
-            .putString(PASS, config.password)
+            .putString(PASS, if (config.password.isEmpty()) "" else SecretBox.encrypt(config.password))
             .putBoolean(TLS, config.useTls)
             .putString(VERSION, config.version.name)
             .putBoolean(SEND_GGA, config.sendGga)
             .apply()
+    }
+
+    private fun readPassword(): String {
+        val stored = prefs.getString(PASS, "").orEmpty()
+        if (stored.isEmpty()) return ""
+        if (SecretBox.isEncrypted(stored)) return SecretBox.decrypt(stored).orEmpty() // key lost: re-enter
+        // Saved in plaintext by an earlier version: encrypt it now.
+        prefs.edit().putString(PASS, SecretBox.encrypt(stored)).apply()
+        return stored
     }
 
     var enabled: Boolean
