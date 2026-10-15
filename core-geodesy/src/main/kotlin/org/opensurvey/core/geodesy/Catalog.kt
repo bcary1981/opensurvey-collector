@@ -37,10 +37,34 @@ public object ProjectionCatalog {
 
     public fun find(id: String): ProjectionDef? {
         byId[id]?.let { return it }
+        custom(id)?.let { return it }
         val m = Regex("^UTM_(WGS84|GRS80)_(\\d{1,2})([NS])$").matchEntire(id) ?: return null
         val (datum, zone, hemi) = m.destructured
         if (zone.toInt() !in 1..60) return null
         return Utm.zone(zone.toInt(), hemi == "N", if (datum == "WGS84") Ellipsoid.WGS84 else Ellipsoid.GRS80)
+    }
+
+    /**
+     * A projection defined by its parameters (GRS80, metres, degrees), for low-distortion
+     * projections, county systems and national grids not in the catalog:
+     * - `TM:lat0,lon0,k0,falseEasting,falseNorthing`
+     * - `LCC:lat0,lon0,stdParallel1,stdParallel2,falseEasting,falseNorthing`
+     */
+    public fun custom(id: String): ProjectionDef? {
+        val kind = id.substringBefore(':')
+        val v = id.substringAfter(':', "").split(',').map { it.trim().toDoubleOrNull() ?: return null }
+        if (v.any { !it.isFinite() }) return null
+        return when {
+            kind == "TM" && v.size == 5 && v[2] in 0.5..1.5 && v[0] in -90.0..90.0 && v[1] in -180.0..180.0 -> ProjectionDef(
+                id, "Transverse Mercator (lat₀ ${v[0]}, lon₀ ${v[1]}, k₀ ${v[2]})", null, Ellipsoid.GRS80,
+                TransverseMercatorParams(v[0], v[1], v[2], v[3], v[4]), null,
+            )
+            kind == "LCC" && v.size == 6 && v[0] in -90.0..90.0 && v[1] in -180.0..180.0 && v[2] in -89.0..89.0 && v[3] in -89.0..89.0 && v[2] + v[3] != 0.0 -> ProjectionDef(
+                id, "Lambert Conformal Conic (lat₀ ${v[0]}, lon₀ ${v[1]}, φ₁ ${v[2]}, φ₂ ${v[3]})", null, Ellipsoid.GRS80,
+                LambertConformalParams(v[0], v[1], v[2], v[3], v[4], v[5]), null,
+            )
+            else -> null
+        }
     }
 
     /** State Plane zones whose area of use contains the point, for a "suggest zone" prompt. */

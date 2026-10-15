@@ -4,6 +4,7 @@
 package org.opensurvey.core.survey
 
 import org.opensurvey.core.geodesy.GeoidGrid
+import org.opensurvey.core.geodesy.Helmert
 import org.opensurvey.core.geodesy.LambertConformalParams
 import org.opensurvey.core.geodesy.Projection
 import org.opensurvey.core.geodesy.ProjectionCatalog
@@ -24,27 +25,46 @@ public data class CoordinateSystem(
     public val geoidId: String? = null,
     /** Site calibration from projected grid to the local grid, in the job unit; null for none. */
     public val calibration: CalibrationParams? = null,
+    /** The datum the receiver's positions are in, and so whether they are transformed first. */
+    public val receiverDatum: ReceiverDatum = ReceiverDatum.AS_IS,
 ) {
     public fun encode(): String =
-        listOf(VERSION, projectionId, unit.name, geoidId.orEmpty(), calibration?.encode().orEmpty()).joinToString("|")
+        listOf(VERSION, projectionId, unit.name, geoidId.orEmpty(), calibration?.encode().orEmpty(), receiverDatum.name).joinToString("|")
 
     /** Same projection, unit and geoid, ignoring any calibration. */
     public val base: CoordinateSystem get() = copy(calibration = null)
 
     public companion object {
-        private const val VERSION = "v2"
+        private const val VERSION = "v3"
 
-        /** Reads v2 and the earlier v1 (no calibration). Junk gives null. */
+        /** Reads v3 and the earlier v2 (no datum) and v1 (no calibration). Junk gives null. */
         public fun decode(s: String?): CoordinateSystem? {
             val f = s?.split('|') ?: return null
-            val ok = (f.size == 4 && f[0] == "v1") || (f.size == 5 && f[0] == VERSION)
+            val ok = (f.size == 4 && f[0] == "v1") || (f.size == 5 && f[0] == "v2") || (f.size == 6 && f[0] == VERSION)
             if (!ok) return null
             val unit = runCatching { LengthUnit.valueOf(f[2]) }.getOrNull() ?: return null
             if (ProjectionCatalog.find(f[1]) == null) return null
-            val cal = if (f.size == 5 && f[4].isNotBlank()) CalibrationParams.decode(f[4]) ?: return null else null
-            return CoordinateSystem(f[1], unit, f[3].ifBlank { null }, cal)
+            val cal = if (f.size >= 5 && f[4].isNotBlank()) CalibrationParams.decode(f[4]) ?: return null else null
+            val datum = if (f.size == 6) runCatching { ReceiverDatum.valueOf(f[5]) }.getOrNull() ?: return null else ReceiverDatum.AS_IS
+            return CoordinateSystem(f[1], unit, f[3].ifBlank { null }, cal, datum)
         }
     }
+}
+
+/** What the receiver's positions are referenced to. */
+public enum class ReceiverDatum(public val label: String, internal val helmert: Helmert?) {
+    /** Already in the job's datum, e.g. NAD83(2011) from a state RTK network. */
+    AS_IS("As received (e.g. NAD83 from an RTK network)", null),
+    /** ITRF2014 (or ITRF2020, within millimetres) at the epoch of observation, from PPP/RTX or a global network. */
+    ITRF2014("ITRF2014/2020 → NAD83(2011)", Helmert.ITRF2014_TO_NAD83_2011),
+}
+
+/** Decimal year of an instant, the epoch used by time-dependent transformations. */
+public fun decimalYear(t: java.time.Instant): Double {
+    val d = t.atZone(java.time.ZoneOffset.UTC)
+    val start = java.time.ZonedDateTime.of(d.year, 1, 1, 0, 0, 0, 0, java.time.ZoneOffset.UTC)
+    val next = start.plusYears(1)
+    return d.year + java.time.Duration.between(start, d).seconds.toDouble() / java.time.Duration.between(start, next).seconds
 }
 
 /**
@@ -161,7 +181,16 @@ public class GridConverter(
         }
     }
 
-    public fun convert(latitude: Double, longitude: Double, ellipsoidHeight: Double): GridCoordinate {
+    /**
+     * Receiver position to grid. [epoch] (decimal year) is the time of observation for a
+     * time-dependent receiver datum; it defaults to now.
+     */
+    public fun convert(latitude: Double, longitude: Double, ellipsoidHeight: Double, epoch: Double? = null): GridCoordinate {
+        val t = system.receiverDatum.helmert?.forwardGeodetic(latitude, longitude, ellipsoidHeight, epoch ?: decimalYear(java.time.Instant.now()))
+        return convertInDatum(t?.latitude ?: latitude, t?.longitude ?: longitude, t?.height ?: ellipsoidHeight)
+    }
+
+    private fun convertInDatum(latitude: Double, longitude: Double, ellipsoidHeight: Double): GridCoordinate {
         val g = projection.forward(latitude, longitude)
         val ortho = geoid?.orthometricHeight(latitude, longitude, ellipsoidHeight)
         val u = system.unit
@@ -181,7 +210,7 @@ public class GridConverter(
         )
     }
 
-    public fun convert(p: SurveyPoint): GridCoordinate = convert(p.latitude, p.longitude, p.ellipsoidHeight)
+    public fun convert(p: SurveyPoint): GridCoordinate = convert(p.latitude, p.longitude, p.ellipsoidHeight, decimalYear(p.lastObservedAt))
 
     /**
      * Grid to geodetic, the inverse of [convert]. [elevation] is taken as orthometric when the
@@ -202,10 +231,13 @@ public class GridConverter(
         val g = projection.inverse(eM, nM)
         val n = geoid?.geoidHeight(g.latitude, g.longitude)
         val hM = z?.let { system.unit.toMeters(it) }
+        val ellH = hM?.let { if (n != null) it + n else it }
+        // Back into the receiver's datum, so keyed points sit with measured ones.
+        val back = system.receiverDatum.helmert?.inverseGeodetic(g.latitude, g.longitude, ellH ?: 0.0, decimalYear(java.time.Instant.now()))
         return GeodeticPosition(
-            latitude = g.latitude,
-            longitude = g.longitude,
-            ellipsoidHeight = hM?.let { if (n != null) it + n else it },
+            latitude = back?.latitude ?: g.latitude,
+            longitude = back?.longitude ?: g.longitude,
+            ellipsoidHeight = if (ellH == null) null else back?.height ?: ellH,
             heightType = if (n != null) HeightType.ORTHOMETRIC else HeightType.ELLIPSOIDAL,
         )
     }

@@ -126,3 +126,23 @@ class CalibrationTest {
         assertFalse(s.editPoint("nope", PointEdit(code = "X"), ""))
     }
 }
+
+class ReceiverDatumTest {
+    @Test fun `ITRF positions are transformed to NAD83 before projection, and back`() {
+        val cs = CoordinateSystem("SPCS83_COLORADO_CENTRAL", LengthUnit.METER, receiverDatum = ReceiverDatum.ITRF2014)
+        assertEquals(cs, CoordinateSystem.decode(cs.encode()))
+        val plain = GridConverter(cs.copy(receiverDatum = ReceiverDatum.AS_IS), null)
+        val itrf = GridConverter(cs, null)
+        // PROJ: this ITRF2014 position at 2026.5 is 39.73919535063144, -104.99028433087373, 1610.2034 in NAD83(2011).
+        val a = itrf.convert(39.7392, -104.9903, 1609.344, 2026.5)
+        val b = plain.convert(39.73919535063144, -104.99028433087373, 1610.2034143405035)
+        assertEquals(b.northing, a.northing, 1e-4)
+        assertEquals(b.easting, a.easting, 1e-4)
+        assertEquals(b.elevation, a.elevation, 1e-4)
+        assertTrue(kotlin.math.hypot(a.northing - plain.convert(39.7392, -104.9903, 1609.344).northing, a.easting - plain.convert(39.7392, -104.9903, 1609.344).easting) > 1.0)
+        val back = itrf.toGeodetic(a.northing, a.easting, a.elevation)
+        assertEquals(39.7392, back.latitude, 1e-7) // epoch "now" vs 2026.5: millimetres
+        assertEquals(2026.0, decimalYear(java.time.Instant.parse("2026-01-01T00:00:00Z")), 1e-12)
+        assertEquals(2026.5, decimalYear(java.time.Instant.parse("2026-07-02T12:00:00Z")), 1e-3)
+    }
+}

@@ -50,7 +50,7 @@ public object Calibrations {
             }
             if (l.source == PointSource.GNSS) return CalibrationOutcome.Problem("${p.local} must be a keyed or imported point with the local values")
             if (!l.hasGrid) return CalibrationOutcome.Problem("${p.local} has no grid coordinates")
-            val g = uncalibrated.convert(m.latitude, m.longitude, m.ellipsoidHeight)
+            val g = uncalibrated.convert(m.latitude, m.longitude, m.ellipsoidHeight, decimalYear(m.storedAt))
             if (p.vertical && l.elevation == null) warnings += "${p.local} has no elevation: used horizontally only"
             if (p.vertical && g.heightType == HeightType.ELLIPSOIDAL) warnings += "${p.measured} has no geoid coverage: its ellipsoid height is used"
             cps += CalibrationPoint(

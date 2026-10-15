@@ -26,6 +26,8 @@ include(":core-cogo")
 include(":core-codes")
 include(":core-survey")
 include(":core-io")
+include(":core-design")
+include(":core-instruments")
 include(":platform-ntrip")
 
 // Android modules are only included when an Android SDK is available, so CI
