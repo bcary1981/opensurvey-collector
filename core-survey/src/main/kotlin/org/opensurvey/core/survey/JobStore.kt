@@ -95,4 +95,5 @@ public object JobSettings {
     public const val ANTENNA_HEIGHT_M: String = "antenna_height_m"
     public const val STYLE: String = "style"
     public const val LAST_CODE: String = "last_code"
+    public const val COORDINATE_SYSTEM: String = "coordinate_system"
 }

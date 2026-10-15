@@ -22,6 +22,7 @@ kotlin {
 
 dependencies {
     api(project(":core-nmea"))
+    api(project(":core-geodesy"))
     api(libs.kotlinx.coroutines.core)
 
     testImplementation(platform(libs.junit.bom))

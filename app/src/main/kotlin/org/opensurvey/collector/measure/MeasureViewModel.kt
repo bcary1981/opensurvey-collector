@@ -8,6 +8,7 @@ import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +24,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.opensurvey.core.geodesy.GeoidGrid
 import org.opensurvey.core.survey.AntennaSetup
+import org.opensurvey.core.survey.CoordinateSystem
+import org.opensurvey.core.survey.GridConverter
 import org.opensurvey.core.survey.CsvExport
 import org.opensurvey.core.survey.JobInfo
 import org.opensurvey.core.survey.JobSettings
@@ -40,6 +44,7 @@ import org.opensurvey.core.survey.SurveyStyle
 import org.opensurvey.data.job.RoomJobLibrary
 import org.opensurvey.platform.gnss.ConnectionState
 import org.opensurvey.platform.gnss.GnssHub
+import java.io.File
 import java.util.Locale
 
 /** What the Measure button area shows. */
@@ -88,6 +93,16 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
     private var session: MeasureSession? = null
     private var measureJob: Job? = null
 
+    private val _coordinateSystem = MutableStateFlow<CoordinateSystem?>(null)
+    val coordinateSystem: StateFlow<CoordinateSystem?> = _coordinateSystem.asStateFlow()
+
+    /** Grid conversion for the open job, or null until its coordinate system is set. */
+    private val _converter = MutableStateFlow<GridConverter?>(null)
+    val converter: StateFlow<GridConverter?> = _converter.asStateFlow()
+
+    private val geoidDir: File
+        get() = File(getApplication<Application>().getExternalFilesDir(null) ?: getApplication<Application>().filesDir, "geoids")
+
     init {
         // Reopen the last job after a restart or crash, right where the crew left off.
         prefs.getString(KEY_LAST_JOB, null)?.let { id -> viewModelScope.launch { open(id) } }
@@ -107,6 +122,8 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         cancelMeasure()
         _store.value?.let { library.close(it.job.id) }
         _store.value = null
+        _coordinateSystem.value = null
+        _converter.value = null
         prefs.edit().remove(KEY_LAST_JOB).apply()
     }
 
@@ -127,7 +144,64 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
             antennaUnit = unit,
             style = SurveyStyle.PRESETS.firstOrNull { it.name == s.setting(JobSettings.STYLE) } ?: SurveyStyle.TOPO,
         )
+        applyCoordinateSystem(CoordinateSystem.decode(s.setting(JobSettings.COORDINATE_SYSTEM)))
         _ui.value = MeasureUi.Ready
+    }
+
+    // --- Coordinate system ----------------------------------------------------------------
+
+    /** Geoid grids imported on this device, by file name without extension. */
+    fun availableGeoids(): List<String> =
+        geoidDir.listFiles { f -> f.isFile && f.name.endsWith(".bin") }?.map { it.nameWithoutExtension }?.sorted().orEmpty()
+
+    fun setCoordinateSystem(cs: CoordinateSystem) = viewModelScope.launch {
+        val store = _store.value ?: return@launch
+        store.putSetting(JobSettings.COORDINATE_SYSTEM, cs.encode())
+        applyCoordinateSystem(cs)
+    }
+
+    private suspend fun applyCoordinateSystem(cs: CoordinateSystem?) {
+        _coordinateSystem.value = cs
+        if (cs == null) {
+            _converter.value = null
+            return
+        }
+        val geoid = cs.geoidId?.let { id ->
+            withContext(Dispatchers.IO) { runCatching { GeoidGrid.open(File(geoidDir, "$id.bin"), id) }.getOrNull() }
+                ?: run {
+                    _ui.value = MeasureUi.Problem("Geoid \"$id\" isn't on this device. Elevations are ellipsoid heights until it's loaded again.")
+                    null
+                }
+        }
+        _converter.value = runCatching { GridConverter(cs, geoid) }.getOrNull()
+    }
+
+    /**
+     * Copies an NGS geoid grid (.bin) into app storage after checking it really is one.
+     * Returns the stored name, or null with a message if the file was rejected.
+     */
+    suspend fun importGeoid(uri: Uri): String? = withContext(Dispatchers.IO) {
+        val app = getApplication<Application>()
+        val display = runCatching {
+            app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull() ?: "geoid.bin"
+        val name = display.substringBeforeLast('.').replace(Regex("[^A-Za-z0-9._-]+"), "_").take(40).ifBlank { "geoid" }
+        geoidDir.mkdirs()
+        val tmp = File(geoidDir, "$name.importing")
+        try {
+            app.contentResolver.openInputStream(uri)?.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                ?: error("Could not read the file")
+            GeoidGrid.open(tmp, name) // throws if it isn't an NGS geoid grid
+            val dest = File(geoidDir, "$name.bin")
+            if (!tmp.renameTo(dest)) error("Could not store the geoid file")
+            name
+        } catch (e: Exception) {
+            tmp.delete()
+            _ui.value = MeasureUi.Problem("Not loaded: ${e.message ?: "unreadable geoid file"}")
+            null
+        }
     }
 
     // --- Form ---------------------------------------------------------------------------
@@ -262,18 +336,36 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun exportCsv(uri: Uri) = viewModelScope.launch {
+    enum class ExportFormat(val label: String, val extension: String) {
+        PNEZD("PNEZD (Point, Northing, Easting, Elevation, Attribute)", "csv"),
+        GEODETIC("Latitude / longitude / ellipsoid height", "csv"),
+    }
+
+    /** PNEZD needs grid coordinates, so it requires the job's coordinate system. */
+    fun canExport(format: ExportFormat): Boolean = format != ExportFormat.PNEZD || _converter.value != null
+
+    fun exportCsv(uri: Uri, format: ExportFormat) = viewModelScope.launch {
         val store = _store.value ?: return@launch
-        val csv = CsvExport.geodetic(store.points().first())
+        val points = store.points().first()
+        val (text, note) = when (format) {
+            ExportFormat.PNEZD -> {
+                val conv = _converter.value ?: return@launch problem("Set the job's coordinate system before exporting PNEZD")
+                val out = CsvExport.pnezd(points, conv)
+                val heights = if (out.ellipsoidHeightPoints.isEmpty()) "" else
+                    " ${out.ellipsoidHeightPoints.size} point(s) have ellipsoid heights, not elevations (no geoid coverage)."
+                out.text to "Exported ${points.size} points as PNEZD in ${unitName(conv.system.unit)}.$heights"
+            }
+            ExportFormat.GEODETIC -> CsvExport.geodetic(points) to "Exported ${points.size} points as latitude/longitude"
+        }
         val ok = withContext(Dispatchers.IO) {
             runCatching {
                 getApplication<Application>().contentResolver.openOutputStream(uri, "wt")?.use {
-                    it.write(csv.toByteArray(Charsets.UTF_8))
+                    it.write(text.toByteArray(Charsets.UTF_8))
                 } ?: error("Could not open the destination")
             }
         }
         _ui.value = ok.fold(
-            onSuccess = { MeasureUi.Stored("Exported CSV") },
+            onSuccess = { MeasureUi.Stored(note) },
             onFailure = { MeasureUi.Problem("Export failed: ${it.message}") },
         )
     }
@@ -309,6 +401,12 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     companion object {
+        fun unitName(u: LengthUnit): String = when (u) {
+            LengthUnit.US_SURVEY_FOOT -> "US survey feet"
+            LengthUnit.INTERNATIONAL_FOOT -> "international feet"
+            LengthUnit.METER -> "metres"
+        }
+
         private const val KEY_LAST_JOB = "last_job_id"
         private const val KEY_ANTENNA_UNIT = "antenna_unit"
 

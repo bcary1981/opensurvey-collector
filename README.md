@@ -53,7 +53,13 @@ With a phone or emulator attached, the Room store's on-device tests:
 3. The beep and "Stored" message come only after the shot is committed to disk. The next point name is filled in.
 4. Re-measure an existing name: you're asked to add an observation, use the next free name, or discard.
 5. Kill the app mid-job and reopen: the job, the next point name, pole height and style come back.
-6. **Export CSV** and check it against a known control point.
+6. Set the job's **coordinate system** (zones at your position are suggested; pick US ft, international ft or metres) and load a GEOID18 `.bin` file for elevations.
+7. **Export → PNEZD** and check it against a known control point.
+
+### Exports
+
+- **PNEZD (default):** `Point Number,Northing,Easting,Elevation,Attribute`, comma-separated, no header row, in the job's unit, 4 decimals. The attribute column is the feature code followed by any attributes (`VALVE Size=8in`). Foot-unit State Plane output uses the zones' EPSG foot definitions, so it matches Civil 3D, Carlson and other office software to 0.00001 ft. Points without geoid coverage carry ellipsoid heights and the app says which ones.
+- **Latitude/longitude:** geodetic positions and ellipsoid heights in metres, with precisions and observation times.
 
 ## Design rules worth keeping
 

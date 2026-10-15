@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -43,6 +46,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.opensurvey.core.nmea.FixQuality
 import org.opensurvey.core.nmea.GnssState
+import org.opensurvey.core.survey.CoordinateSystem
+import org.opensurvey.core.survey.GridConverter
+import org.opensurvey.core.survey.HeightType
 import org.opensurvey.core.survey.JobInfo
 import org.opensurvey.core.survey.MeasureProgress
 import org.opensurvey.core.survey.SurveyPoint
@@ -98,20 +104,43 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val points by vm.points.collectAsStateWithLifecycle(emptyList())
     val gnss by GnssHub.gnss.collectAsStateWithLifecycle(GnssState())
+    val cs by vm.coordinateSystem.collectAsStateWithLifecycle()
+    val converter by vm.converter.collectAsStateWithLifecycle()
+    var exportFormat by remember { mutableStateOf(MeasureViewModel.ExportFormat.PNEZD) }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        uri?.let(vm::exportCsv)
+        uri?.let { vm.exportCsv(it, exportFormat) }
     }
+    var exportMenu by remember { mutableStateOf(false) }
+    var editingCs by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<String?>(null) }
+    val safeName = job.name.replace(Regex("[^A-Za-z0-9._-]+"), "_")
     val measuring = ui is MeasureUi.Measuring
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(job.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = { exporter.launch(job.name.replace(Regex("[^A-Za-z0-9._-]+"), "_") + ".csv") }) { Text("Export CSV") }
+            Box {
+                TextButton(onClick = { exportMenu = true }) { Text("Export") }
+                DropdownMenu(expanded = exportMenu, onDismissRequest = { exportMenu = false }) {
+                    MeasureViewModel.ExportFormat.entries.forEach { f ->
+                        DropdownMenuItem(
+                            text = { Text(f.label + if (f == MeasureViewModel.ExportFormat.PNEZD) " (default)" else "") },
+                            enabled = vm.canExport(f),
+                            onClick = {
+                                exportMenu = false
+                                exportFormat = f
+                                val suffix = if (f == MeasureViewModel.ExportFormat.PNEZD) "_PNEZD" else "_geodetic"
+                                exporter.launch("$safeName$suffix.${f.extension}")
+                            },
+                        )
+                    }
+                }
+            }
             TextButton(enabled = !measuring, onClick = { vm.closeJob() }) { Text("Jobs") }
         }
 
-        LiveSolution(gnss)
+        CoordinateSystemRow(cs, converter, enabled = !measuring, onEdit = { editingCs = true })
+        LiveSolution(gnss, converter, poleM = form.antennaHeight.toDoubleOrNull()?.let(form.antennaUnit::toMeters))
 
         // Form
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -163,7 +192,18 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo) {
         // Points
         Text("Points (${points.size})", style = MaterialTheme.typography.titleMedium)
         Text("Long-press a point to delete it. Deleted points stay in the job history.", style = MaterialTheme.typography.bodySmall)
-        points.take(100).forEach { p -> PointRow(p, onLongPress = { deleting = p.name }) }
+        points.take(100).forEach { p -> PointRow(p, converter, onLongPress = { deleting = p.name }) }
+    }
+
+    if (editingCs) {
+        CoordinateSystemDialog(
+            current = cs,
+            gnss = gnss,
+            geoids = remember { vm.availableGeoids() },
+            onImportGeoid = vm::importGeoid,
+            onSave = { vm.setCoordinateSystem(it); editingCs = false },
+            onDismiss = { editingCs = false },
+        )
     }
 
     (ui as? MeasureUi.ConfirmDuplicate)?.let { d ->
@@ -200,7 +240,8 @@ private fun MeasureWorkspace(vm: MeasureViewModel, job: JobInfo) {
 }
 
 @Composable
-private fun LiveSolution(s: GnssState) {
+/** [poleM] reduces the live height to the ground; null shows the antenna height and says so. */
+private fun LiveSolution(s: GnssState, converter: GridConverter?, poleM: Double?) {
     val color = when (s.fixQuality) {
         FixQuality.RTK_FIXED -> Color(0xFF1B7F3B)
         FixQuality.RTK_FLOAT -> Color(0xFFB26A00)
@@ -213,6 +254,37 @@ private fun LiveSolution(s: GnssState) {
             "H ${m(s.horizontalSigma)}  V ${m(s.sigmaHeight)}  PDOP ${s.pdop?.let { "%.1f".format(Locale.US, it) } ?: "—"}",
             fontFamily = FontFamily.Monospace,
         )
+    }
+    val lat = s.latitude; val lon = s.longitude; val h = s.ellipsoidHeight
+    if (converter != null && lat != null && lon != null && h != null) {
+        val g = converter.convert(lat, lon, h - (poleM ?: 0.0))
+        Text(
+            "N ${"%.3f".format(Locale.US, g.northing)}  E ${"%.3f".format(Locale.US, g.easting)}  " +
+                "${if (g.heightType == HeightType.ORTHOMETRIC) "Z" else "h"} ${"%.3f".format(Locale.US, g.elevation)} ${converter.system.unit.symbol}" +
+                if (poleM == null) " (at antenna)" else "",
+            fontFamily = FontFamily.Monospace,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun CoordinateSystemRow(cs: CoordinateSystem?, converter: GridConverter?, enabled: Boolean, onEdit: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            if (cs == null || converter == null) {
+                Text("Coordinate system not set", color = MaterialTheme.colorScheme.error)
+                Text("Needed for Northing/Easting and PNEZD export", style = MaterialTheme.typography.bodySmall)
+            } else {
+                Text(converter.projectionDef.name, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "${MeasureViewModel.unitName(cs.unit)} · " + (cs.geoidId?.let { "geoid $it" } ?: "no geoid (ellipsoid heights)") +
+                        (converter.outputEpsg?.let { " · EPSG:$it" } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+        TextButton(enabled = enabled, onClick = onEdit) { Text(if (cs == null) "Set" else "Change") }
     }
 }
 
@@ -240,12 +312,19 @@ private fun Message(text: String, color: Color, onDismiss: () -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PointRow(p: SurveyPoint, onLongPress: () -> Unit) {
+private fun PointRow(p: SurveyPoint, converter: GridConverter?, onLongPress: () -> Unit) {
     Column(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = onLongPress).padding(vertical = 6.dp)) {
         Row {
             Text(p.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text(p.code, modifier = Modifier.weight(1f))
-            Text("%.3f m".format(Locale.US, p.ellipsoidHeight), fontFamily = FontFamily.Monospace)
+            if (converter == null) Text("h %.3f m".format(Locale.US, p.ellipsoidHeight), fontFamily = FontFamily.Monospace)
+        }
+        if (converter != null) {
+            val g = converter.convert(p)
+            Text(
+                "N %.3f  E %.3f  %s %.3f".format(Locale.US, g.northing, g.easting, if (g.heightType == HeightType.ORTHOMETRIC) "Z" else "h", g.elevation),
+                fontFamily = FontFamily.Monospace,
+            )
         }
         Text(
             "H ${m(p.horizontalSigma)}  V ${m(p.verticalSigma)}" + if (p.observationCount > 1) "  · ${p.observationCount} obs" else "",

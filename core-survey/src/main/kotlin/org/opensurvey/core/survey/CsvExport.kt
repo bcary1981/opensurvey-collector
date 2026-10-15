@@ -6,18 +6,60 @@ package org.opensurvey.core.survey
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/**
- * Geodetic CSV export: latitude, longitude and ellipsoid height in the receiver's datum.
- * Grid (State Plane, UTM, local) exports arrive with the coordinate-system milestone.
- */
+/** CSV exports. The default is PNEZD, the format survey CAD and office software import. */
 public object CsvExport {
     private val time = DateTimeFormatter.ISO_INSTANT
+
+    public val PNEZD_HEADER: List<String> = listOf("Point Number", "Northing", "Easting", "Elevation", "Attribute")
+
+    /** Result of a grid export: the text, plus how many points had no geoid coverage. */
+    public data class Export(public val text: String, public val ellipsoidHeightPoints: List<String>)
+
+    /**
+     * PNEZD: Point Number, Northing, Easting, Elevation, Attribute, in the job's unit.
+     *
+     * The attribute column is the feature code followed by any attributes as `name=value`.
+     * No header row by default, because most CAD point importers read the first line as a point.
+     * Points are written in the order they were measured.
+     */
+    public fun pnezd(
+        points: List<SurveyPoint>,
+        converter: GridConverter,
+        decimals: Int = 4,
+        header: Boolean = false,
+    ): Export {
+        require(decimals in 0..8)
+        val fmt = "%.${decimals}f"
+        val sb = StringBuilder()
+        if (header) sb.append(PNEZD_HEADER.joinToString(",")).append("\r\n")
+        val ellipsoidOnly = mutableListOf<String>()
+        for (p in points.sortedBy { it.lastObservedAt }) {
+            val g = converter.convert(p)
+            if (g.heightType == HeightType.ELLIPSOIDAL) ellipsoidOnly += p.name
+            val row = listOf(
+                p.name,
+                fmt.format(Locale.US, g.northing),
+                fmt.format(Locale.US, g.easting),
+                fmt.format(Locale.US, g.elevation),
+                attribute(p),
+            )
+            sb.append(row.joinToString(",") { escape(it) }).append("\r\n")
+        }
+        return Export(sb.toString(), ellipsoidOnly)
+    }
+
+    /** Code plus attributes, e.g. `VALVE Size=8in Material=Steel`. */
+    public fun attribute(p: SurveyPoint): String = buildList {
+        if (p.code.isNotBlank()) add(p.code.trim())
+        p.attributes.entries.sortedBy { it.key }.forEach { (k, v) -> if (v.isNotBlank()) add("$k=${v.trim()}") }
+    }.joinToString(" ")
 
     public val GEODETIC_HEADER: List<String> = listOf(
         "Name", "Latitude", "Longitude", "EllipsoidHeight_m", "Code",
         "HPrecision_m", "VPrecision_m", "Observations", "ObservedUTC",
     )
 
+    /** Geodetic CSV: latitude, longitude and ellipsoid height in the receiver's datum, metres. */
     public fun geodetic(points: List<SurveyPoint>): String {
         val sb = StringBuilder()
         sb.append(GEODETIC_HEADER.joinToString(",")).append("\r\n")
