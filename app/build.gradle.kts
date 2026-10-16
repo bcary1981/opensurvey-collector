@@ -37,6 +37,10 @@ licensee {
     allow("MIT")
     allow("BSD-2-Clause")
     allow("BSD-3-Clause")
+    // JitPack's generated POM has no <licenses>; the project's LICENSE.txt is MIT.
+    allowDependency("com.github.mik3y", "usb-serial-for-android", "3.11.0") {
+        because("MIT: https://github.com/mik3y/usb-serial-for-android/blob/master/LICENSE.txt")
+    }
     // Bundles the report so the About tab can list every library and its license.
     bundleAndroidAsset = true
 }

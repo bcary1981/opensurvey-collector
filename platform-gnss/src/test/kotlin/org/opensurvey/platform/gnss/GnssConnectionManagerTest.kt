@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.opensurvey.core.nmea.FixQuality
 import org.opensurvey.core.nmea.NmeaChecksum
+import org.opensurvey.core.nmea.receivers.CommandSet
 import org.opensurvey.platform.gnss.transport.GnssTransport
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
@@ -141,6 +142,55 @@ class GnssConnectionManagerTest {
         until(500) { fake.closed && !m.isRunning }
         delay(200) // nothing may republish after stop
         assertEquals(ConnectionState.Idle, m.connection.value)
+        scope.cancel()
+    }
+
+    @Test
+    fun `detects the receiver, configures Septentrio on the port its prompt names, and shows replies`() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val queue = LinkedBlockingQueue<ByteArray>()
+        val written = CopyOnWriteArrayList<String>()
+        val fake = object : GnssTransport {
+            @Volatile var closed = false
+            override val description = "fake septentrio"
+            override fun connect() = Unit
+            override fun read(buffer: ByteArray): Int {
+                while (true) {
+                    if (closed) throw IOException("closed")
+                    val c = queue.poll(20, TimeUnit.MILLISECONDS) ?: continue
+                    c.copyInto(buffer)
+                    return c.size
+                }
+            }
+            override fun write(bytes: ByteArray) {
+                val t = bytes.toString(Charsets.US_ASCII)
+                written += t
+                // The receiver answers the escape sequence with its prompt, without a newline.
+                if (t.contains("SSSSSSSSSS")) queue.put("\r\nBT01>".toByteArray())
+                else if (t.startsWith("sno")) queue.put("\$R: ${t.trim()}\r\n  NMEAOutput, Stream9\r\nBT01>".toByteArray())
+            }
+            override fun close() { closed = true }
+        }
+        queue.put(gga.toByteArray())
+        val m = GnssConnectionManager(scope, { fake }, config = fastConfig.copy(staleLinkTimeoutMillis = 5_000))
+        m.start()
+        until { m.receiver.value.hasPosition }
+        assertTrue(m.receiver.value.problems().any { it.startsWith("No GST") })
+
+        val result = m.configure(CommandSet.SEPTENTRIO, 5, save = true)
+        assertTrue(result.startsWith("Sent 4 "), result)
+        assertTrue(written.any { it == "sdio, BT01, auto, +NMEA\r" })
+        assertTrue(written.any { it == "sno, Stream9, BT01, GGA+GST+RMC, msec200\r" })
+        assertEquals(CommandSet.SEPTENTRIO, m.receiver.value.commands)
+        until { m.replies.value.any { it.startsWith("\$R: sno") } }
+        assertTrue("BT01>" in m.replies.value)
+        assertFalse(m.replies.value.any { it.startsWith("\$GNGGA") })
+
+        assertTrue(m.sendCommand("lif, Identification"))
+        assertEquals("lif, Identification\r\n", written.last())
+        assertEquals("This receiver has no public command set: use the maker's app (see the setup notes).", m.configure(CommandSet.NONE, 1, false))
+        m.stop()
+        assertEquals("Not connected.", m.configure(CommandSet.UBX, 1, false))
         scope.cancel()
     }
 }

@@ -22,16 +22,16 @@ Current state: Phase 3 (design data and instruments) done. A crew can connect a 
 | `:core-instruments` | Leica GeoCOM client (measure, orientation, turn to, ATR) and laser rangefinder parsing | No, pure Kotlin |
 | `:core-io` | Exchange formats: DXF R12 (a layer per code, 3D polylines, true arcs), LandXML 1.2 (CgPoints, lines, curves), KML, GeoJSON, and CSV point import in the common column orders | No, pure Kotlin |
 | `:platform-ntrip` | NTRIP v1/v2 client, source table, GGA uplink, RTCM 3 monitor; NTRIP server (base relay) and RTCM frame extraction | No, plain JVM |
-| `:platform-gnss` | Bluetooth SPP transport, `GnssConnectionManager`, raw logger, foreground `GnssService` owning the receiver link and NTRIP, `GnssHub` | Yes |
+| `:platform-gnss` | Receiver links (Bluetooth SPP, Bluetooth LE, USB, Wi-Fi/TCP, phone or vendor-app location), receiver recognition and one-tap NMEA setup, `GnssConnectionManager`, raw logger, foreground `GnssService` owning the receiver link and NTRIP, `GnssHub` | Yes |
 | `:data` | Room implementation of `JobStore`: one SQLite file per job, WAL + `synchronous=FULL`, append-only observations, epochs and keyed coordinates, soft deletes with history, rolling backups. Schema v2 (keyed points, check shots) migrates v1 files automatically | Yes |
-| `:app` | **Receiver**: connect, live solution, NTRIP, utility locator. **Map**: MapLibre with streets (OpenFreeMap) or USGS imagery/topo, job points, linework and rover; tap a point to stake it; save areas for offline use. **Measure**: jobs, coordinate system, feature library, code suggestions, attribute forms with photos, topo / check / continuous, locator readings, point actions (stake, edit, photo, delete), import, export and reports. **Stake**: point and line stakeout with bullseye and as-staked records. **COGO**: key in, inverse, bearing–distance, intersections, from-line, area, taped sides, volumes, site calibration. **Pipe Ledger**: tally, weld map, pipeline COGO, crew merges and reports ([docs/pipeline.md](docs/pipeline.md)). **Total station**: Leica GeoCOM setup, measure, stake. Receiver tab also holds the locator, laser and base relay | Yes |
+| `:app` | **Receiver**: connect by any link, recognise the make, switch its NMEA on, live solution, NTRIP, utility locator. **Map**: MapLibre with streets (OpenFreeMap) or USGS imagery/topo, job points, linework and rover; tap a point to stake it; save areas for offline use. **Measure**: jobs, coordinate system, feature library, code suggestions, attribute forms with photos, topo / check / continuous, locator readings, point actions (stake, edit, photo, delete), import, export and reports. **Stake**: point and line stakeout with bullseye and as-staked records. **COGO**: key in, inverse, bearing–distance, intersections, from-line, area, taped sides, volumes, site calibration. **Pipe Ledger**: tally, weld map, pipeline COGO, crew merges and reports ([docs/pipeline.md](docs/pipeline.md)). **Total station**: Leica GeoCOM setup, measure, stake. Receiver tab also holds the locator, laser and base relay | Yes |
 
 ## Build and run
 
 1. Open the folder in Android Studio Quail 4 (2026.1.4) or newer, which supports Android Gradle plugin 9.4. It creates `local.properties` with your SDK path.
 2. Let Gradle sync, then run `app` on a phone.
-3. Pair the receiver in Android Bluetooth settings first, then pick it in the app.
-4. Receiver setup: GGA, GST, GSA and RMC at 1 Hz; RTCM 3 accepted on its Bluetooth port; **antenna height set to 0 on the receiver** (the app applies the pole height itself and records it with every shot).
+3. Pick the receiver's make and how it's linked (Bluetooth, Bluetooth LE, USB, Wi-Fi or phone/vendor-app location). For Bluetooth, pair it in Android settings first. Brand-by-brand setup: [docs/receivers.md](docs/receivers.md).
+4. Receiver setup: GGA, GST, GSA and RMC at 1 Hz (for u-blox, Septentrio, Unicore, NovAtel, Hemisphere, Topcon/Sokkia and JAVAD receivers, **Receiver → Set up NMEA output** does this); RTCM 3 accepted on its Bluetooth port; **antenna height set to 0 on the receiver** (the app applies the pole height itself and records it with every shot).
 
 Without an Android SDK, only the JVM modules are included:
 
@@ -109,9 +109,9 @@ With a phone or emulator attached, the Room store's on-device tests:
 
 ## Test status
 
-238 JVM tests pass:
+248 JVM tests pass:
 
-- `:core-nmea` (36): framing, binary interleave, checksums, hemispheres, precision, multi-constellation, epoch pairing.
+- `:core-nmea` (45): framing, binary interleave, checksums, hemispheres, precision, multi-constellation, epoch pairing; receiver setup commands for every documented command set (UBX frames and VALSET checked byte by byte), make detection from the stream and Bluetooth names, phone locations as NMEA.
 - `:core-geodesy` (23): TM and LCC against PROJ, all State Plane zones in metres and EPSG feet, UTM, scale and convergence, geoid grids, site calibration, ITRF2014→NAD83(2011) against PROJ, custom projections.
 - `:core-cogo` (31): angle formats, every intersection, arcs and polylines, areas and subdivision, curve and triangle solutions, averaging, traverse adjustment, stakeout deltas, total station setup and reduction, resection (with and without distances), taped sides.
 - `:core-codes` (20): attribute validation, library rules, code parsing, linework and every control word, JSON round trip, CSV code lists, FXL import, DTDs refused, the shipped standard and pipeline libraries.
@@ -121,7 +121,7 @@ With a phone or emulator attached, the Room store's on-device tests:
 - `:core-design` (7): line–arc–line stationing, station/offset off every element and the ends, clothoid against the series solution, vertical curves, TIN elevations and exact volumes, surface against surface, LandXML import with spirals, pntRef and faces.
 - `:core-instruments` (5): GeoCOM requests, units, errors and warnings; laser sentences with and without checksum.
 - `:platform-ntrip` (31): protocol, chunked v2, source table, CRC-24Q, 1005/1006, full client sessions against a fake caster, NTRIP server (v1 and v2) and RTCM frame extraction.
-- `:platform-gnss` (4): connection manager with a fake transport.
+- `:platform-gnss` (5): connection manager with a fake transport, including recognising a Septentrio receiver, configuring it on the port its prompt names, and the command terminal.
 
 CI also builds the debug APK and runs Android lint on every push. Written but not yet run (they need a device or emulator): 9 on-device tests in `:data` (persistence across reopen, duplicate handling, soft delete, backup on close, job list rebuild, junk files left untouched, keyed points and check shots, point edits, v1→v3 migration).
 

@@ -6,8 +6,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
 
-    <!-- Android 12+: connect to paired receivers; scan is only used to cancel discovery
-         before connecting, never to derive location. -->
+    <!-- Android 12+: connect to receivers; scan finds Bluetooth LE receivers and cancels
+         discovery before a Classic connect, never to derive location. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission
         android:name="android.permission.BLUETOOTH_SCAN"
@@ -19,14 +19,30 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- NTRIP corrections over the phone's data connection. -->
+    <!-- NTRIP corrections over the phone's data connection, and receivers on Wi-Fi (TCP). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- A normal (install-time) permission that qualifies a TCP- or USB-only session for the
+         connectedDevice foreground type on Android 14+. -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+
+    <!-- "Phone or vendor app location": the phone's GNSS, or a maker's mock-location app
+         (Trimble Mobile Manager, Leica Zeno Connect…). Asked only when that link is chosen.
+         On Android 11 and lower, Bluetooth LE scans also need location. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+
+    <!-- Receivers on a USB OTG cable; the app still installs on phones without USB host. -->
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <application>
         <service
             android:name=".GnssService"
             android:exported="false"
-            android:foregroundServiceType="connectedDevice" />
+            android:foregroundServiceType="connectedDevice|location" />
     </application>
 </manifest>

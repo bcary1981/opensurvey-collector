@@ -18,13 +18,19 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.opensurvey.core.nmea.GgaMessage
 import org.opensurvey.core.nmea.GnssState
 import org.opensurvey.core.nmea.GnssStateAggregator
 import org.opensurvey.core.nmea.NmeaStreamParser
+import org.opensurvey.core.nmea.receivers.CommandSet
+import org.opensurvey.core.nmea.receivers.ReceiverDetector
+import org.opensurvey.core.nmea.receivers.ReceiverReport
+import org.opensurvey.core.nmea.receivers.ReceiverSetup
 import org.opensurvey.platform.gnss.transport.GnssTransport
 import java.io.IOException
 import kotlin.coroutines.coroutineContext
@@ -81,6 +87,15 @@ class GnssConnectionManager(
     private val _stats = MutableStateFlow(NmeaStreamParser.Stats(0, 0, 0, 0, 0))
     val stats: StateFlow<NmeaStreamParser.Stats> = _stats.asStateFlow()
 
+    private val _receiver = MutableStateFlow(ReceiverReport())
+    /** Who made the receiver and whether its NMEA has what survey work needs; reset per connection. */
+    val receiver: StateFlow<ReceiverReport> = _receiver.asStateFlow()
+
+    private val _replies = MutableStateFlow<List<String>>(emptyList())
+    /** Recent lines from the receiver that aren't standard NMEA: command replies, prompts, banners. */
+    val replies: StateFlow<List<String>> = _replies.asStateFlow()
+    private val replyLine = StringBuilder()
+
     /**
      * Every chunk of bytes as read from the receiver, before NMEA parsing (e.g. to relay a
      * base receiver's RTCM to a caster). Called on the read thread; must not block.
@@ -135,6 +150,65 @@ class GnssConnectionManager(
         }
     }
 
+    /** Sends one typed command line (a terminal), with the line ending most receivers accept. */
+    suspend fun sendCommand(text: String, ending: String = "\r\n"): Boolean {
+        if (text.isEmpty()) return false
+        addReply("> $text")
+        return sendToReceiver((text + ending).toByteArray(Charsets.US_ASCII))
+    }
+
+    /**
+     * Switches on the NMEA the app needs (GGA, GST, RMC at [rateHz]; GSA, GSV, ZDA at 1 Hz) with
+     * [set]'s documented commands, on the port the app is connected to. Returns what happened,
+     * in words. Septentrio first needs its command prompt, which names the port.
+     */
+    suspend fun configure(set: CommandSet, rateHz: Int, save: Boolean): String {
+        if (_connection.value !is ConnectionState.Connected) return "Not connected."
+        if (set == CommandSet.NONE) return "This receiver has no public command set: use the maker's app (see the setup notes)."
+        var port: String? = null
+        if (set == CommandSet.SEPTENTRIO) {
+            port = _receiver.value.septentrioPort
+            if (port == null) {
+                sendToReceiver(ReceiverSetup.SEPTENTRIO_WAKE.bytes)
+                port = withTimeoutOrNull(3_000) { receiver.first { it.septentrioPort != null } }?.septentrioPort
+            }
+            if (port == null) return "No Septentrio command prompt came back. Check that the port accepts commands (input: CMD) and try again."
+        }
+        val commands = ReceiverSetup.commands(set, rateHz, save, port)
+        for ((i, c) in commands.withIndex()) {
+            addReply("> ${c.label}")
+            if (!sendToReceiver(c.bytes)) return "The link dropped after ${i} of ${commands.size} commands."
+            delay(c.pauseMillis)
+        }
+        val where = port?.let { " on $it" } ?: ""
+        val saved = if (save) ", saved to the receiver" else " (until the receiver restarts)"
+        return "Sent ${commands.size} ${set.label} commands$where for $rateHz Hz$saved. Watch the sentence list below fill in."
+    }
+
+    private fun addReply(line: String) {
+        _replies.value = (_replies.value + line).takeLast(MAX_REPLIES)
+    }
+
+    /** Collects printable lines that aren't routine NMEA, for the terminal. */
+    private fun scanReplies(buf: ByteArray, n: Int) {
+        for (i in 0 until n) {
+            val c = (buf[i].toInt() and 0xFF)
+            // A Septentrio prompt ("COM1>") ends without a newline.
+            val prompt = c == '>'.code && PROMPT.matches(replyLine.trim())
+            if (c == 0x0D || c == 0x0A || prompt) {
+                if (prompt) replyLine.append('>')
+                val t = replyLine.toString().trim()
+                replyLine.setLength(0)
+                val readable = t.length >= 3 && t.all { it.code in 0x20..0x7E } && t.any { it.isLetter() }
+                if (readable && !ROUTINE.containsMatchIn(t)) addReply(t.take(200))
+            } else if (replyLine.length < 400) {
+                replyLine.append(if (c in 0x20..0x7E) c.toChar() else '\u0000')
+            } else {
+                replyLine.setLength(0)
+            }
+        }
+    }
+
     private suspend fun runLoop() {
         var failures = 0
         while (coroutineContext.isActive) {
@@ -181,6 +255,9 @@ class GnssConnectionManager(
     private suspend fun readUntilClosed(transport: GnssTransport) = coroutineScope {
         val parser = NmeaStreamParser(requireChecksum = config.requireChecksum)
         val aggregator = GnssStateAggregator()
+        val detector = ReceiverDetector(clockMillis)
+        _receiver.value = ReceiverReport()
+        replyLine.setLength(0)
         staleTimeout = false
         lastByteAt = clockMillis()
 
@@ -206,6 +283,8 @@ class GnssConnectionManager(
                 lastByteAt = now
                 rawLog?.write(buf, 0, n)
                 rawTap?.let { tap -> runCatching { tap(buf, 0, n) } }
+                _receiver.value = detector.feed(buf, 0, n)
+                scanReplies(buf, n)
                 val messages = parser.feed(buf, 0, n)
                 if (messages.isEmpty()) continue
                 ensureActive() // never publish after stop()
@@ -223,5 +302,12 @@ class GnssConnectionManager(
         } finally {
             watchdog.cancel()
         }
+    }
+
+    private companion object {
+        const val MAX_REPLIES = 40
+        /** Standard talker NMEA (\$GPGGA, \$GNRMC…): not interesting in a terminal. */
+        val ROUTINE = Regex("^\\$(GP|GN|GL|GA|GB|GQ|GI|BD)[A-Z]{3},")
+        val PROMPT = Regex("[A-Z]{2,4}\\d{1,2}")
     }
 }

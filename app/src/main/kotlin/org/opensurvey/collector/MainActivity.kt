@@ -23,9 +23,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -48,10 +45,9 @@ import org.opensurvey.collector.map.MapViewModel
 import org.opensurvey.collector.stakeout.StakeoutScreen
 import org.opensurvey.collector.stakeout.StakeoutViewModel
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -69,7 +65,7 @@ import org.opensurvey.platform.gnss.GnssHub
 import java.util.Locale
 
 /**
- * "Float" demo screen: pick a paired receiver, connect, start NTRIP, watch the solution go to float and fixed.
+ * Receiver screen: connect by Bluetooth, BLE, USB, Wi-Fi or phone location, start NTRIP, watch the solution go to float and fixed.
  * Placeholder UI until the map workspace lands; the readouts here become the bottom panel.
  */
 class MainActivity : ComponentActivity() {
@@ -146,9 +142,12 @@ private fun AppRoot() {
 @Composable
 private fun StatusScreen() {
     val context = LocalContext.current
-    var missing by remember { mutableStateOf(context.missingPermissions()) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        missing = context.missingPermissions()
+    // Notifications show the link while the screen is off; Bluetooth is asked for here too, so the
+    // other tabs (laser, locator, total station) can list paired devices. Other links ask as needed.
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+    LaunchedEffect(Unit) {
+        val missing = context.missingPermissions()
+        if (missing.isNotEmpty()) launcher.launch(missing.toTypedArray())
     }
     val connection by GnssHub.connection.collectAsStateWithLifecycle(ConnectionState.Idle)
     val gnss by GnssHub.gnss.collectAsStateWithLifecycle(GnssState())
@@ -162,13 +161,9 @@ private fun StatusScreen() {
             Text("Receiver", style = MaterialTheme.typography.headlineSmall)
             ConnectionBanner(connection)
 
-            when {
-                missing.any { it != Manifest.permission.POST_NOTIFICATIONS } -> {
-                    Text("Bluetooth permission is needed to talk to your receiver.")
-                    Button(onClick = { launcher.launch(requiredPermissions()) }) { Text("Grant permission") }
-                }
-                connection == ConnectionState.Idle -> DevicePicker(context.pairedDevices()) { address ->
-                    GnssHub.connect(context, address)
+            when (connection) {
+                ConnectionState.Idle -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                    org.opensurvey.collector.receiver.ConnectPanel()
                 }
                 else -> Column(
                     Modifier.verticalScroll(rememberScrollState()),
@@ -176,6 +171,7 @@ private fun StatusScreen() {
                 ) {
                     OutlinedButton(onClick = { GnssHub.disconnect(context) }) { Text("Disconnect") }
                     Readouts(gnss, stats)
+                    org.opensurvey.collector.receiver.ReceiverCard()
                     NtripPanel(gnss)
                     val devices = remember { context.pairedDevices().map { it.name to it.address } }
                     org.opensurvey.collector.locator.LocatorPanel(devices)
@@ -196,25 +192,6 @@ private fun ConnectionBanner(state: ConnectionState) {
         is ConnectionState.Waiting -> "Link lost (${state.reason}). Retrying in ${state.retryInMillis / 1000.0} s"
     }
     Text(text, style = MaterialTheme.typography.bodyMedium)
-}
-
-@Composable
-private fun DevicePicker(devices: List<PairedReceiver>, onConnect: (String) -> Unit) {
-    if (devices.isEmpty()) {
-        Text("No paired devices. Pair your receiver in Android Bluetooth settings first, then come back.")
-        return
-    }
-    Text("Paired devices", style = MaterialTheme.typography.titleMedium)
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(devices, key = { it.address }) { d ->
-            Card(onClick = { onConnect(d.address) }, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(d.name, fontWeight = FontWeight.SemiBold)
-                    Text(d.address, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-    }
 }
 
 private fun fixColor(q: FixQuality): Color = when (q) {

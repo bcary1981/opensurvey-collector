@@ -11,8 +11,9 @@ proprietary protocol, service or licence
 ## Where a free, open collector can win
 
 - **No licences, subscriptions or sign-in.** Works on any Android phone or tablet, fully offline.
-- **Any receiver.** Plain Bluetooth SPP + NMEA + RTCM, so Emlid, ArduSimple, CHC, South, Stonex, older Trimble
-  and Leica units all work without per-brand certification.
+- **Any receiver.** NMEA + RTCM over Bluetooth, Bluetooth LE, USB, Wi-Fi or a maker's mock-location app, so
+  Trimble, Leica, Topcon, Sokkia, Emlid, Septentrio, NovAtel, Hemisphere, CHC, South, Stonex and low-cost
+  u-blox/Unicore units all work without per-brand certification ([receivers.md](receivers.md)).
 - **Open data.** A job is one SQLite file with documented tables; every accepted epoch, antenna height and
   tolerance in force is kept. No proprietary job format to escape from.
 - **Verifiable maths.** Geodesy is tested against PROJ on every build (sub-micron); every COGO routine has
@@ -31,6 +32,9 @@ proprietary protocol, service or licence
 | Windows controllers | 🗓️ P5 | Compose Multiplatform desktop on the same `:core-*` modules |
 | Licences, subscriptions, sign-in | ➕ | None: GPL-3.0 app, Apache-2.0 libraries |
 | Any GNSS receiver over Bluetooth SPP | ✅ | `:platform-gnss` |
+| Bluetooth LE, USB (OTG) and Wi-Fi/TCP receivers | ✅ ➕ | BLE serial services (Nordic UART, u-blox SPS, Microchip, FFE0, generic); usb-serial-for-android (MIT); TCP client |
+| Receivers through the maker's app (mock location) | ✅ | Phone or vendor-app location as NMEA; autonomous only, so RTK styles refuse it |
+| Receiver recognition and NMEA output setup | ✅ ➕ | Make recognised from the stream; one-tap NMEA setup with the public command sets of u-blox, Septentrio, Unicore, NovAtel, Hemisphere and Topcon/JAVAD; command terminal |
 | Receiver emulator / simulated connection | 🗓️ P2 | Replay recorded raw NMEA logs as a transport (logs are already kept) |
 | Proprietary receiver functions (tilt/IMU, xFill, RTX, radio config) | ⛔ / 🗓️ | Only where a receiver documents its protocol (e.g. u-blox UBX, Septentrio SBF); otherwise use the receiver's web UI |
 | Total stations (conventional, robotic) | ✅ Leica GeoCOM · 🗓️ others | Backsight and resection setups, measure, turn-to-point stakeout; other makes as protocols are documented |

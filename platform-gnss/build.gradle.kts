@@ -24,6 +24,8 @@ dependencies {
     api(project(":platform-ntrip"))
     api(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.core.ktx)
+    // USB serial drivers (CDC-ACM, FTDI, CP210x, CH34x, PL2303). MIT.
+    implementation(libs.usb.serial.android)
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)

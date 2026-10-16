@@ -40,7 +40,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import org.opensurvey.core.nmea.GnssState
 import org.opensurvey.core.nmea.NmeaStreamParser
+import org.opensurvey.core.nmea.receivers.CommandSet
+import org.opensurvey.core.nmea.receivers.ReceiverReport
+import org.opensurvey.platform.gnss.transport.BleUartTransport
 import org.opensurvey.platform.gnss.transport.BluetoothSppTransport
+import org.opensurvey.platform.gnss.transport.GnssTransport
+import org.opensurvey.platform.gnss.transport.PhoneLocationTransport
+import org.opensurvey.platform.gnss.transport.ReceiverLink
+import org.opensurvey.platform.gnss.transport.TcpTransport
+import org.opensurvey.platform.gnss.transport.UsbSerialTransport
 import org.opensurvey.platform.ntrip.NtripClient
 import org.opensurvey.platform.ntrip.NtripConfig
 import org.opensurvey.platform.ntrip.NtripState
@@ -78,65 +86,93 @@ class GnssService : Service() {
                 return START_STICKY
             }
             ACTION_DISCONNECT -> {
-                prefs().edit().remove(KEY_ADDRESS).apply()
+                prefs().edit().remove(KEY_LINK).remove(KEY_ADDRESS).apply()
                 shutdown()
                 return START_NOT_STICKY
             }
             ACTION_CONNECT -> {
-                val address = intent?.getStringExtra(EXTRA_ADDRESS)
-                if (address == null) {
+                val link = ReceiverLink.decode(intent?.getStringExtra(EXTRA_LINK) ?: intent?.getStringExtra(EXTRA_ADDRESS))
+                if (link == null) {
                     shutdown()
                     return START_NOT_STICKY
                 }
-                prefs().edit().putString(KEY_ADDRESS, address).apply()
-                connect(address)
+                prefs().edit().putString(KEY_LINK, link.encode()).apply()
+                if (!connect(link)) return START_NOT_STICKY
             }
             else -> {
                 // Sticky restart after the process was killed: resume the last receiver.
-                val address = prefs().getString(KEY_ADDRESS, null)
-                if (address == null) {
+                val link = ReceiverLink.decode(prefs().getString(KEY_LINK, null) ?: prefs().getString(KEY_ADDRESS, null))
+                if (link == null) {
                     shutdown()
                     return START_NOT_STICKY
                 }
-                connect(address)
+                if (!connect(link)) return START_NOT_STICKY
             }
         }
         return START_STICKY
     }
 
-    private fun connect(address: String) {
-        if (!hasConnectPermission()) {
-            Log.w(TAG, "BLUETOOTH_CONNECT not granted; cannot start the receiver link")
+    /** Opens [link] under a foreground notification. False (and the service stops) if it can't start. */
+    private fun connect(link: ReceiverLink): Boolean {
+        val missing = GnssHub.missingPermissions(this, link)
+        if (missing.isNotEmpty()) {
+            Log.w(TAG, "Not granted: $missing; cannot start the receiver link")
             shutdown()
-            return
+            return false
         }
-        goForeground("Connecting to receiver…")
+        val factory = transportFactory(link) ?: run {
+            shutdown()
+            return false
+        }
+        try {
+            goForeground("Connecting to receiver…", link)
+        } catch (e: RuntimeException) {
+            // Android refuses some foreground types when started from the background.
+            Log.e(TAG, "Can't run in the foreground", e)
+            shutdown()
+            return false
+        }
 
         stopNtrip()
         manager?.stop()
         rawLogger?.close()
 
-        val adapter = getSystemService(BluetoothManager::class.java)?.adapter
-        if (adapter == null) {
-            Log.e(TAG, "No Bluetooth adapter on this device")
-            shutdown()
-            return
-        }
-        val device = adapter.getRemoteDevice(address)
-        val name = deviceName(device) ?: address
-
         val logDir = File(getExternalFilesDir(null) ?: filesDir, "rawlogs")
         val logger = RawNmeaLogger(logDir).also { rawLogger = it }
         val m = GnssConnectionManager(
             scope = scope,
-            transportFactory = { BluetoothSppTransport(adapter, device, name) },
+            transportFactory = factory,
             rawLog = logger,
         )
         manager = m
-        GnssHub.attach(m)
+        GnssHub.attach(m, link)
         m.start()
         observeForNotification(m)
         if (ntripStore.enabled) startNtrip()
+        return true
+    }
+
+    private fun transportFactory(link: ReceiverLink): (() -> GnssTransport)? = when (link) {
+        is ReceiverLink.Spp, is ReceiverLink.Ble -> {
+            val adapter = getSystemService(BluetoothManager::class.java)?.adapter
+            if (adapter == null) {
+                Log.e(TAG, "No Bluetooth adapter on this device")
+                null
+            } else {
+                val address = if (link is ReceiverLink.Spp) link.address else (link as ReceiverLink.Ble).address
+                val device = adapter.getRemoteDevice(address)
+                val name = deviceName(device) ?: address
+                val f: () -> GnssTransport = if (link is ReceiverLink.Spp) {
+                    { BluetoothSppTransport(adapter, device, name) }
+                } else {
+                    { BleUartTransport(this, device, name) }
+                }
+                f
+            }
+        }
+        is ReceiverLink.Tcp -> ({ TcpTransport(link.host, link.port) })
+        is ReceiverLink.Usb -> ({ UsbSerialTransport(this, link.key, link.baud) })
+        ReceiverLink.PhoneLocation -> ({ PhoneLocationTransport(this) })
     }
 
     /** Starts corrections with the saved caster settings. Needs a live receiver session. */
@@ -211,11 +247,13 @@ class GnssService : Service() {
 
     // --- Notification -------------------------------------------------------------------
 
-    private fun goForeground(text: String) {
+    private fun goForeground(text: String, link: ReceiverLink) {
         ensureChannel()
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-        } else 0
+        val type = when {
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.Q -> 0
+            link == ReceiverLink.PhoneLocation -> ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            else -> ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        }
         ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(text), type)
     }
 
@@ -259,11 +297,7 @@ class GnssService : Service() {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    private fun hasConnectPermission(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-            ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
-
-    @SuppressLint("MissingPermission") // only called after hasConnectPermission()
+    @SuppressLint("MissingPermission") // only called after the permission check in connect()
     private fun deviceName(device: android.bluetooth.BluetoothDevice): String? =
         runCatching { device.name }.getOrNull()
 
@@ -274,12 +308,16 @@ class GnssService : Service() {
         private const val CHANNEL_ID = "gnss_link"
         private const val NOTIFICATION_ID = 1001
         private const val PREFS = "gnss_service"
+        /** Before links had kinds: a Bluetooth address. Still read so an upgrade reconnects. */
         private const val KEY_ADDRESS = "last_receiver_address"
+        private const val KEY_LINK = "last_receiver_link"
         const val ACTION_CONNECT = "org.opensurvey.gnss.CONNECT"
         const val ACTION_DISCONNECT = "org.opensurvey.gnss.DISCONNECT"
         const val ACTION_NTRIP_START = "org.opensurvey.gnss.NTRIP_START"
         const val ACTION_NTRIP_STOP = "org.opensurvey.gnss.NTRIP_STOP"
         const val EXTRA_ADDRESS = "address"
+        /** A [ReceiverLink.encode] string. */
+        const val EXTRA_LINK = "link"
     }
 }
 
@@ -299,8 +337,22 @@ object GnssHub {
     val stats: Flow<NmeaStreamParser.Stats> =
         _manager.flatMapLatest { it?.stats ?: flowOf(NmeaStreamParser.Stats(0, 0, 0, 0, 0)) }
 
-    internal fun attach(m: GnssConnectionManager) { _manager.value = m }
-    internal fun detach() { _manager.value = null }
+    private val _link = MutableStateFlow<ReceiverLink?>(null)
+    /** The link the live session uses, or null without one. */
+    val link: StateFlow<ReceiverLink?> = _link.asStateFlow()
+
+    /** Who made the receiver and what its NMEA lacks; see [GnssConnectionManager.receiver]. */
+    val receiver: Flow<ReceiverReport> = _manager.flatMapLatest { it?.receiver ?: flowOf(ReceiverReport()) }
+    val replies: Flow<List<String>> = _manager.flatMapLatest { it?.replies ?: flowOf(emptyList()) }
+
+    internal fun attach(m: GnssConnectionManager, link: ReceiverLink) { _manager.value = m; _link.value = link }
+    internal fun detach() { _manager.value = null; _link.value = null }
+
+    /** Switches on the NMEA the app needs; see [GnssConnectionManager.configure]. */
+    suspend fun configure(set: CommandSet, rateHz: Int, save: Boolean): String =
+        _manager.value?.configure(set, rateHz, save) ?: "Not connected."
+
+    suspend fun sendCommand(text: String): Boolean = _manager.value?.sendCommand(text) ?: false
 
     private val _ntrip = MutableStateFlow<NtripClient?>(null)
     val ntripState: Flow<NtripState> = _ntrip.flatMapLatest { it?.state ?: flowOf(NtripState.Idle) }
@@ -325,16 +377,31 @@ object GnssHub {
     }
 
     /**
-     * Starts the session. Returns false (and starts nothing) without BLUETOOTH_CONNECT:
+     * Starts the session. Returns false (and starts nothing) without the link's permissions:
      * a foreground service that can't call startForeground() in time crashes the app.
      */
-    fun connect(context: Context, address: String): Boolean {
-        if (!hasConnectPermission(context)) return false
+    fun connect(context: Context, link: ReceiverLink): Boolean {
+        if (missingPermissions(context, link).isNotEmpty()) return false
         val intent = Intent(context, GnssService::class.java)
             .setAction(GnssService.ACTION_CONNECT)
-            .putExtra(GnssService.EXTRA_ADDRESS, address)
+            .putExtra(GnssService.EXTRA_LINK, link.encode())
         ContextCompat.startForegroundService(context, intent)
         return true
+    }
+
+    /** Bluetooth Classic by address, as before links had kinds. */
+    fun connect(context: Context, address: String): Boolean = connect(context, ReceiverLink.Spp(address))
+
+    /** Runtime permissions [link] needs that aren't granted yet (USB access is asked per device). */
+    fun missingPermissions(context: Context, link: ReceiverLink): List<String> {
+        fun lacks(p: String) = ContextCompat.checkSelfPermission(context, p) != PackageManager.PERMISSION_GRANTED
+        return when (link) {
+            is ReceiverLink.Spp, is ReceiverLink.Ble ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && lacks(Manifest.permission.BLUETOOTH_CONNECT)) listOf(Manifest.permission.BLUETOOTH_CONNECT) else emptyList()
+            ReceiverLink.PhoneLocation ->
+                if (lacks(Manifest.permission.ACCESS_FINE_LOCATION)) listOf(Manifest.permission.ACCESS_FINE_LOCATION) else emptyList()
+            is ReceiverLink.Tcp, is ReceiverLink.Usb -> emptyList()
+        }
     }
 
     fun hasConnectPermission(context: Context): Boolean =
