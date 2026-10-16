@@ -10,8 +10,8 @@ python3 website/build.py --site https://your-domain.example/ --contact you@your-
 ```
 
 This writes `website/public/`, ready to upload to any static host. `--site` sets canonical URLs,
-Open Graph tags, `sitemap.xml` and `robots.txt`; `--contact` puts your address on the legal pages
-(without it they point to GitHub issues).
+Open Graph tags, `sitemap.xml` and `robots.txt`; `--contact` sets the address on the legal pages
+(default bcary1981@gmail.com).
 
 ## Sign-ups
 

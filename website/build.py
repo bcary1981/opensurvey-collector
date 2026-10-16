@@ -149,7 +149,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--site", default=DEFAULT_SITE)
     ap.add_argument("--artifact")
-    ap.add_argument("--contact", help="email address for legal and privacy contact")
+    ap.add_argument("--contact", default="bcary1981@gmail.com", help="email address for legal and privacy contact")
     a = ap.parse_args()
     site = a.site if a.site.endswith("/") else a.site + "/"
     global CONTACT
