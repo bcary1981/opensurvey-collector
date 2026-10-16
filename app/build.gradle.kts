@@ -121,6 +121,7 @@ abstract class VerifyThirdPartyNoticesTask : DefaultTask() {
         val manual = manualNotices.get().asFile.list().orEmpty().toSet()
         val extractedIds = extracted.files.filter { it.name == "index.txt" }.flatMap { it.readLines() }.map { it.substringBeforeLast(':') }.toSet()
         val missing = sortedSetOf<String>()
+        val covers = sortedSetOf<String>()
         var count = 0
         for (report in licenseeReports.files.filter { it.name == "artifacts.json" }) {
             @Suppress("UNCHECKED_CAST")
@@ -134,7 +135,14 @@ abstract class VerifyThirdPartyNoticesTask : DefaultTask() {
                 val apacheOnly = spdx.isNotEmpty() && unknown.isEmpty() && spdx.all { it == "Apache-2.0" }
                 if (apacheOnly) continue // the Apache-2.0 text is bundled once; NOTICE files are extracted
                 val covered = "$group.txt" in manual || "${group}__$artifact.txt" in manual || "$group:$artifact" in extractedIds
-                if (!covered) missing += "$group:$artifact:${a["version"]} (${(spdx + unknown.map { "unknown" }).joinToString().ifEmpty { "no license" }})"
+                val how = when {
+                    "${group}__$artifact.txt" in manual -> "${group}__$artifact.txt"
+                    "$group.txt" in manual -> "$group.txt"
+                    "$group:$artifact" in extractedIds -> "its own LICENSE file"
+                    else -> null
+                }
+                if (how == null) missing += "$group:$artifact:${a["version"]} (${(spdx + unknown.map { "unknown" }).joinToString().ifEmpty { "no license" }})"
+                else covers += "$group:$artifact (${spdx.joinToString().ifEmpty { "unlisted" }}) by $how"
             }
         }
         if (count == 0) throw GradleException("No license report found; run the licensee task first.")
@@ -142,7 +150,11 @@ abstract class VerifyThirdPartyNoticesTask : DefaultTask() {
             "These libraries need their license text shipped in the app. Add the project's LICENSE file as " +
                 "app/src/main/assets/notices/licenses/<groupId>__<artifactId>.txt:\n" + missing.joinToString("\n"),
         )
-        logger.lifecycle("Third-party notices: all $count libraries covered.")
+        val summary = "All $count libraries covered: Apache-2.0 text bundled; ${extractedIds.size} libraries ship their own LICENSE/NOTICE files (copied in); non-Apache: " +
+            covers.joinToString("; ").ifEmpty { "none" }
+        logger.lifecycle("Third-party notices: $summary")
+        // Shown on the CI run page.
+        if (System.getenv("GITHUB_ACTIONS") == "true") println("::notice title=Third-party notices::" + summary.replace("%", "%25"))
     }
 }
 
