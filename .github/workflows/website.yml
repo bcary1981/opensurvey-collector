@@ -38,9 +38,11 @@ jobs:
           import re, pathlib, sys
           bad = []
           for page in pathlib.Path(".").glob("*.html"):
-              for href in re.findall(r'(?:href|src)="([^"#:?]+)', page.read_text()):
-                  target = pathlib.Path(href if not href.endswith("/") else href + "index.html")
-                  if href not in ("./",) and not target.exists():
+              for href in re.findall(r'(?:href|src)="([^"]+)"', page.read_text()):
+                  path = href.split("#")[0].split("?")[0]
+                  if not path or ":" in href or path == "./":
+                      continue  # in-page anchors, other sites, mail links, the home page
+                  if not pathlib.Path(path).exists():
                       bad.append(f"{page}: {href}")
           print("\n".join(bad) or "All local links resolve")
           sys.exit(1 if bad else 0)
