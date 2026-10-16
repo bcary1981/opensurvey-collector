@@ -98,7 +98,9 @@ def head(meta, site, path):
         for x in meta.get("jsonld", [])
     ).replace("{{SITE}}", site)
     robots = meta.get("robots", "index, follow, max-image-preview:large")
-    return f"""<title>{title}</title>
+    # The 404 page is served at whatever path was missing, so its links resolve from the site root.
+    base = f'<base href="{site}">\n' if path == "404.html" else ""
+    return f"""{base}<title>{title}</title>
 <meta name="description" content="{desc}">
 <meta name="robots" content="{robots}">
 <link rel="canonical" href="{url}">
@@ -176,7 +178,8 @@ def main():
     urls = "".join(
         f"  <url><loc>{site}{'' if n == 'index.html' else n}</loc><lastmod>{UPDATED}</lastmod>"
         f"<priority>{'1.0' if n == 'index.html' else '0.3'}</priority></url>\n"
-        for n, _ in built
+        for n, m in built
+        if "noindex" not in m.get("robots", "")
     )
     (OUT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'

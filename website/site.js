@@ -3,9 +3,9 @@
 
 // ---- Site settings: change these when the site goes live ----------------------------------
 const SITE = {
-  // Where sign-ups are sent. Any service that accepts a form POST works
-  // (Formspree, Basin, Getform, a Google Apps Script web app, your own endpoint).
-  // Leave empty on Netlify: the form posts to "/" and Netlify Forms stores it.
+  // Where sign-ups are sent: the Google Apps Script web app URL from website/forms/README.md
+  // (sign-ups land in a Google Sheet), or any service that accepts a form POST (Formspree,
+  // Basin, your own endpoint). Leave empty on Netlify: the form posts to "/" for Netlify Forms.
   formEndpoint: "",
   // Where the Android build is downloaded from after sign-up.
   downloadUrl: "https://github.com/bcary1981/opensurvey-collector/releases/latest",
@@ -102,12 +102,19 @@ const SITE = {
       try {
         const body = new URLSearchParams(data).toString();
         const url = SITE.formEndpoint || "/";
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-          body,
-        });
-        saved = res.ok;
+        if (url.startsWith("https://script.google.com/")) {
+          // Apps Script answers through a redirect the browser won't let the page read;
+          // a request that goes out without a network error has reached the sheet.
+          await fetch(url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
+          saved = true;
+        } else {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+            body,
+          });
+          saved = res.ok;
+        }
       } catch (_) {
         saved = false;
       }

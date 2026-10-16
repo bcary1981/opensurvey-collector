@@ -1,0 +1,63 @@
+# SPDX-FileCopyrightText: 2026 Brandon Cary
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Builds website/ and publishes it with GitHub Pages on every change to main.
+# One-time setup (repository settings): Pages → Source: "GitHub Actions", then the custom
+# domain. Set the repository variable SITE_URL to that domain (e.g. https://example.com/).
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: ["website/**", ".github/workflows/website.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: python3 website/build.py ${SITE_URL:+--site "$SITE_URL"}
+      - name: Check every page links only to pages that exist
+        run: |
+          cd website/public
+          python3 - <<'PY'
+          import re, pathlib, sys
+          bad = []
+          for page in pathlib.Path(".").glob("*.html"):
+              for href in re.findall(r'(?:href|src)="([^"#:?]+)', page.read_text()):
+                  target = pathlib.Path(href if not href.endswith("/") else href + "index.html")
+                  if href not in ("./",) and not target.exists():
+                      bad.append(f"{page}: {href}")
+          print("\n".join(bad) or "All local links resolve")
+          sys.exit(1 if bad else 0)
+          PY
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: website/public
+
+  deploy:
+    name: Publish to GitHub Pages
+    # Pages on a free plan needs a public repository; skip quietly until then.
+    if: ${{ !github.event.repository.private }}
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
