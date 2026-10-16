@@ -1,0 +1,5 @@
+Third-party notices
+
+Files marked with this identifier reproduce other projects' copyright and license notices
+exactly as those projects publish them, so that the notices travel with the software that
+includes their work. Each notice states its own terms; this project claims no rights in them.

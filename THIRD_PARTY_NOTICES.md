@@ -13,7 +13,23 @@ Approved without discussion: **Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause.**
 Main runtime dependencies today: Kotlin standard library, kotlinx.coroutines, AndroidX (Core,
 Activity, Lifecycle, Room), Jetpack Compose and Material 3 (all Apache-2.0); **MapLibre Native for
 Android** (BSD-2-Clause, includes native code) with its GeoJSON, Turf and gestures libraries (MIT /
-BSD), OkHttp and Timber (Apache-2.0).
+BSD), OkHttp and Timber (Apache-2.0); **usb-serial-for-android** (MIT, © 2011-2013 Google Inc.,
+© 2013 Mike Wakerly) for receivers on a USB cable, from JitPack.
+
+### How the notices ship
+
+MIT and BSD licenses, and Apache-2.0 NOTICE files, must travel with the app. The About tab shows:
+
+- the Apache License 2.0 text, which covers every Apache-2.0 library;
+- each MIT/BSD library's license with its copyright lines, kept in `app/src/main/assets/notices/licenses/`.
+  These include MapLibre Native for Android's own notice file, which covers the native C++ components
+  built into it (earcut, protozero, RapidJSON, Boost, geojson-vt and others) under BSD, ISC, MIT and
+  Boost licenses;
+- the LICENSE and NOTICE files that libraries ship inside their packages, copied into the APK at build
+  time.
+
+`./gradlew :app:verifyThirdPartyNotices`, run by CI, fails the build if a library licensed other than
+Apache-2.0 has no license text in the app.
 
 Map data is fetched at run time, never bundled, and each source's attribution is shown on the map:
 
@@ -29,7 +45,7 @@ themselves are defined by the U.S. National Geodetic Survey (NOAA Manual NOS NGS
 GEOID18 grids (also NGS, public domain) will be downloaded by users per area; none are bundled.
 
 Non-Maven components (native libraries, data grids, fonts) go in
-`app/src/main/assets/notices/third_party_extra.txt`. None yet.
+`app/src/main/assets/notices/third_party_extra.txt`. None yet (MapLibre's native code arrives through Maven and its notices are shipped as above).
 
 ## Component plan, benchmarked against Trimble Access's open-source credits
 

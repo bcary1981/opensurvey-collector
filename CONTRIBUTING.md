@@ -25,13 +25,19 @@ If you're unsure whether something is clean, ask before you write the code.
 - New dependencies must use an approved license (Apache-2.0, MIT, BSD-2/3). The build fails otherwise.
 - Anything else (MPL, LGPL, GPL, data licenses, custom terms) needs a project decision recorded in
   `THIRD_PARTY_NOTICES.md` before the change merges, including how its obligations are met.
+- MIT and BSD licenses require their copyright notice to ship with the app. If a new library doesn't
+  carry its LICENSE file inside its package, add the project's LICENSE as
+  `app/src/main/assets/notices/licenses/<groupId>__<artifactId>.txt` (or `<groupId>.txt` for a whole
+  group). `./gradlew :app:verifyThirdPartyNotices` (run by CI) fails until every such library is covered.
 - Native libraries, data grids and fonts aren't seen by the build check: add them to
   `app/src/main/assets/notices/third_party_extra.txt` in the same change.
 
 ## Your contribution's license
 
 Contributions are licensed under the license of the module they go into (inbound = outbound):
-Apache-2.0 for `:core-nmea`, `:core-geodesy`, `:core-survey`, `:platform-ntrip` and `tools/`; GPL-3.0-or-later for everything else.
+Apache-2.0 for `:core-nmea`, `:core-geodesy`, `:core-cogo`, `:core-codes`, `:core-survey`, `:core-io`, `:core-design`,
+`:core-instruments`, `:core-pipeline`, `:platform-ntrip`, `:platform-opus` and `tools/`; GPL-3.0-or-later for everything else
+(see `REUSE.toml`).
 New source files start with the SPDX header used in that module, and `reuse lint` must pass.
 
 ## Sign-off

@@ -16,11 +16,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -70,6 +74,26 @@ object Notices {
         }.sortedBy { it.name.lowercase() }
     }.getOrDefault(emptyList())
 
+    /**
+     * Full license texts and notices: the Apache License 2.0 (most libraries), each MIT/BSD
+     * library's own license (notices/licenses), and the LICENSE/NOTICE files that libraries ship
+     * inside themselves, collected at build time (notices/extracted).
+     */
+    fun texts(context: Context): List<Pair<String, String>> = buildList {
+        fun read(path: String) = runCatching { context.assets.open(path).bufferedReader().use { it.readText() } }.getOrNull()
+        for (f in context.assets.list("notices/licenses").orEmpty().sorted()) {
+            read("notices/licenses/$f")?.let { add(title(f) to it) }
+        }
+        for (f in context.assets.list("notices/extracted").orEmpty().filter { it != "index.txt" }.sorted()) {
+            read("notices/extracted/$f")?.let { add(it.lineSequence().first() to it.substringAfter("\n").trim()) }
+        }
+    }
+
+    private fun title(file: String) = when (file) {
+        "Apache-2.0.txt" -> "Apache License 2.0 (applies to the libraries listed as Apache-2.0)"
+        else -> file.removeSuffix(".txt").replace("__", ":")
+    }
+
     fun extra(context: Context): String =
         runCatching { context.assets.open(EXTRA_ASSET).bufferedReader().use { it.readText() } }.getOrDefault("")
 }
@@ -79,6 +103,7 @@ fun AboutScreen() {
     val context = LocalContext.current
     val libs by produceState(emptyList<LibraryNotice>()) { value = withContext(Dispatchers.IO) { Notices.libraries(context) } }
     val extra by produceState("") { value = withContext(Dispatchers.IO) { Notices.extra(context) } }
+    val texts by produceState(emptyList<Pair<String, String>>()) { value = withContext(Dispatchers.IO) { Notices.texts(context) } }
     val version = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
     }
@@ -123,7 +148,22 @@ fun AboutScreen() {
             Text("Other components", style = MaterialTheme.typography.titleMedium)
             Text(extra, style = MaterialTheme.typography.bodySmall)
         }
+
+        Text("License texts and notices", style = MaterialTheme.typography.titleMedium)
+        Text("The full license texts and copyright notices of the libraries in this app. Tap one to read it.", style = MaterialTheme.typography.bodySmall)
+        if (texts.isEmpty()) Text("License texts not found in this build.", color = MaterialTheme.colorScheme.error)
+        texts.forEach { (title, body) -> NoticeText(title, body) }
     }
+}
+
+@Composable
+private fun NoticeText(title: String, body: String) {
+    var open by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 6.dp)) {
+        Text((if (open) "▾ " else "▸ ") + title, fontWeight = FontWeight.SemiBold)
+        if (open) Text(body, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 14.sp)
+    }
+    HorizontalDivider()
 }
 
 private fun open(context: Context, url: String) {

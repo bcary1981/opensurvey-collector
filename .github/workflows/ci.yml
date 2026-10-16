@@ -46,7 +46,7 @@ jobs:
         run: ./gradlew --stacktrace :platform-gnss:testDebugUnitTest
 
       - name: Dependency license gate
-        run: ./gradlew --stacktrace :app:licensee
+        run: ./gradlew --stacktrace :app:licensee :app:verifyThirdPartyNotices
 
       # Compiler errors are repeated as annotations, so they show on the run summary.
       - name: Build debug APK

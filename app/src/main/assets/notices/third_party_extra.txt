@@ -2,4 +2,5 @@ Components not distributed through Maven are listed here with their license and 
 Every native library, data file or font added to the app must be added to this file in the
 same change (see CONTRIBUTING.md, "Licensing").
 
-None at this time.
+None at this time. The native code inside MapLibre Native comes with its Maven package; its
+components and their notices are reproduced in full under "License texts and notices".

@@ -33,3 +33,10 @@ path = ["app/src/main/assets/libraries/**"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Brandon Cary"
 SPDX-License-Identifier = "Apache-2.0"
+
+# Other projects' license and copyright notices, shipped in the app as their licenses require
+[[annotations]]
+path = ["app/src/main/assets/notices/licenses/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "The authors named in each notice"
+SPDX-License-Identifier = "LicenseRef-Third-Party-Notices"

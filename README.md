@@ -143,9 +143,13 @@ Copyright © 2026 Brandon Cary.
 
 | Part | License | Why |
 | --- | --- | --- |
-| `:core-nmea`, `:core-geodesy`, `:core-cogo`, `:core-codes`, `:core-survey`, `:platform-ntrip`, `:platform-opus`, `tools/` | [Apache-2.0](LICENSES/Apache-2.0.txt) | Reusable building blocks: any tool, open or commercial, can adopt our parsers and survey maths |
+| `:core-nmea`, `:core-geodesy`, `:core-cogo`, `:core-codes`, `:core-survey`, `:core-io`, `:core-design`, `:core-instruments`, `:core-pipeline`, `:platform-ntrip`, `:platform-opus`, `tools/`, the bundled feature libraries | [Apache-2.0](LICENSES/Apache-2.0.txt) | Reusable building blocks: any tool, open or commercial, can adopt our parsers and survey maths |
 | `:platform-gnss`, `:data`, `:app`, project files | [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt) | The collector itself stays free: anyone who ships a modified version must share its source |
 
 Every file carries an SPDX header or is covered by `REUSE.toml`; `reuse lint` passes. Apache-2.0 code can be
 used inside the GPL app, not the other way round, so code only moves from GPL modules into Apache modules
 with every author's agreement.
+
+Third-party libraries and what the project owes them are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The app carries
+every library's license text and copyright notices on its About tab, and the build fails if a library whose
+license needs its notice shipped (MIT, BSD) has none.
