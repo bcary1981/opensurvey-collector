@@ -193,7 +193,11 @@ private fun StylesSection(vm: GnssViewModel) {
     val active by vm.active.collectAsStateWithLifecycle()
     val editing by vm.editing.collectAsStateWithLifecycle()
     var original by remember { mutableStateOf<String?>(null) }
-    editing?.let { d -> return StyleEditor(vm, d, original) }
+    val draft = editing
+    if (draft != null) {
+        StyleEditor(vm, draft, original)
+        return
+    }
     Text("A survey style says how you work: RTK from a network or your own base by radio or internet, RTK with infill or logging, FastStatic, PPK, or static sessions for OPUS. Built-in styles are copied when you edit them.", style = MaterialTheme.typography.bodySmall)
     styles.forEach { s ->
         Card(Modifier.fillMaxWidth()) {
@@ -490,7 +494,13 @@ private fun ConvertCard(vm: GnssViewModel, setup: Setup) {
     var marker by remember { mutableStateOf("BASE") }
     SectionCard("Convert receiver logs to RINEX (u-blox)") {
         Text("The app saves everything the receiver sends. With raw output on (u-blox), those logs become a RINEX file OPUS accepts.", style = MaterialTheme.typography.bodySmall)
-        if (!open) { OutlinedButton(onClick = { open = true }) { Text("Choose logs") }; return@SectionCard }
+        if (!open) OutlinedButton(onClick = { open = true }) { Text("Choose logs") } else ConvertPicker(vm, setup, chosen, marker) { marker = it }
+    }
+}
+
+@Composable
+private fun ConvertPicker(vm: GnssViewModel, setup: Setup, chosen: MutableList<String>, marker: String, onMarker: (String) -> Unit) {
+    run {
         val logs = remember { vm.receiverLogs().take(30) }
         if (logs.isEmpty()) Text("No receiver logs yet.", style = MaterialTheme.typography.bodySmall)
         logs.forEach { f ->
@@ -499,7 +509,7 @@ private fun ConvertCard(vm: GnssViewModel, setup: Setup) {
                 Text("${f.name}  ${f.length() / 1024} KB", fontFamily = FontFamily.Monospace, fontSize = 12.sp)
             }
         }
-        OutlinedTextField(marker, { marker = it.take(20) }, Modifier.fillMaxWidth(), label = { Text("Marker (station) name") }, singleLine = true)
+        OutlinedTextField(marker, { onMarker(it.take(20)) }, Modifier.fillMaxWidth(), label = { Text("Marker (station) name") }, singleLine = true)
         Text("Uses the antenna and height from the Base / Static occupation pages: ${setup.antenna.ifBlank { "(no antenna)" }}, ${setup.height?.let { fmt(it.arpHeightMeters) + " m" } ?: "(no height)"}.", style = MaterialTheme.typography.bodySmall)
         Button(onClick = {
             val h = setup.height ?: return@Button vm.say("Enter the antenna height on the Base or Static occupation page.")
