@@ -90,10 +90,12 @@ abstract class ThirdPartyNoticesTask : DefaultTask() {
         out.deleteRecursively(); out.mkdirs()
         val wanted = Regex("""(?i)^(META-INF/)?[^/]*(LICENSE|LICENCE|NOTICE|COPYING)[^/]*$""")
         val index = StringBuilder()
+        var scanned = 0
         for (line in artifacts.get().sorted()) {
             val id = line.substringBefore('|')
             val file = File(line.substringAfter('|'))
             if (!file.isFile) continue
+            scanned++
             val found = runCatching {
                 ZipFile(file).use { zip ->
                     zip.entries().asSequence()
@@ -108,6 +110,7 @@ abstract class ThirdPartyNoticesTask : DefaultTask() {
             index.append(id).append('\n')
         }
         File(out, "index.txt").writeText(index.toString())
+        File(outputDir.get().asFile, "notices-scanned.txt").writeText(scanned.toString())
     }
 }
 
@@ -119,6 +122,7 @@ abstract class VerifyThirdPartyNoticesTask : DefaultTask() {
     @TaskAction
     fun verify() {
         val manual = manualNotices.get().asFile.list().orEmpty().toSet()
+        val scanned = extracted.files.filter { it.name == "notices-scanned.txt" }.sumOf { it.readText().trim().toIntOrNull() ?: 0 }
         val extractedIds = extracted.files.filter { it.name == "index.txt" }.flatMap { it.readLines() }.map { it.substringBeforeLast(':') }.toSet()
         val missing = sortedSetOf<String>()
         val covers = sortedSetOf<String>()
@@ -150,7 +154,7 @@ abstract class VerifyThirdPartyNoticesTask : DefaultTask() {
             "These libraries need their license text shipped in the app. Add the project's LICENSE file as " +
                 "app/src/main/assets/notices/licenses/<groupId>__<artifactId>.txt:\n" + missing.joinToString("\n"),
         )
-        val summary = "All $count libraries covered: Apache-2.0 text bundled; ${extractedIds.size} libraries ship their own LICENSE/NOTICE files (copied in); non-Apache: " +
+        val summary = "All $count libraries covered: Apache-2.0 text bundled; $scanned packages scanned, ${extractedIds.size} libraries ship their own LICENSE/NOTICE files (copied in); non-Apache: " +
             covers.joinToString("; ").ifEmpty { "none" }
         logger.lifecycle("Third-party notices: $summary")
         // Shown on the CI run page.
