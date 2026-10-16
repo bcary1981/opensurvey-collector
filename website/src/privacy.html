@@ -1,0 +1,108 @@
+<!--
+{
+  "title": "Privacy Policy | OpenSurvey Collector",
+  "description": "What the OpenSurvey Collector website collects when you sign up, and what the Android app does with your data: no account, no telemetry, jobs stay on your device."
+}
+-->
+<div class="doc-hero">
+  <div class="wrap">
+    <p class="eyebrow">Legal</p>
+    <h1>Privacy Policy</h1>
+    <p>Effective October 15, 2026</p>
+  </div>
+</div>
+<div class="wrap doc">
+  <nav aria-label="On this page">
+    <h2>On this page</h2>
+    <ol>
+      <li><a href="#website">The website</a></li>
+      <li><a href="#use">How we use sign-ups</a></li>
+      <li><a href="#cookies">Cookies and third parties</a></li>
+      <li><a href="#app">The app</a></li>
+      <li><a href="#connections">Network connections</a></li>
+      <li><a href="#permissions">App permissions</a></li>
+      <li><a href="#rights">Your choices and rights</a></li>
+      <li><a href="#security">Security and retention</a></li>
+      <li><a href="#children">Children</a></li>
+      <li><a href="#changes">Changes and contact</a></li>
+    </ol>
+  </nav>
+  <article class="prose">
+    <div class="summary">
+      <b>In short</b>
+      <p>The website collects only what you type into the sign-up form. The app has no account, no analytics and no ads, and it sends nothing about you to us. Your survey jobs stay on your device until you export them.</p>
+    </div>
+
+    <h2 id="website">1. What the website collects</h2>
+    <p>When you use the sign-up form, we receive:</p>
+    <ul>
+      <li>your name and email address;</li>
+      <li>your type of work and main receiver, if you choose them;</li>
+      <li>whether you ticked the box for update emails;</li>
+      <li>the time of sign-up and the page you signed up on.</li>
+    </ul>
+    <p>We do not ask for or want sensitive information. The form is processed by our form service provider, which stores the submission on our behalf.</p>
+
+    <h2 id="use">2. How we use sign-ups</h2>
+    <ul>
+      <li>To give you the download link.</li>
+      <li>If you opted in, to email release notes and project updates, about once a month.</li>
+      <li>To understand, in aggregate, which kinds of work and receivers to prioritize.</li>
+    </ul>
+    <p>We do not sell, rent or trade your information, and we do not share it for advertising. We use it under your consent (for emails) and our legitimate interest in running the project (for the download and planning).</p>
+
+    <h2 id="cookies">3. Cookies and third parties</h2>
+    <p>This website sets no cookies of its own and runs no analytics or advertising trackers. Two kinds of third parties see ordinary technical information, such as your IP address and browser, when you visit:</p>
+    <ul>
+      <li>the website's hosting provider, in its server logs;</li>
+      <li>Google Fonts, which serves the typefaces this site uses.</li>
+    </ul>
+    <p>Download links lead to GitHub, which has its own privacy policy.</p>
+
+    <h2 id="app">4. The OpenSurvey Collector app</h2>
+    <p>The app has no user account, no analytics, no advertising and no crash reporting service. It does not send your data or your location to us.</p>
+    <ul>
+      <li><b>Jobs</b> are stored on your device as one SQLite file each, with backups. They leave the device only when you export or share them.</li>
+      <li><b>Photos</b> you attach to points are taken with your device's camera app and kept with the job.</li>
+      <li><b>NTRIP passwords</b> are encrypted on the device with AES-256-GCM, using a key held in the Android Keystore.</li>
+      <li><b>Raw receiver logs</b> are kept on the device to help with troubleshooting, and are removed when you uninstall the app.</li>
+    </ul>
+
+    <h2 id="connections">5. Network connections the app makes</h2>
+    <p>The app only connects to the internet for features you turn on:</p>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Feature</th><th>Connects to</th><th>What is sent</th></tr></thead>
+        <tbody>
+          <tr><td>RTK corrections (NTRIP)</td><td>The caster you configure</td><td>Your caster username and password, and for VRS networks your approximate position (a GGA sentence), as the NTRIP protocol requires</td></tr>
+          <tr><td>Base station relay</td><td>The caster you configure</td><td>Your caster credentials and your base receiver's correction data</td></tr>
+          <tr><td>Street map</td><td>OpenFreeMap</td><td>Requests for the map tiles you view, which reveal the area you are looking at</td></tr>
+          <tr><td>Imagery and topo maps</td><td>USGS The National Map</td><td>Requests for the map tiles you view</td></tr>
+          <tr><td>Receivers on Wi-Fi</td><td>Your receiver's address</td><td>Receiver commands and corrections, on your local network</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Those services handle requests under their own privacy policies.</p>
+
+    <h2 id="permissions">6. App permissions</h2>
+    <ul>
+      <li><b>Nearby devices / Bluetooth</b>: to connect to GNSS receivers, lasers and locators, and to scan for Bluetooth LE receivers.</li>
+      <li><b>Location</b>: only when you choose "Phone or vendor app location" as the receiver link, and on Android 11 and earlier for Bluetooth LE scans.</li>
+      <li><b>Notifications</b>: to show the receiver connection while the screen is off.</li>
+      <li><b>USB</b>: asked per device when you connect a receiver by cable.</li>
+      <li><b>Internet</b>: for NTRIP corrections and map tiles.</li>
+    </ul>
+
+    <h2 id="rights">7. Your choices and rights</h2>
+    <p>You can unsubscribe from emails with the link in any email. You can ask us to see, correct or delete the details you gave us, and we will do so within 30 days. Depending on where you live (for example under the GDPR or California law), you may have further rights, such as to object to processing or to complain to a data protection authority. We do not sell or share personal information as those laws define it.</p>
+
+    <h2 id="security">8. Security and retention</h2>
+    <p>We keep sign-up details while you are on the update list, or for up to 24 months after sign-up if you did not opt in to emails, and then delete them. We limit access to them and use providers that protect data in transit and at rest. No method of storage or transmission is perfectly secure.</p>
+
+    <h2 id="children">9. Children</h2>
+    <p>This website and the app are made for professionals and are not directed to children under 16. We do not knowingly collect information from them. If you believe a child has signed up, contact us and we will delete it.</p>
+
+    <h2 id="changes">10. Changes and contact</h2>
+    <p>We will post any changes here with a new effective date, and announce material changes to people on the update list. For privacy questions or requests: {{CONTACT}}.</p>
+  </article>
+</div>

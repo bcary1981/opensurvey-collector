@@ -1,0 +1,380 @@
+<!--
+{
+  "title": "Free Open-Source GNSS RTK Survey App for Android | OpenSurvey",
+  "og_title": "OpenSurvey Collector: the free, open-source GNSS RTK data collector",
+  "description": "Free, open-source Android data collector for RTK GNSS surveying and GIS: built-in NTRIP client, coded topo, stakeout and COGO. A Trimble Access alternative.",
+  "faq": true,
+  "jsonld": [
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "OpenSurvey Collector",
+      "alternateName": "OpenSurvey",
+      "description": "Free, open-source GNSS RTK data collector for Android: NTRIP client, coded topo with feature attributes, stakeout, COGO, coordinate systems, map, exports and pipeline as-built tally.",
+      "applicationCategory": "BusinessApplication",
+      "applicationSubCategory": "Land surveying and GIS field data collection",
+      "operatingSystem": "Android 8.0 or later",
+      "isAccessibleForFree": true,
+      "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "url": "{{SITE}}",
+      "image": "{{SITE}}assets/og-image.png",
+      "author": { "@type": "Person", "name": "Brandon Cary" },
+      "featureList": [
+        "RTK GNSS positioning with fix-quality and precision checks",
+        "NTRIP v1 and v2 client with source table and GGA upload for VRS networks",
+        "Bluetooth, Bluetooth LE, USB and Wi-Fi receiver connections",
+        "One-tap NMEA setup for u-blox, Septentrio, Unicore, NovAtel, Hemisphere, Topcon and JAVAD receivers",
+        "Feature codes and attributes with FXL import, linework control codes and photos",
+        "Point, line, alignment and surface stakeout",
+        "COGO, traverse adjustment and site calibration",
+        "All SPCS 83 State Plane zones, UTM, GEOID18 and ITRF to NAD83",
+        "Exports to CSV, PNEZD, DXF, LandXML, KML and GeoJSON",
+        "Pipeline as-built tally and weld map"
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "OpenSurvey Collector",
+      "url": "{{SITE}}"
+    }
+  ]
+}
+-->
+<section class="hero" aria-labelledby="hero-title">
+  <canvas aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="hero-copy">
+      <p class="eyebrow"><span>Free</span><span class="sep">/</span><span>Open source</span><span class="sep">/</span><span>Android 8.0+</span></p>
+      <h1 id="hero-title">The free, open-source <em>GNSS RTK</em> data collector for surveyors</h1>
+      <p class="lede">OpenSurvey Collector connects to the receiver you already own, streams <strong>NTRIP corrections</strong> and collects coded topo, stakeout and pipeline as-builts to <strong>centimeter level</strong>. No license fee, no subscription, no account.</p>
+      <div class="badges" aria-label="Highlights">
+        <span>Works offline</span><span>Trimble, Leica, Topcon, Emlid, u-blox and more</span><span>Your data in open files</span>
+      </div>
+
+      <div class="lead" id="get">
+        <form id="lead-form" name="updates" method="post" data-netlify="true" netlify-honeypot="company_website" novalidate>
+          <input type="hidden" name="form-name" value="updates">
+          <div style="display:grid;gap:16px">
+            <div>
+              <h2>Get the app and release updates</h2>
+              <p class="sub">Early-access Android build. Tell us a little about your work so we build the right things next.</p>
+            </div>
+            <div class="fields">
+              <div class="field">
+                <label for="lead-name">Name</label>
+                <input id="lead-name" name="name" autocomplete="name" required maxlength="80">
+              </div>
+              <div class="field">
+                <label for="lead-email">Work email</label>
+                <input id="lead-email" name="email" type="email" autocomplete="email" required maxlength="120">
+              </div>
+              <div class="field">
+                <label for="lead-role">Your work</label>
+                <select id="lead-role" name="role" required>
+                  <option value="">Choose one</option>
+                  <option>Licensed land surveyor</option>
+                  <option>Party chief / field crew</option>
+                  <option>Survey technician / CAD</option>
+                  <option>GIS / field data collection</option>
+                  <option>Pipeline as-built / integrity</option>
+                  <option>Construction / engineering</option>
+                  <option>Agriculture / precision ag</option>
+                  <option>Student / educator</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="lead-receiver">Main receiver</label>
+                <select id="lead-receiver" name="receiver">
+                  <option value="">Choose one</option>
+                  <option>Trimble</option>
+                  <option>Leica</option>
+                  <option>Topcon / Sokkia</option>
+                  <option>Emlid Reach</option>
+                  <option>u-blox (ArduSimple, SparkFun)</option>
+                  <option>Unicore (UM980/UM982)</option>
+                  <option>Septentrio</option>
+                  <option>NovAtel / Tersus / ComNav</option>
+                  <option>Hemisphere / Geode / SXblue</option>
+                  <option>CHCNAV / South / Stonex</option>
+                  <option>JAVAD</option>
+                  <option>Other or none yet</option>
+                </select>
+              </div>
+              <label class="check full" for="lead-consent">
+                <input id="lead-consent" name="updates_opt_in" type="checkbox" value="yes">
+                <span>Email me release notes and updates, about once a month. Unsubscribe anytime.</span>
+              </label>
+              <p class="hp" aria-hidden="true"><label for="lead-hp">Company website</label><input id="lead-hp" name="company_website" tabindex="-1" autocomplete="off"></p>
+            </div>
+            <p class="form-error" id="lead-error" hidden>Something went wrong. Check your entries and try again.</p>
+            <button class="btn" type="submit">Get the download</button>
+            <p class="fine">Free forever under GPL-3.0. By signing up you agree to the <a href="terms.html">Terms of Use</a> and <a href="privacy.html">Privacy Policy</a>. We never sell your details.</p>
+          </div>
+        </form>
+        <div class="done" id="lead-done" hidden>
+          <p class="ok" tabindex="-1">You're on the list</p>
+          <p>Thanks for signing up. Here's the early-access build for Android 8.0 and later.</p>
+          <div class="row">
+            <a class="btn" data-download href="https://github.com/bcary1981/opensurvey-collector/releases/latest" rel="noopener">Download for Android</a>
+            <a class="btn ghost" data-source href="https://github.com/bcary1981/opensurvey-collector" rel="noopener">Source code</a>
+          </div>
+          <ol>
+            <li>Open the downloaded <span class="mono">.apk</span> on your phone or tablet.</li>
+            <li>Allow installs from your browser when Android asks.</li>
+            <li>Open the Receiver tab, pick your receiver's make and connect.</li>
+          </ol>
+          <p class="fine" id="lead-note" hidden>We couldn't record your sign-up just now, so you may not get update emails. The download works either way.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="device-col">
+      <div class="device" role="img" aria-label="The OpenSurvey Collector measure screen showing an RTK fixed solution with 0.028 ft horizontal precision">
+        <div class="screen">
+          <div class="bar"><span>JOB 2026-114 · TOPO</span><span>09:42</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="pill">RTK FIXED</span>
+            <span class="mono" style="font-size:.72rem;color:var(--screen-muted)">NTRIP · age 1.0 s</span>
+          </div>
+          <div class="sig">
+            <div><b>0.028</b><span>σH FT</span></div>
+            <div><b>0.046</b><span>σV FT</span></div>
+            <div><b>31</b><span>SATS</span></div>
+            <div><b>1.2</b><span>PDOP</span></div>
+          </div>
+          <dl class="readout">
+            <dt>N</dt><dd>1,704,215.384</dd>
+            <dt>E</dt><dd>3,142,887.912</dd>
+            <dt>Elev</dt><dd>5,281.406</dd>
+          </dl>
+          <div class="mono" style="font-size:.7rem;color:var(--screen-muted)">CO Central 0502 · US ft · NAVD88 (GEOID18)</div>
+          <div class="code-chip"><span><b>EP</b> edge of pavement</span><span>PT 1042</span></div>
+          <div class="actions"><span>MEASURE</span><span>STAKE</span></div>
+        </div>
+      </div>
+      <p class="device-cap">The Measure screen with an RTK fixed solution, State Plane grid coordinates and the next feature code ready to store.</p>
+    </div>
+  </div>
+</section>
+
+<section class="proof" aria-label="Project facts">
+  <div class="wrap">
+    <div><b class="mono">$0</b><span>License, subscription or seat fee</span></div>
+    <div><b class="mono">122</b><span>SPCS 83 State Plane zones, plus UTM</span></div>
+    <div><b class="mono">0.001 mm</b><span>Projection math agreement with PROJ</span></div>
+    <div><b class="mono">248</b><span>Automated tests on every build</span></div>
+  </div>
+</section>
+
+<section class="block" id="features" aria-labelledby="features-title">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Land surveying software, free</p>
+      <h2 id="features-title">Everything a survey crew uses in a day</h2>
+      <p>From the first control shot to the as-built report, OpenSurvey Collector covers the field workflow on an Android phone, tablet or rugged data collector.</p>
+    </div>
+    <div class="features">
+      <article class="feature">
+        <span class="tag">GNSS · RTK</span>
+        <h3>Centimeter-level RTK with a built-in NTRIP client</h3>
+        <p>Connect to any state RTN, VRS network or your own base. Shots are only accepted when the solution meets your tolerances.</p>
+        <ul><li>NTRIP v1 and v2, source table, GGA upload for VRS</li><li>RTK fixed, float and precision checks per epoch</li><li>Averaged, check and continuous shots</li></ul>
+      </article>
+      <article class="feature">
+        <span class="tag">GIS field data</span>
+        <h3>Feature codes, attributes and linework</h3>
+        <p>A free GIS mobile field data collector with real feature libraries. Bring your existing FXL or CSV code list.</p>
+        <ul><li>Typed attributes, pick lists, dates and photos</li><li>Control codes for start, end, close and curves</li><li>OpenSurvey Standard library with 266 codes</li></ul>
+      </article>
+      <article class="feature">
+        <span class="tag">Stakeout</span>
+        <h3>Stake points, lines, alignments and surfaces</h3>
+        <p>A bullseye view guides you in, and every staked point is recorded with its deltas.</p>
+        <ul><li>Station and offset from LandXML alignments</li><li>Cut and fill to a design surface</li><li>As-staked records and reports</li></ul>
+      </article>
+      <article class="feature">
+        <span class="tag">COGO</span>
+        <h3>COGO and site calibration in the field</h3>
+        <p>Compute what you need without going back to the office.</p>
+        <ul><li>Inverse, intersections, offsets and areas</li><li>Compass and transit traverse adjustment</li><li>Site calibration with residuals</li></ul>
+      </article>
+      <article class="feature">
+        <span class="tag">Coordinate systems</span>
+        <h3>State Plane, UTM and geoids, checked against PROJ</h3>
+        <p>Every SPCS 83 zone in meters or US survey feet, with combined factors.</p>
+        <ul><li>GEOID18 orthometric heights</li><li>ITRF2014/2020 to NAD83(2011)</li><li>Custom projections for local grids</li></ul>
+      </article>
+      <article class="feature">
+        <span class="tag">Map</span>
+        <h3>A live map that works without signal</h3>
+        <p>See points, linework and your rover over OpenStreetMap or USGS imagery and topo.</p>
+        <ul><li>Save map areas for offline use</li><li>Tap a point to stake it</li><li>Job points and linework by code</li></ul>
+      </article>
+      <article class="feature">
+        <span class="tag">Exports</span>
+        <h3>Open formats out of the box</h3>
+        <p>Hand the office files their software already reads.</p>
+        <ul><li>CSV and PNEZD point files</li><li>DXF with layers per code, LandXML 1.2</li><li>KML, GeoJSON, survey and stakeout reports</li></ul>
+      </article>
+      <article class="feature">
+        <span class="tag">Pipeline</span>
+        <h3>Pipe Ledger for pipeline as-builts</h3>
+        <p>Joint tally, weld map and as-built checks built into the collector.</p>
+        <ul><li>Joint and heat numbers, welder, X-ray</li><li>Cut pipe and PUP joints like 220-A</li><li>Depth of cover and crew merges</li></ul>
+      </article>
+      <article class="feature">
+        <span class="tag">Instruments</span>
+        <h3>Total stations, lasers, locators and bases</h3>
+        <p>One app for the other gear in the truck.</p>
+        <ul><li>Leica GeoCOM total stations</li><li>Laser rangefinder offsets and utility locator readings</li><li>Relay your base receiver to any NTRIP caster</li></ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="receivers" aria-labelledby="receivers-title">
+  <div class="wrap split">
+    <div style="display:grid;gap:20px;min-width:0">
+      <div class="head" style="margin-bottom:0">
+        <p class="eyebrow">Receiver support</p>
+        <h2 id="receivers-title">Works with the GNSS receiver you already own</h2>
+        <p>From a low-cost u-blox board to a top-end survey rover. If your receiver outputs NMEA, OpenSurvey Collector can use it, and the app recognizes most makes from the data they send.</p>
+      </div>
+      <div class="brands" aria-label="Receiver makes">
+        <span>Trimble</span><span>Leica</span><span class="cmd">Topcon</span><span class="cmd">Sokkia</span><span>Emlid Reach</span><span class="cmd">u-blox</span><span class="cmd">ArduSimple</span><span class="cmd">SparkFun RTK</span><span class="cmd">Unicore</span><span class="cmd">Septentrio</span><span class="cmd">NovAtel</span><span class="cmd">Hemisphere</span><span class="cmd">JAVAD</span><span>CHCNAV</span><span>South</span><span>Stonex</span><span>Bad Elf</span><span>EOS Arrow</span>
+      </div>
+      <div class="legend"><span><i class="cmd"></i>One-tap NMEA setup from the app</span><span><i></i>Guided setup in the maker's software</span></div>
+    </div>
+    <div class="links" aria-label="Connection types">
+      <div><b>Bluetooth</b><span>Most survey receivers. Retries other connection methods for older units.</span></div>
+      <div><b>Bluetooth LE</b><span>Low-cost RTK units with a BLE serial service, including Nordic UART and u-blox SPS.</span></div>
+      <div><b>USB</b><span>OTG cable to native USB or FTDI, CP210x, CH34x and PL2303 adapters.</span></div>
+      <div><b>Wi-Fi / TCP</b><span>Receivers that serve NMEA over their own hotspot, such as Emlid Reach.</span></div>
+      <div><b>Vendor app</b><span>The maker's mock-location app, for GIS-grade work with closed receivers.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="compare" aria-labelledby="compare-title">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Trimble Access alternative</p>
+      <h2 id="compare-title">An open-source alternative to commercial survey controllers</h2>
+      <p>Commercial field software such as Trimble Access is mature and well supported. OpenSurvey Collector is for crews who want the core workflow without per-seat licensing or a single-vendor lock-in.</p>
+    </div>
+    <div class="table-scroll">
+      <table class="compare">
+        <thead>
+          <tr><th scope="col"></th><th scope="col" class="us">OpenSurvey Collector</th><th scope="col">Typical commercial data collector software</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Cost</th><td class="us">Free for every crew and device</td><td>Per-device license or yearly subscription</td></tr>
+          <tr><th scope="row">Source code</th><td class="us">Open: GPL-3.0 app, Apache-2.0 survey libraries</td><td>Closed</td></tr>
+          <tr><th scope="row">Receivers</th><td class="us">Any NMEA receiver, from many makers</td><td>Usually the vendor's own receivers</td></tr>
+          <tr><th scope="row">Job data</th><td class="us">One open SQLite file per job, documented tables</td><td>Proprietary job formats</td></tr>
+          <tr><th scope="row">Hardware</th><td class="us">Any Android 8.0+ phone, tablet or rugged collector</td><td>Supported controllers and tablets</td></tr>
+          <tr><th scope="row">Account</th><td class="us">None, works fully offline</td><td>Often needed to activate licenses</td></tr>
+          <tr><th scope="row">Tilt / IMU, vendor services</th><td class="us">Planned where receivers document them</td><td>Yes, on the vendor's receivers</td></tr>
+          <tr><th scope="row">Support</th><td class="us">Community and GitHub issues</td><td>Dealer support and training</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="compare-note">Comparison of typical licensing and openness, not of any one product's feature list. Trimble Access is a trademark of Trimble Inc. OpenSurvey Collector is an independent project and is not affiliated with Trimble.</p>
+  </div>
+</section>
+
+<section class="block" id="pipe-ledger" aria-labelledby="pipe-title">
+  <div class="wrap split">
+    <div class="head" style="margin-bottom:0">
+      <p class="eyebrow">Pipe Ledger</p>
+      <h2 id="pipe-title">Pipeline as-builts that keep up with the tie-in crew</h2>
+      <p>Load the pipe tally, shoot welds with joint, heat, welder and X-ray numbers, and let the ledger check joint lengths and depth of cover as you go. Joints laid out of order and cut pipe are handled the way they happen in the ditch.</p>
+    </div>
+    <div class="ledger">
+      <table>
+        <caption>JOINT 220 cut 10.00 ft to fit at a tie-in; the remainder becomes PUP 220-A.</caption>
+        <thead><tr><th>Joint</th><th>Heat</th><th class="num">Length ft</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>219</td><td>H58812</td><td class="num">40.12</td><td>Welded W-218</td></tr>
+          <tr><td>220</td><td>H58812</td><td class="num">30.00</td><td>Cut from 40.00</td></tr>
+          <tr class="pup"><td>220-A</td><td>H58812</td><td class="num">10.00</td><td>PUP, in stock</td></tr>
+          <tr><td>247</td><td>H59034</td><td class="num">39.87</td><td>Laid out of order</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="data" aria-labelledby="data-title">
+  <div class="wrap split">
+    <div style="display:grid;gap:28px;min-width:0">
+      <div class="head" style="margin-bottom:0">
+        <p class="eyebrow">Defensible data</p>
+        <h2 id="data-title">Every shot carries its own evidence</h2>
+      </div>
+      <ul class="points">
+        <li><b>Raw epochs are kept</b><span>Every accepted epoch, its precision and the antenna height are stored with the point.</span></li>
+        <li><b>Edits leave a trail</b><span>Changing a point records when and why, and keeps the original. Nothing is silently overwritten.</span></li>
+        <li><b>Nothing is sent to us</b><span>No telemetry, no cloud account. Jobs are files on your device that you own and back up.</span></li>
+      </ul>
+    </div>
+    <div class="record" aria-label="Example point record"><span class="k">PT</span> 1042   <span class="c">EP</span>  edge of pavement
+<span class="k">N</span>  1,704,215.384  <span class="k">E</span> 3,142,887.912
+<span class="k">Z</span>  5,281.406 US ft  NAVD88 (GEOID18)
+<span class="f">RTK fixed</span> · 30 epochs · σH 0.028 · σV 0.046
+<span class="k">Rod</span> 6.562 ft · <span class="k">PDOP</span> 1.2 · <span class="k">sats</span> 31
+<span class="k">NTRIP</span> VRS_RTCM3 · 2026-10-14 09:42:11</div>
+  </div>
+</section>
+
+<section class="block" id="faq" aria-labelledby="faq-title">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Questions</p>
+      <h2 id="faq-title">Frequently asked questions</h2>
+    </div>
+    <div class="faq">
+      <details open>
+        <summary>Is OpenSurvey Collector really free?</summary>
+        <div class="a"><p>Yes. The app is free and open source under the GNU GPL-3.0, and its survey libraries are under Apache-2.0. There is no license fee, subscription, seat limit or account.</p></div>
+      </details>
+      <details>
+        <summary>Is it an open-source alternative to Trimble Access?</summary>
+        <div class="a"><p>It covers the core GNSS RTK field workflow that crews use commercial controllers for: NTRIP corrections, coded topo with attributes, stakeout, COGO, calibration and exports. It is an independent project, not affiliated with Trimble, and some vendor-specific features such as tilt compensation depend on what each receiver documents publicly.</p></div>
+      </details>
+      <details>
+        <summary>Which GNSS receivers does it work with?</summary>
+        <div class="a"><p>Any receiver that outputs NMEA over Bluetooth, Bluetooth LE, USB or Wi-Fi. That includes Trimble, Leica, Topcon, Sokkia, Emlid Reach, Septentrio, NovAtel, Hemisphere, CHCNAV, South, Stonex and u-blox or Unicore based receivers from ArduSimple and SparkFun. For u-blox, Septentrio, Unicore, NovAtel, Hemisphere, Topcon, Sokkia and JAVAD the app can switch the needed NMEA output on for you.</p></div>
+      </details>
+      <details>
+        <summary>Does it include an NTRIP client?</summary>
+        <div class="a"><p>Yes. It connects to NTRIP v1 and v2 casters, reads the source table, sends your position to VRS networks and forwards RTCM 3 corrections to the receiver. It can also relay your own base receiver to a caster.</p></div>
+      </details>
+      <details>
+        <summary>What accuracy can I expect?</summary>
+        <div class="a"><p>Accuracy comes from the receiver and corrections. With a survey-grade receiver on an RTK fixed solution, horizontal precision is typically one to two centimeters. The app shows the receiver's reported precision on every shot and refuses shots outside your tolerances.</p></div>
+      </details>
+      <details>
+        <summary>Does it work without cell service?</summary>
+        <div class="a"><p>Yes. Jobs, codes, COGO and stakeout work fully offline, and you can save map areas ahead of time. RTK corrections over NTRIP need a data connection, or your receiver can take corrections by radio from your own base.</p></div>
+      </details>
+      <details>
+        <summary>Which Android devices are supported?</summary>
+        <div class="a"><p>Android 8.0 or later on phones, tablets and rugged Android data collectors. Bluetooth is needed for most receivers; USB host support is needed for cable connections.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="cta" aria-labelledby="cta-title">
+  <div class="wrap">
+    <div>
+      <h2 id="cta-title">Put a free RTK data collector on your next job</h2>
+      <p>Sign up once to download the early-access build and hear about new releases.</p>
+    </div>
+    <a class="btn" href="#get">Get the app</a>
+  </div>
+</section>

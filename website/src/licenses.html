@@ -1,0 +1,79 @@
+<!--
+{
+  "title": "Licenses | OpenSurvey Collector",
+  "description": "OpenSurvey Collector's open-source licenses (GPL-3.0-or-later and Apache-2.0), the third-party libraries it uses and their licenses, and map data attributions."
+}
+-->
+<div class="doc-hero">
+  <div class="wrap">
+    <p class="eyebrow">Legal</p>
+    <h1>Licenses</h1>
+    <p>Updated October 15, 2026</p>
+  </div>
+</div>
+<div class="wrap doc">
+  <nav aria-label="On this page">
+    <h2>On this page</h2>
+    <ol>
+      <li><a href="#project">Project licenses</a></li>
+      <li><a href="#source">Getting the source</a></li>
+      <li><a href="#libraries">Third-party libraries</a></li>
+      <li><a href="#data">Map data and services</a></li>
+      <li><a href="#website">This website</a></li>
+      <li><a href="#policy">License policy</a></li>
+    </ol>
+  </nav>
+  <article class="prose">
+    <div class="summary">
+      <b>In short</b>
+      <p>You can use OpenSurvey Collector for any purpose, commercial work included, study and change it, and share it. If you distribute a changed version of the app, share its source under the same license.</p>
+    </div>
+
+    <h2 id="project">1. Project licenses</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Part</th><th>License</th><th>What it means</th></tr></thead>
+        <tbody>
+          <tr><td>Android app, its Android layers (receiver links, data store) and documentation</td><td><a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="noopener">GPL-3.0-or-later</a></td><td>Free to use, study, change and share. Distributed changes must stay open under the GPL.</td></tr>
+          <tr><td>Survey libraries: NMEA, geodesy, COGO, feature codes, survey, design, I/O, instruments, pipeline and NTRIP</td><td><a href="https://www.apache.org/licenses/LICENSE-2.0" rel="noopener">Apache-2.0</a></td><td>Usable in any software, open or closed, with attribution and the license notice.</td></tr>
+          <tr><td>Feature libraries (OpenSurvey Standard, OpenSurvey Pipeline)</td><td>Apache-2.0</td><td>Import them into other software, edit and share them.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Copyright &copy; 2026 Brandon Cary. Every file in the repository carries its copyright and license in machine-readable form (<a href="https://reuse.software/" rel="noopener">REUSE</a>).</p>
+
+    <h2 id="source">2. Getting the source</h2>
+    <p>The complete source code for every release, including the build scripts, is published in the project's <a data-source href="https://github.com/bcary1981/opensurvey-collector" rel="noopener">GitHub repository</a>. This is the corresponding source the GPL requires for each app build offered here.</p>
+
+    <h2 id="libraries">3. Third-party libraries in the app</h2>
+    <p>The app's About screen lists every library in the build with its license, generated at build time.</p>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Component</th><th>Used for</th><th>License</th></tr></thead>
+        <tbody>
+          <tr><td>Kotlin standard library</td><td>Language runtime</td><td>Apache-2.0</td></tr>
+          <tr><td>kotlinx.coroutines</td><td>Background work, receiver and NTRIP streams</td><td>Apache-2.0</td></tr>
+          <tr><td>AndroidX and Jetpack Compose (Core, Activity, Lifecycle, Compose UI, Material 3)</td><td>User interface</td><td>Apache-2.0</td></tr>
+          <tr><td>AndroidX Room</td><td>Job files (SQLite)</td><td>Apache-2.0</td></tr>
+          <tr><td>AndroidX ExifInterface</td><td>Photo metadata</td><td>Apache-2.0</td></tr>
+          <tr><td>MapLibre Native for Android</td><td>Map view</td><td>BSD-2-Clause</td></tr>
+          <tr><td>usb-serial-for-android</td><td>Receivers on a USB cable</td><td>MIT</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="data">4. Map data and services</h2>
+    <ul>
+      <li><b>OpenStreetMap</b>: street map data &copy; OpenStreetMap contributors, available under the <a href="https://opendatacommons.org/licenses/odbl/" rel="noopener">Open Database License</a>.</li>
+      <li><b>OpenFreeMap</b>: vector map tiles and styles, built with OpenMapTiles.</li>
+      <li><b>USGS The National Map</b>: imagery and topographic basemaps, courtesy of the U.S. Geological Survey. Works of the U.S. Government are in the public domain.</li>
+      <li><b>NGS geoid models</b> such as GEOID18, when you load them: courtesy of NOAA's National Geodetic Survey, in the public domain.</li>
+    </ul>
+
+    <h2 id="website">5. This website</h2>
+    <p>The website's code is part of the project and licensed under GPL-3.0-or-later. Its typefaces are Saira, Barlow and IBM Plex Mono, served by Google Fonts under the <a href="https://openfontlicense.org/" rel="noopener">SIL Open Font License 1.1</a>.</p>
+
+    <h2 id="policy">6. License policy</h2>
+    <p>The app's build fails if any library has a license other than Apache-2.0, MIT, BSD-2-Clause or BSD-3-Clause, so every component stays compatible with the GPL and free for commercial use. Receiver support is written from public documentation only; no vendor code, text or assets are used.</p>
+  </article>
+</div>

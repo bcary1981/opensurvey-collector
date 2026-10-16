@@ -13,7 +13,7 @@ SPDX-License-Identifier = "Apache-2.0"
 [[annotations]]
 path = [
     "app/**", "data/**", "platform-gnss/**",
-    "*.md", "docs/**", "*.kts", "gradle.properties", ".gitignore", ".gitattributes",
+    "*.md", "docs/**", "website/**", "*.kts", "gradle.properties", ".gitignore", ".gitattributes",
     "gradle/libs.versions.toml",
 ]
 precedence = "closest"
