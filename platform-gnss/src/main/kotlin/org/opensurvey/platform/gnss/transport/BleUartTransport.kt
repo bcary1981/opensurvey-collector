@@ -11,6 +11,7 @@ import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
 import android.os.Build
 import android.util.Log
@@ -127,7 +128,7 @@ class BleUartTransport(
                 val part = bytes.copyOfRange(off, minOf(bytes.size, off + chunk))
                 writeDone.drainPermits()
                 val ok = if (Build.VERSION.SDK_INT >= 33) {
-                    g.writeCharacteristic(c, part, type) == BluetoothGatt.GATT_SUCCESS
+                    g.writeCharacteristic(c, part, type) == BluetoothStatusCodes.SUCCESS
                 } else @Suppress("DEPRECATION") run {
                     c.writeType = type
                     c.value = part
