@@ -117,7 +117,9 @@ proprietary protocol, service or licence
 | Check point (compare against stored) | ✅ | Uses Inverse + tolerance |
 | Duplicate point tolerance and auto-average | 🔨 engine · 🗓️ P2 UI | |
 | Horizontal tilt offset / tilt-compensated points | ⛔ / 🗓️ | Needs IMU data the receiver publishes; supported where documented |
-| FastStatic / post-processed logging | 🗓️ P4 | Raw RINEX logging where the receiver streams raw data; process with RTKLIB (BSD-2) |
+| FastStatic / post-processed logging | ✅ styles · 🗓️ processing | FastStatic, PPK, RTK & infill and static styles with occupation timing; u-blox raw logs to RINEX in the app; process with OPUS or RTKLIB (BSD-2) |
+| OPUS submission from the field | ✅ ➕ | RINEX checked against OPUS rules, uploaded to OPUS-Static or OPUS-RS, solution email read back into a control point |
+| Survey styles (RTK radio / network / own base, infill, static) | ✅ | Editable styles with base options, radio settings sheet, logging and occupation rules |
 | Base station setup and own-base corrections | ✅ ➕ | Phone relays the base receiver's RTCM to any NTRIP caster (v1 or v2) |
 | NMEA output, mock location for other apps | 🗓️ P2 | |
 | Data quality graph | 🗓️ P3 | Precision / satellites over time from stored epochs |

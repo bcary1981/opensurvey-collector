@@ -311,6 +311,8 @@ Write these in plain English. Give each a "Last updated / Effective October 15, 
   | Street map | OpenFreeMap | Tile requests |
   | Imagery and topo | USGS The National Map | Tile requests |
   | Wi-Fi receivers | The receiver's local address | Receiver commands and corrections |
+  | OPUS upload | NOAA National Geodetic Survey | The chosen data file, the email for the solution, antenna type and height |
+  | Antenna list | NOAA National Geodetic Survey | A request for the public antenna calibration list |
 
 - **Permissions:**
   - Nearby devices / Bluetooth;

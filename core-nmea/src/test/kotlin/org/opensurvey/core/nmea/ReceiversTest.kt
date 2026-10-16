@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.opensurvey.core.nmea.receivers.BaseConfig
+import org.opensurvey.core.nmea.receivers.BaseSetup
 import org.opensurvey.core.nmea.receivers.CommandSet
 import org.opensurvey.core.nmea.receivers.LocationFix
 import org.opensurvey.core.nmea.receivers.LocationNmea
@@ -138,5 +140,75 @@ class LocationNmeaTest {
         assertTrue(s.precisionMatchesEpoch)
         assertEquals(java.time.LocalDate.of(2026, 10, 15), s.date)
         assertEquals(21, s.satellitesUsed)
+    }
+}
+
+class BaseSetupTest {
+    /** Decodes a CFG-VALSET frame's key/value pairs (sign-extended by key size). */
+    private fun valset(frame: ByteArray): Map<Long, Long> {
+        val p = frame.copyOfRange(6 + 4, frame.size - 2)
+        val out = LinkedHashMap<Long, Long>()
+        var i = 0
+        while (i < p.size) {
+            val key = (0 until 4).fold(0L) { acc, k -> acc or ((p[i + k].toLong() and 0xFF) shl (8 * k)) }
+            i += 4
+            val size = when (((key ushr 28) and 0x7).toInt()) { 1, 2 -> 1; 3 -> 2; 4 -> 4; else -> 8 }
+            var v = (0 until size).fold(0L) { acc, k -> acc or ((p[i + k].toLong() and 0xFF) shl (8 * k)) }
+            val bits = size * 8
+            if (bits < 64 && (v shr (bits - 1)) and 1L == 1L) v -= 1L shl bits
+            out[key] = v
+            i += size
+        }
+        return out
+    }
+
+    @Test fun `u-blox fixed base puts the ARP in 1e-7 degrees plus remainder and RTCM on the radio port`() {
+        val c = BaseConfig(latitude = -33.123456789, longitude = 151.987654321, ellipsoidHeight = 45.6789, port = "UART2", save = false)
+        val cmd = BaseSetup.commands(CommandSet.UBX, c).single()
+        assertEquals(0x03, cmd.bytes[7].toInt())
+        val kv = valset(cmd.bytes)
+        assertEquals(2L, kv[0x20030001L]) // fixed
+        assertEquals(1L, kv[0x20030002L]) // lat/lon/height
+        assertEquals(-331234567L, kv[0x40030009L]); assertEquals(-89L, kv[0x2003000cL])
+        assertEquals(1519876543L, kv[0x4003000aL]); assertEquals(21L, kv[0x2003000dL])
+        assertEquals(4567L, kv[0x4003000bL]); assertEquals(89L, kv[0x2003000eL])
+        assertEquals(1L, kv[0x10760004L]) // RTCM out on UART2 only
+        assertNull(kv[0x10740004L])
+        assertEquals(10L, kv[0x209102bfL]) // 1006 sent as 1005 every 10 epochs on UART2
+        assertEquals(1L, kv[0x20910360L]) // 1074 every epoch on UART2
+        assertNull(kv[0x2091035fL])
+        val svin = valset(BaseSetup.commands(CommandSet.UBX, BaseConfig(surveyInSeconds = 120, surveyInAccuracyMeters = 0.5, port = "current")).single().bytes)
+        assertEquals(1L, svin[0x20030001L]); assertEquals(120L, svin[0x40030010L]); assertEquals(5000L, svin[0x40030011L])
+        assertEquals(1L, svin[0x10740004L]); assertEquals(1L, svin[0x10780004L])
+        val raw = valset(BaseSetup.ubxRawOutput("USB", 15.0).bytes)
+        assertEquals(15000L, raw[0x30210001L]); assertEquals(1L, raw[0x209102a7L]); assertEquals(1L, raw[0x20910234L])
+    }
+
+    @Test fun `Septentrio and Unicore bases follow the documented syntax`() {
+        val c = BaseConfig(latitude = 39.5, longitude = -105.25, ellipsoidHeight = 1600.1234, stationId = 496, antennaCode = "TRM115000.00 NONE")
+        val sep = BaseSetup.commands(CommandSet.SEPTENTRIO, c).map { it.label }
+        assertEquals("setAntennaOffset, Main, 0, 0, 0, \"TRM115000.00 NONE\"", sep[0])
+        assertEquals("setStaticPosGeodetic, Geodetic1, 39.500000000, -105.250000000, 1600.1234", sep[1])
+        assertEquals("setPVTMode, Static, , Geodetic1", sep[2])
+        assertTrue("setRTCMv3Output, COM2, RTCM1006+RTCM1033+RTCM1074+RTCM1084+RTCM1094+RTCM1124" in sep)
+        assertTrue("setDataInOut, COM2, , +RTCMv3" in sep)
+        assertEquals("eccf, Current, Boot", sep.last())
+        assertThrows(IllegalArgumentException::class.java) { BaseSetup.commands(CommandSet.SEPTENTRIO, c.copy(port = "current")) }
+        assertEquals("setDataInOut, BT01, , +RTCMv3", BaseSetup.commands(CommandSet.SEPTENTRIO, c.copy(port = "current"), "BT01").first { it.label.startsWith("setDataInOut") }.label)
+
+        val uni = BaseSetup.commands(CommandSet.UNICORE, c.copy(rateHz = 2)).map { it.label }
+        assertEquals("MODE BASE 496 -1296596.7444 -4755861.7926 4036321.3231", uni[0])
+        assertTrue("RTCM1006 COM2 10" in uni && "RTCM1074 COM2 0.5" in uni && "RTCM1230 COM2 10" in uni)
+        assertEquals("SAVECONFIG", uni.last())
+        assertEquals("MODE BASE 0 TIME 300", BaseSetup.commands(CommandSet.UNICORE, BaseConfig()).first().label)
+        assertThrows(IllegalArgumentException::class.java) { BaseSetup.commands(CommandSet.UNICORE, c.copy(port = "current")) }
+        assertThrows(IllegalArgumentException::class.java) { BaseSetup.commands(CommandSet.NOVATEL, c) }
+    }
+
+    @Test fun `ECEF from geodetic matches the ellipsoid axes`() {
+        val (x, y, z) = BaseSetup.ecef(0.0, 0.0, 0.0)
+        assertEquals(6_378_137.0, x, 1e-6); assertEquals(0.0, y, 1e-6); assertEquals(0.0, z, 1e-6)
+        assertEquals(6_356_752.314140, BaseSetup.ecef(90.0, 0.0, 0.0).third, 1e-5)
+        assertEquals(6_378_237.0, BaseSetup.ecef(0.0, 90.0, 100.0).second, 1e-6)
     }
 }

@@ -100,7 +100,7 @@ private fun Context.pairedDevices(): List<PairedReceiver> {
         .sortedBy { it.name.lowercase() }
 }
 
-private enum class Screen(val label: String) { RECEIVER("Receiver"), MAP("Map"), MEASURE("Measure"), STAKE("Stake"), COGO("COGO"), PIPE("Pipe Ledger"), TS("Total station"), ABOUT("About") }
+private enum class Screen(val label: String) { RECEIVER("Receiver"), MAP("Map"), MEASURE("Measure"), STAKE("Stake"), COGO("COGO"), PIPE("Pipe Ledger"), GNSS("Base & OPUS"), TS("Total station"), ABOUT("About") }
 
 @Composable
 private fun AppRoot() {
@@ -112,6 +112,7 @@ private fun AppRoot() {
     val mapVm: MapViewModel = viewModel()
     val tsVm: org.opensurvey.collector.instruments.TotalStationViewModel = viewModel()
     val pipeVm: org.opensurvey.collector.pipeline.PipelineViewModel = viewModel()
+    val gnssVm: org.opensurvey.collector.gnss.GnssViewModel = viewModel()
     val context = LocalContext.current
     val stake: (String) -> Unit = { name ->
         JobSession.stakeTarget.value = name
@@ -131,6 +132,7 @@ private fun AppRoot() {
                 Screen.STAKE -> StakeoutScreen(stakeVm)
                 Screen.COGO -> CogoScreen(cogoVm)
                 Screen.PIPE -> org.opensurvey.collector.pipeline.PipelineScreen(pipeVm)
+                Screen.GNSS -> org.opensurvey.collector.gnss.GnssScreen(gnssVm)
                 Screen.TS -> org.opensurvey.collector.instruments.TotalStationScreen(tsVm, remember(tab) { context.pairedDevices().map { it.name to it.address } })
                 Screen.ABOUT -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
                     AboutScreen()

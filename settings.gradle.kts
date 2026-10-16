@@ -35,6 +35,7 @@ include(":core-design")
 include(":core-instruments")
 include(":core-pipeline")
 include(":platform-ntrip")
+include(":platform-opus")
 
 // Android modules are only included when an Android SDK is available, so CI
 // jobs and contributors without the SDK can still build and test the core.

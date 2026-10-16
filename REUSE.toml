@@ -4,7 +4,7 @@ SPDX-PackageDownloadLocation = "https://github.com/bcary1981/opensurvey-collecto
 
 # Reusable libraries: Apache-2.0
 [[annotations]]
-path = ["core-nmea/**", "core-geodesy/**", "core-cogo/**", "core-codes/**", "core-survey/**", "core-io/**", "core-design/**", "core-instruments/**", "core-pipeline/**", "platform-ntrip/**", "tools/**"]
+path = ["core-nmea/**", "core-geodesy/**", "core-cogo/**", "core-codes/**", "core-survey/**", "core-io/**", "core-design/**", "core-instruments/**", "core-pipeline/**", "platform-ntrip/**", "platform-opus/**", "tools/**"]
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Brandon Cary"
 SPDX-License-Identifier = "Apache-2.0"
