@@ -4,6 +4,11 @@
 """Builds the static website into website/public/.
 
     python3 website/build.py [--site https://your.domain/] [--artifact OUTDIR]
+    python3 website/build.py --php [--site https://your.domain/] [--zip FILE]
+
+--php adds the files for PHP web hosting (GoDaddy cPanel and similar) from server/: the sign-up
+handler, .htaccess, and a one-time setup.php. Without --site, pages are built with a placeholder
+address that setup.php replaces with the real domain once the site is uploaded.
 
 Pages are written from src/*.html (each starts with a JSON front-matter comment) inside one
 shared header and footer, with canonical URLs, Open Graph tags, a sitemap and robots.txt.
@@ -15,13 +20,16 @@ import datetime as dt
 import json
 import pathlib
 import re
+import secrets
 import shutil
+import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE / "src"
 OUT = HERE / "public"
 DEFAULT_SITE = "https://bcary1981.github.io/opensurvey-collector/"
-UPDATED = "2026-10-15"
+PLACEHOLDER_SITE = "https://opensurvey-site.invalid/"
+UPDATED = "2026-10-16"
 FONTS = (
     "https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&"
     "family=IBM+Plex+Mono:wght@400;500;600&family=Saira:wght@600;650;700;800&display=swap"
@@ -37,7 +45,8 @@ HEADER = """<a class="skip" href="#main">Skip to content</a>
     <nav class="site-nav" aria-label="Main">
       <a class="opt" href="./#features">Features</a>
       <a class="opt" href="./#receivers">Receivers</a>
-      <a class="opt" href="./#compare">Compare</a>
+      <a class="opt" href="opus.html">OPUS</a>
+      <a class="opt" href="get-started.html">Get started</a>
       <a class="opt" href="./#faq">FAQ</a>
       <a class="btn small" href="./#get">Get the app</a>
     </nav>
@@ -59,6 +68,8 @@ FOOTER = """<footer class="site-footer">
         <li><a href="./#features">Features</a></li>
         <li><a href="./#receivers">Supported receivers</a></li>
         <li><a href="./#pipe-ledger">Pipe Ledger</a></li>
+        <li><a href="opus.html">Static data &amp; OPUS</a></li>
+        <li><a href="get-started.html">Get started</a></li>
         <li><a href="./#get">Download</a></li>
         <li><a data-source href="https://github.com/bcary1981/opensurvey-collector" rel="noopener">Source code</a></li>
       </ul>
@@ -87,6 +98,37 @@ def faq_jsonld(body):
         text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", a)).strip()
         items.append({"@type": "Question", "name": q.strip(), "acceptedAnswer": {"@type": "Answer", "text": text}})
     return {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": items}
+
+
+def howto_jsonld(body, name):
+    """HowTo structured data from the page's own <ol class="howto"> steps."""
+    steps = []
+    for block in re.findall(r'<ol class="howto[^"]*">(.*?)</ol>', body, re.S):
+        for title, text in re.findall(r"<li[^>]*>\s*<h3>(.*?)</h3>\s*<p>(.*?)</p>", block, re.S):
+            clean = lambda t: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t)).replace("&amp;", "&").strip()
+            steps.append({"@type": "HowToStep", "name": clean(title), "text": clean(text)})
+    return {"@context": "https://schema.org", "@type": "HowTo", "name": name, "step": steps}
+
+
+def breadcrumb_jsonld(site, path, title):
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Home", "item": site},
+        {"@type": "ListItem", "position": 2, "name": title, "item": site + path},
+    ]}
+
+
+def enrich(meta, body, site, path):
+    """Adds the structured data each page earns from its own content."""
+    meta = dict(meta)
+    ld = list(meta.get("jsonld", []))
+    if meta.get("faq"):
+        ld.append(faq_jsonld(body))
+    if meta.get("howto"):
+        ld.append(howto_jsonld(body, meta["howto"]))
+    if path not in ("index.html", "404.html"):
+        ld.append(breadcrumb_jsonld(site, path, meta["title"].split(" | ")[0].split(":")[0].strip()))
+    meta["jsonld"] = ld
+    return meta
 
 
 def head(meta, site, path):
@@ -149,10 +191,15 @@ def read(src):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--site", default=DEFAULT_SITE)
+    ap.add_argument("--site", help=f"the site's public address (default {DEFAULT_SITE})")
     ap.add_argument("--artifact")
     ap.add_argument("--contact", default="bcary1981@gmail.com", help="email address for legal and privacy contact")
+    ap.add_argument("--php", action="store_true", help="add the PHP hosting files (GoDaddy and other cPanel hosts)")
+    ap.add_argument("--zip", help="also pack the built site into this zip file")
     a = ap.parse_args()
+    if a.php and a.site is None:
+        a.site = PLACEHOLDER_SITE
+    a.site = a.site or DEFAULT_SITE
     site = a.site if a.site.endswith("/") else a.site + "/"
     global CONTACT
     if a.contact:
@@ -170,8 +217,7 @@ def main():
     built = []
     for src in pages:
         meta, body = read(src)
-        if meta.get("faq"):
-            meta.setdefault("jsonld", []).append(faq_jsonld(body))
+        meta = enrich(meta, body, site, src.name)
         (OUT / src.name).write_text(page(meta, body, site, src.name), encoding="utf-8")
         built.append((src.name, meta))
 
@@ -188,17 +234,38 @@ def main():
     )
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {site}sitemap.xml\n", encoding="utf-8")
 
+    setup_key = None
+    if a.php:
+        for f in ("signup.php", ".htaccess"):
+            shutil.copy(HERE / "server" / f, OUT / f)
+        setup_key = secrets.token_urlsafe(12)
+        (OUT / "setup.php").write_text(
+            (HERE / "server" / "setup.php").read_text(encoding="utf-8")
+            .replace("__SETUP_KEY__", setup_key).replace("__PLACEHOLDER__", site),
+            encoding="utf-8",
+        )
+
+    if a.zip:
+        z = pathlib.Path(a.zip).resolve()
+        z.unlink(missing_ok=True)
+        with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
+            for f in sorted(OUT.rglob("*")):
+                if f.is_file():
+                    zf.write(f, f.relative_to(OUT).as_posix())
+        print(f"Packed {z}")
+
     if a.artifact:
         art = pathlib.Path(a.artifact)
         if art.exists():
             shutil.rmtree(art)
-        shutil.copytree(OUT, art)
+        shutil.copytree(OUT, art, ignore=shutil.ignore_patterns("*.php", ".htaccess"))
         meta, body = read(SRC / "index.html")
-        if meta.get("faq"):
-            meta.setdefault("jsonld", []).append(faq_jsonld(body))
+        meta = enrich(meta, body, site, "index.html")
         meta["title"] = "OpenSurvey Collector"  # the artifact gallery shows the page's name, not its search title
         (art / "index.html").write_text(page(meta, body, site, "index.html", wrapped=False), encoding="utf-8")
     print(f"Built {len(built)} pages into {OUT} for {site} ({dt.date.today()})")
+    if setup_key:
+        print(f"Setup link after upload: https://YOUR-DOMAIN/setup.php?key={setup_key}")
 
 
 if __name__ == "__main__":

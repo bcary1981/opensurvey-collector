@@ -1,0 +1,55 @@
+<!--
+{
+  "title": "Get Started: Install & Connect a GNSS Receiver | OpenSurvey",
+  "description": "Install OpenSurvey Collector on Android, connect your GNSS receiver by Bluetooth, BLE, USB or Wi-Fi, set up NMEA output and NTRIP corrections, and store your first RTK points.",
+  "howto": "Set up OpenSurvey Collector with a GNSS receiver"
+}
+-->
+<div class="doc-hero">
+  <div class="wrap">
+    <p class="eyebrow">Get started</p>
+    <h1>Install the app and connect your receiver</h1>
+    <p>About 15 minutes from download to your first RTK point. You need an Android 8.0 or later phone, tablet or data collector, and a GNSS receiver that outputs NMEA.</p>
+  </div>
+</div>
+<div class="wrap doc">
+  <nav aria-label="On this page">
+    <h2>Steps</h2>
+    <ol>
+      <li><a href="#s1">Download</a></li>
+      <li><a href="#s2">Install</a></li>
+      <li><a href="#s3">Permissions</a></li>
+      <li><a href="#s4">Link the receiver</a></li>
+      <li><a href="#s5">Connect</a></li>
+      <li><a href="#s6">NMEA output</a></li>
+      <li><a href="#s7">Antenna height</a></li>
+      <li><a href="#s8">NTRIP corrections</a></li>
+      <li><a href="#s9">Create a job</a></li>
+      <li><a href="#s10">Measure and export</a></li>
+      <li><a href="#trouble">Troubleshooting</a></li>
+    </ol>
+  </nav>
+  <article class="prose">
+    <ol class="howto">
+      <li id="s1"><h3>Download the app</h3><p>Sign up on the <a href="./#get">home page</a> and download the Android app (APK) from the latest release. The source code is on GitHub.</p></li>
+      <li id="s2"><h3>Install it</h3><p>Open the downloaded .apk on your device. When Android asks, allow installs from your browser or file manager, then tap Install.</p></li>
+      <li id="s3"><h3>Allow permissions</h3><p>When the app asks, allow Nearby devices (Bluetooth) to talk to receivers, and Notifications so the receiver link stays visible with the screen off. Location is asked only if you use the phone's own GPS or a maker's mock-location app.</p></li>
+      <li id="s4"><h3>Link the receiver</h3><p>For Bluetooth, pair the receiver in Android's Bluetooth settings first (the PIN is often 0000 or 1234). Bluetooth LE, USB (OTG cable) and Wi-Fi receivers are found from the app.</p></li>
+      <li id="s5"><h3>Connect on the Receiver tab</h3><p>Pick the receiver's make, choose how it's linked (Bluetooth, Bluetooth LE, USB, Wi-Fi or phone/vendor-app location) and tap the receiver. The app recognizes most makes from the data they send.</p></li>
+      <li id="s6"><h3>Switch NMEA output on</h3><p>For u-blox, Septentrio, Unicore, NovAtel, Hemisphere, Topcon/Sokkia and JAVAD receivers, tap Set up NMEA output. For Trimble, Leica, Emlid, CHC and others, the app shows where to turn on GGA, GST, GSA, GSV and RMC in the maker's software.</p></li>
+      <li id="s7"><h3>Set the receiver's antenna height to 0</h3><p>The app applies the pole height itself and records it with every shot, so the receiver should report its antenna reference point.</p></li>
+      <li id="s8"><h3>Start NTRIP corrections</h3><p>Enter your caster's address, port, mountpoint and login on the Receiver tab and start corrections. VRS and other network solutions get your position automatically. For your own base, use the Base &amp; OPUS tab instead.</p></li>
+      <li id="s9"><h3>Create a job</h3><p>On the Measure tab, create a job, choose the coordinate system (State Plane, UTM or custom), a geoid if you want elevations, and a feature library such as OpenSurvey Standard.</p></li>
+      <li id="s10"><h3>Measure and export</h3><p>Pick a code, tap Measure, and the app stores the point once the fix and precision pass your style's checks. Export to CSV, PNEZD, DXF, LandXML, KML or GeoJSON when you're done.</p></li>
+    </ol>
+
+    <h2 id="trouble">Troubleshooting</h2>
+    <ul>
+      <li><b>No positions:</b> the receiver isn't sending GGA. Run Set up NMEA output, or switch GGA on in the maker's software.</li>
+      <li><b>Precision unknown, shots refused:</b> switch GST on, so the app can check horizontal and vertical precision.</li>
+      <li><b>Stays float:</b> check the corrections age on the Receiver tab, the mountpoint, and that the receiver accepts RTCM 3 on the port the app uses.</li>
+      <li><b>Bluetooth drops:</b> the app reconnects on its own. Keep the phone within range and turn battery optimization off for the app.</li>
+    </ul>
+    <p>Running your own base or static sessions? See <a href="opus.html">static data and OPUS</a>. Questions or problems: email <a href="mailto:bcary1981@gmail.com">bcary1981@gmail.com</a>.</p>
+  </article>
+</div>

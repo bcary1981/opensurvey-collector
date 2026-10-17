@@ -1,0 +1,72 @@
+<!--
+{
+  "title": "Send GNSS Base Data to NGS OPUS from Android | OpenSurvey",
+  "description": "Upload static GNSS data to NGS OPUS from the field: RINEX checked against OPUS rules, OPUS-Static or OPUS-RS chosen automatically, and the emailed solution stored as a control point.",
+  "howto": "Send a static GNSS file to NGS OPUS from OpenSurvey Collector"
+}
+-->
+<div class="doc-hero">
+  <div class="wrap">
+    <p class="eyebrow">Static data &amp; OPUS</p>
+    <h1>Send base data to NGS OPUS from the field</h1>
+    <p>Log a static session at your base, then upload it to the National Geodetic Survey's OPUS service from the same app you survey with. No separate website, no trip to the office.</p>
+  </div>
+</div>
+<div class="wrap doc">
+  <nav aria-label="On this page">
+    <h2>On this page</h2>
+    <ol>
+      <li><a href="#collect">Collect the data</a></li>
+      <li><a href="#steps">Upload in five steps</a></li>
+      <li><a href="#rules">What OPUS accepts</a></li>
+      <li><a href="#trimble">Trimble T02/T04 files</a></li>
+      <li><a href="#solution">Using the solution</a></li>
+      <li><a href="#how">How the upload works</a></li>
+    </ol>
+  </nav>
+  <article class="prose">
+    <h2 id="collect">Collect the data</h2>
+    <p>Choose the <b>Static base for OPUS</b> survey style (15 s logging, 10° elevation mask, at least 2 hours) on the Base &amp; OPUS tab. Then start logging:</p>
+    <ul>
+      <li><b>u-blox receivers</b> (ArduSimple, SparkFun and others): tap Raw output. The app saves the raw data and converts it to a RINEX 3 file in the job.</li>
+      <li><b>Other receivers:</b> start logging on the receiver (its web page, front panel or app), then copy the RINEX file to the phone and add it to the job's raw folder.</li>
+    </ul>
+    <p>The static occupation timer shows how long you've been on the point and how long the style asks for.</p>
+
+    <h2 id="steps">Upload in five steps</h2>
+    <ol class="howto">
+      <li><h3>File</h3><p>Choose the RINEX observation file in the job's raw folder. The app reads its header and counts the epochs.</p></li>
+      <li><h3>Antenna</h3><p>Enter the NGS antenna code (from the file header, or searched in NGS's calibration list) and the height, measured to the antenna reference point, to a point with a known offset, or as a slant to the antenna edge. The app works out the ARP height OPUS needs.</p></li>
+      <li><h3>Options</h3><p>The app picks OPUS-Static for 2 to 48 hours of data or OPUS-RS for 15 minutes to 2 hours. Add an OPUS Projects ID if you use one.</p></li>
+      <li><h3>Email</h3><p>Enter the address OPUS should send the solution to. The app remembers it.</p></li>
+      <li><h3>Submit</h3><p>The app checks the file against OPUS's published rules, uploads it, and shows OPUS's reply word for word. Each upload is recorded in the job.</p></li>
+    </ol>
+
+    <h2 id="rules">What OPUS accepts</h2>
+    <ul>
+      <li>RINEX 2 or 3 observation files: plain, gzip, zip, UNIX compress or Hatanaka.</li>
+      <li>15 minutes to 48 hours of static data, crossing UTC midnight at most once.</li>
+      <li>Dual-frequency GPS carrier phase. Sessions under 2 hours also need the L2 P-code and L1 code.</li>
+      <li>A recording interval of 1, 2, 3, 5, 10, 15 or 30 seconds.</li>
+      <li>An antenna in NGS's calibration list and the ARP height in meters.</li>
+    </ul>
+    <p>The app checks each of these before uploading, so problems show up in the field instead of in an email later.</p>
+
+    <h2 id="trimble">Trimble T01, T02 and T04 files</h2>
+    <p>These are Trimble's own file formats. The format isn't published and OPUS accepts only RINEX, so OpenSurvey can't read or send them. Convert them to RINEX first with Trimble's free Convert to RINEX utility or Trimble's online processor, or log RINEX directly on receivers that offer it, then add the RINEX file to the job.</p>
+
+    <h2 id="solution">Using the solution</h2>
+    <p>Paste the OPUS solution email into the app, or load it as a text file. The app reads the NAD 83 and ITRF positions and the orthometric height, and checks the usual quality guidelines:</p>
+    <ul>
+      <li>at least 90% of observations used;</li>
+      <li>at least 50% of ambiguities fixed;</li>
+      <li>overall RMS of 3 cm or less;</li>
+      <li>position uncertainties of 5 cm or less.</li>
+    </ul>
+    <p>Store the result as a control point in the job, for example the known point your base sets up on.</p>
+
+    <h2 id="how">How the upload works</h2>
+    <p>NGS publishes OPUS web services for looking up shared solutions, but no API for submitting files. OpenSurvey uploads through the same public upload form as the OPUS web page and spaces uploads out as NGS asks. If NGS changes the form, the app shows OPUS's reply, and the same file can always be uploaded at <a href="https://geodesy.noaa.gov/OPUS/" rel="noopener">geodesy.noaa.gov/OPUS</a>.</p>
+    <p class="fine">OPUS is a service of NOAA's National Geodetic Survey. OpenSurvey Collector is an independent project, not affiliated with or endorsed by NOAA or NGS.</p>
+  </article>
+</div>

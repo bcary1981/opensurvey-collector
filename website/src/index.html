@@ -30,7 +30,10 @@
         "COGO, traverse adjustment and site calibration",
         "All SPCS 83 State Plane zones, UTM, GEOID18 and ITRF to NAD83",
         "Exports to CSV, PNEZD, DXF, LandXML, KML and GeoJSON",
-        "Pipeline as-built tally and weld map"
+        "Pipeline as-built tally and weld map",
+        "Survey styles for RTK, RTK and infill, FastStatic, PPK and static",
+        "Base station setup for u-blox, Septentrio and Unicore receivers",
+        "NGS OPUS upload and solution import"
       ]
     },
     {
@@ -165,7 +168,7 @@
     <div><b class="mono">$0</b><span>License, subscription or seat fee</span></div>
     <div><b class="mono">122</b><span>SPCS 83 State Plane zones, plus UTM</span></div>
     <div><b class="mono">0.001 mm</b><span>Projection math agreement with PROJ</span></div>
-    <div><b class="mono">248</b><span>Automated tests on every build</span></div>
+    <div><b class="mono">265</b><span>Automated tests on every build</span></div>
   </div>
 </section>
 
@@ -231,6 +234,24 @@
         <p>One app for the other gear in the truck.</p>
         <ul><li>Leica GeoCOM total stations</li><li>Laser rangefinder offsets and utility locator readings</li><li>Relay your base receiver to any NTRIP caster</li></ul>
       </article>
+      <article class="feature">
+        <span class="tag">Base stations</span>
+        <h3>Run your own base by radio or internet</h3>
+        <p>Set the base up from the app, or follow a setup sheet in the maker's software.</p>
+        <ul><li>One-tap base setup for u-blox, Septentrio and Unicore</li><li>Known point, average here or survey-in</li><li>Radio settings sheet: protocol, frequency, link rate</li></ul>
+      </article>
+      <article class="feature">
+        <span class="tag">Survey styles</span>
+        <h3>RTK, infill, FastStatic, PPK and static</h3>
+        <p>Styles hold the whole method: corrections, base, radio, logging and occupation times.</p>
+        <ul><li>VRS, MAC, FKP or single-base networks</li><li>Occupation timer by satellite count</li><li>Copy any built-in style and make it yours</li></ul>
+      </article>
+      <article class="feature">
+        <span class="tag">OPUS</span>
+        <h3>Send base data to NGS OPUS from the field</h3>
+        <p>No separate website: check the file, upload it and bring the solution back as control.</p>
+        <ul><li>OPUS-Static and OPUS-RS chosen by session length</li><li>u-blox raw logs converted to RINEX in the app</li><li>Solution quality checks before you use it</li></ul>
+      </article>
     </div>
   </div>
 </section>
@@ -241,7 +262,7 @@
       <div class="head" style="margin-bottom:0">
         <p class="eyebrow">Receiver support</p>
         <h2 id="receivers-title">Works with the GNSS receiver you already own</h2>
-        <p>From a low-cost u-blox board to a top-end survey rover. If your receiver outputs NMEA, OpenSurvey Collector can use it, and the app recognizes most makes from the data they send.</p>
+        <p>From a low-cost u-blox board to a top-end survey rover. If your receiver outputs NMEA, OpenSurvey Collector can use it, and the app recognizes most makes from the data they send. u-blox, Septentrio and Unicore receivers can also be set up as a base from the app.</p>
       </div>
       <div class="brands" aria-label="Receiver makes">
         <span>Trimble</span><span>Leica</span><span class="cmd">Topcon</span><span class="cmd">Sokkia</span><span>Emlid Reach</span><span class="cmd">u-blox</span><span class="cmd">ArduSimple</span><span class="cmd">SparkFun RTK</span><span class="cmd">Unicore</span><span class="cmd">Septentrio</span><span class="cmd">NovAtel</span><span class="cmd">Hemisphere</span><span class="cmd">JAVAD</span><span>CHCNAV</span><span>South</span><span>Stonex</span><span>Bad Elf</span><span>EOS Arrow</span>
@@ -278,6 +299,7 @@
           <tr><th scope="row">Hardware</th><td class="us">Any Android 8.0+ phone, tablet or rugged collector</td><td>Supported controllers and tablets</td></tr>
           <tr><th scope="row">Account</th><td class="us">None, works fully offline</td><td>Often needed to activate licenses</td></tr>
           <tr><th scope="row">Tilt / IMU, vendor services</th><td class="us">Planned where receivers document them</td><td>Yes, on the vendor's receivers</td></tr>
+          <tr><th scope="row">OPUS from the field</th><td class="us">Built in: check the file, upload, import the solution</td><td>A separate website or office software</td></tr>
           <tr><th scope="row">Support</th><td class="us">Community and GitHub issues</td><td>Dealer support and training</td></tr>
         </tbody>
       </table>
@@ -305,6 +327,24 @@
         </tbody>
       </table>
     </div>
+  </div>
+</section>
+
+<section class="block" id="opus" aria-labelledby="opus-title">
+  <div class="wrap split">
+    <div class="head" style="margin-bottom:0">
+      <p class="eyebrow">Static & OPUS</p>
+      <h2 id="opus-title">Collect base data, send it to OPUS, use the solution</h2>
+      <p>Log a static session at the base, bring the RINEX file into the job and upload it to NGS OPUS without leaving the app. When the solution email arrives, paste it in: the app checks its quality and stores the position as a control point.</p>
+      <p><a href="opus.html">How OPUS upload works in the app</a></p>
+    </div>
+    <ol class="howto compact">
+      <li><h3>File</h3><p>Pick the RINEX observation file from the job's raw folder.</p></li>
+      <li><h3>Antenna</h3><p>NGS antenna code and height, measured to the ARP, an offset point or the antenna edge.</p></li>
+      <li><h3>Options</h3><p>OPUS-Static (2–48 h) or OPUS-RS (15 min–2 h), chosen from the file's length.</p></li>
+      <li><h3>Email</h3><p>Where OPUS sends the solution.</p></li>
+      <li><h3>Submit</h3><p>The file is checked against OPUS's rules, uploaded, and OPUS's reply is shown.</p></li>
+    </ol>
   </div>
 </section>
 
@@ -352,6 +392,10 @@
       <details>
         <summary>Does it include an NTRIP client?</summary>
         <div class="a"><p>Yes. It connects to NTRIP v1 and v2 casters, reads the source table, sends your position to VRS networks and forwards RTCM 3 corrections to the receiver. It can also relay your own base receiver to a caster.</p></div>
+      </details>
+      <details>
+        <summary>Can I send base data to OPUS from the app?</summary>
+        <div class="a"><p>Yes. Add the base's RINEX observation file to the job and send it to NGS OPUS in five steps: file, antenna, options, email and submit. The app checks the file against OPUS's rules first, picks OPUS-Static or OPUS-RS from its length, and can store the emailed solution as a control point. Trimble T01, T02 and T04 files are a closed format that OPUS doesn't accept, so convert them to RINEX first, for example with Trimble's Convert to RINEX.</p></div>
       </details>
       <details>
         <summary>What accuracy can I expect?</summary>

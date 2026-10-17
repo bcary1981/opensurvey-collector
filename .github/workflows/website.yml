@@ -47,6 +47,14 @@ jobs:
           print("\n".join(bad) or "All local links resolve")
           sys.exit(1 if bad else 0)
           PY
+      - name: Check the PHP hosting package
+        run: |
+          python3 website/build.py --php --zip /tmp/site.zip
+          for f in website/server/*.php; do php -l "$f"; done
+          unzip -l /tmp/site.zip | grep -E "signup.php|setup.php|\.htaccess"
+          python3 website/build.py ${SITE_URL:+--site "$SITE_URL"}
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: website/public

@@ -3,10 +3,10 @@
 
 // ---- Site settings: change these when the site goes live ----------------------------------
 const SITE = {
-  // Where sign-ups are sent: the Google Apps Script web app URL from website/forms/README.md
-  // (sign-ups land in a Google Sheet), or any service that accepts a form POST (Formspree,
-  // Basin, your own endpoint). Leave empty on Netlify: the form posts to "/" for Netlify Forms.
-  formEndpoint: "",
+  // Where sign-ups are sent. "signup.php" is the handler in website/server/ for PHP hosting
+  // (GoDaddy and other cPanel hosts). Alternatives: the Google Apps Script web app URL from
+  // website/forms/README.md, any service that accepts a form POST, or "" on Netlify.
+  formEndpoint: "signup.php",
   // Where the Android build is downloaded from after sign-up.
   downloadUrl: "https://github.com/bcary1981/opensurvey-collector/releases/latest",
   sourceUrl: "https://github.com/bcary1981/opensurvey-collector",

@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: 2026 Brandon Cary
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Apache settings for the OpenSurvey website on GoDaddy (cPanel) or any Apache host.
+
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # BEGIN HTTPS (switched on by setup.php once the site answers over https://)
+  # RewriteCond %{HTTPS} !=on
+  # RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # END HTTPS
+
+  # One address for search engines: www.example.com -> example.com
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ %{REQUEST_SCHEME}://%1%{REQUEST_URI} [L,R=301]
+
+  # /index.html -> /
+  RewriteCond %{THE_REQUEST} \s/+index\.html[\s?] [NC]
+  RewriteRule ^index\.html$ / [L,R=301]
+</IfModule>
+
+# Never serve stored sign-ups, logs or dot-files
+<FilesMatch "(\.(csv|log|json|bak|md)|^\..*)$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^(robots\.txt|sitemap\.xml|site\.webmanifest)$">
+  Require all granted
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  <FilesMatch "\.(html)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(css|js|png|svg|jpg|webp|woff2)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript image/svg+xml application/xml text/plain application/json
+</IfModule>
+
+AddType image/svg+xml .svg
+AddType application/vnd.android.package-archive .apk
