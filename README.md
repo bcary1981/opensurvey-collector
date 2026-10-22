@@ -8,6 +8,10 @@ Current state: Phase 3 (design data and instruments) done. A crew can connect a 
 > Working name and package `org.opensurvey`. Rename once the product name is chosen
 > (avoid vendor names and sound-alikes).
 
+## Download
+
+Get **OpenSurvey-Collector.apk** from the [latest release](https://github.com/bcary1981/opensurvey-collector/releases/latest) and open it on an Android 8.0+ device. Pushing a tag such as `v0.2.0` (with notes in `docs/releases/v0.2.0.md`) builds, signs and publishes a new release ([release.yml](.github/workflows/release.yml)).
+
 ## Modules
 
 | Module | What it does | Android? |

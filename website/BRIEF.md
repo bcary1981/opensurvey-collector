@@ -19,8 +19,8 @@ Work through the phases in order. Finish each phase's checks before starting the
 | `[APPS_SCRIPT_URL]` | Web app URL of the sign-up Google Apps Script (`https://script.google.com/macros/s/…/exec`) | Created in Phase 5; **[OWNER]** deploys it |
 | Contact email | `bcary1981@gmail.com` (use on legal pages and the footer) | Confirmed |
 | Copyright | `© 2026 Brandon Cary` | Confirmed |
-| Repository | `https://github.com/bcary1981/opensurvey-collector` (currently **private**; must be made public before launch) | Confirmed |
-| Latest release | `https://github.com/bcary1981/opensurvey-collector/releases/latest` | Works once the repo is public and a release exists |
+| Repository | `https://github.com/bcary1981/opensurvey-collector` (public) | Confirmed |
+| Latest release | `https://github.com/bcary1981/opensurvey-collector/releases/latest` (APK: `.../releases/latest/download/OpenSurvey-Collector.apk`) | Live |
 
 A reference implementation of this site already exists in the repository under `website/`:
 - `website/src/*.html`: the pages

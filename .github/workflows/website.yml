@@ -1,9 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Brandon Cary
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Builds website/ and publishes it with GitHub Pages on every change to main.
-# One-time setup (repository settings): Pages → Source: "GitHub Actions", then the custom
-# domain. Set the repository variable SITE_URL to that domain (e.g. https://example.com/).
+# Builds and checks website/ on every change to main. The live site is hosted on GoDaddy
+# (see website/README.md), so publishing to GitHub Pages is off: a second copy of the site
+# would compete with it in search. To host on Pages instead, set the repository variable
+# DEPLOY_PAGES to "true", choose Pages → Source: "GitHub Actions", and set SITE_URL.
 name: Website
 
 on:
@@ -61,8 +62,7 @@ jobs:
 
   deploy:
     name: Publish to GitHub Pages
-    # Pages on a free plan needs a public repository; skip quietly until then.
-    if: ${{ !github.event.repository.private }}
+    if: ${{ vars.DEPLOY_PAGES == 'true' && !github.event.repository.private }}
     needs: build
     runs-on: ubuntu-latest
     environment:

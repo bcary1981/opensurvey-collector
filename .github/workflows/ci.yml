@@ -49,11 +49,11 @@ jobs:
         run: ./gradlew --stacktrace :app:licensee :app:verifyThirdPartyNotices
 
       # Compiler errors are repeated as annotations, so they show on the run summary.
-      - name: Build debug APK
+      - name: Build debug and release APKs
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew :app:assembleDebug 2>&1 | tee build.log || {
+          ./gradlew :app:assembleDebug :app:assembleRelease 2>&1 | tee build.log || {
             # GitHub keeps 10 annotations per step: pack the errors into one, newlines as %0A.
             { grep -E '^e: ' build.log | head -40; grep -A6 'What went wrong' build.log | head -14; } \
               | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}' | sed 's/^/::error title=Build errors::/'

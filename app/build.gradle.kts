@@ -20,8 +20,31 @@ android {
         applicationId = "org.opensurvey.collector"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0-float"
+        // Release builds take these from the git tag (see .github/workflows/release.yml).
+        versionCode = (findProperty("appVersionCode") as String?)?.toInt() ?: 1
+        versionName = (findProperty("appVersionName") as String?) ?: "0.1.0-dev"
+    }
+
+    // The release key lives only in GitHub Actions secrets (and the owner's offline backup).
+    // Without it, release builds are left unsigned; debug builds use the local debug key.
+    val releaseKeystore = System.getenv("RELEASE_KEYSTORE_FILE")
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
+        }
     }
 
     buildFeatures {

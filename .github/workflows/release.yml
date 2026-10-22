@@ -1,0 +1,106 @@
+# SPDX-FileCopyrightText: 2026 Brandon Cary
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Pushing a tag such as v0.1.0 builds a signed APK and publishes it as a GitHub Release.
+# The APK is always named OpenSurvey-Collector.apk, so this link stays valid for every release:
+#   https://github.com/bcary1981/opensurvey-collector/releases/latest/download/OpenSurvey-Collector.apk
+# Release notes come from docs/releases/<tag>.md.
+#
+# Needs two repository secrets (Settings -> Secrets and variables -> Actions):
+#   RELEASE_KEYSTORE_B64       the release keystore, base64-encoded
+#   RELEASE_KEYSTORE_PASSWORD  its password (the key has the same password, alias "opensurvey")
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # SHA-256 of the release certificate. Every release must be signed with this key, or
+  # Android refuses to install it over the previous version.
+  RELEASE_CERT_SHA256: b4156b41757eff6833490261354403c7c931261dc24579c309d31bfd1f01080d
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version from the tag
+        id: v
+        run: |
+          ver="${GITHUB_REF_NAME#v}"
+          IFS=. read -r major minor patch <<<"$ver"
+          echo "name=$ver" >> "$GITHUB_OUTPUT"
+          echo "code=$((major * 10000 + minor * 100 + patch))" >> "$GITHUB_OUTPUT"
+          test -f "docs/releases/$GITHUB_REF_NAME.md" || {
+            echo "::error title=No release notes::Add docs/releases/$GITHUB_REF_NAME.md"; exit 1; }
+
+      - name: Release key
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error title=Release key missing::Add the RELEASE_KEYSTORE_B64 and RELEASE_KEYSTORE_PASSWORD repository secrets."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Tests
+        run: ./gradlew --stacktrace :core-nmea:test :core-geodesy:test :core-cogo:test :core-codes:test :core-survey:test :core-io:test :core-design:test :core-instruments:test :core-pipeline:test :platform-ntrip:test :platform-opus:test :platform-gnss:testDebugUnitTest
+
+      - name: Build signed APK
+        env:
+          RELEASE_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: opensurvey
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew --stacktrace :app:licensee :app:verifyThirdPartyNotices :app:assembleRelease \
+            -PappVersionName=${{ steps.v.outputs.name }} -PappVersionCode=${{ steps.v.outputs.code }} 2>&1 | tee build.log || {
+            { grep -E '^e: ' build.log | head -40; grep -A8 'What went wrong' build.log | head -16; } \
+              | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}' | sed 's/^/::error title=Build errors::/'
+            echo
+            exit 1
+          }
+          rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Check the signature
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          signer="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
+          "$signer" verify --verbose --print-certs "$apk" | tee signature.txt
+          grep -qi "certificate SHA-256 digest: $RELEASE_CERT_SHA256" signature.txt || {
+            echo "::error title=Wrong key::The APK is not signed with the project's release key."; exit 1; }
+          mkdir dist
+          cp "$apk" dist/OpenSurvey-Collector.apk
+          (cd dist && sha256sum OpenSurvey-Collector.apk > OpenSurvey-Collector.apk.sha256)
+          echo "::notice title=APK::$(cat dist/OpenSurvey-Collector.apk.sha256) ($(stat -c%s dist/OpenSurvey-Collector.apk) bytes)"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/OpenSurvey-Collector.apk dist/OpenSurvey-Collector.apk.sha256 \
+            --verify-tag --latest \
+            --title "OpenSurvey Collector ${{ steps.v.outputs.name }}" \
+            --notes-file "docs/releases/$GITHUB_REF_NAME.md"

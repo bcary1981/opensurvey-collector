@@ -7,8 +7,8 @@ const SITE = {
   // (GoDaddy and other cPanel hosts). Alternatives: the Google Apps Script web app URL from
   // website/forms/README.md, any service that accepts a form POST, or "" on Netlify.
   formEndpoint: "signup.php",
-  // Where the Android build is downloaded from after sign-up.
-  downloadUrl: "https://github.com/bcary1981/opensurvey-collector/releases/latest",
+  // Where the Android build is downloaded from after sign-up: the APK of the latest release.
+  downloadUrl: "https://github.com/bcary1981/opensurvey-collector/releases/latest/download/OpenSurvey-Collector.apk",
   sourceUrl: "https://github.com/bcary1981/opensurvey-collector",
 };
 // ---------------------------------------------------------------------------------------------
