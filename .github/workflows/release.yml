@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # Pushing a tag such as v0.1.0 builds a signed APK and publishes it as a GitHub Release.
+# Making the repository public does the same for the newest notes file in docs/releases/
+# that has no release yet (that is how v0.1.0 is published).
 # The APK is always named OpenSurvey-Collector.apk, so this link stays valid for every release:
 #   https://github.com/bcary1981/opensurvey-collector/releases/latest/download/OpenSurvey-Collector.apk
 # Release notes come from docs/releases/<tag>.md.
@@ -14,6 +16,7 @@ name: Release
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  public:
 
 permissions:
   contents: write
@@ -35,17 +38,30 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Version from the tag
+      - name: Version
         id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          ver="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_EVENT_NAME" = public ]; then
+            tag=$(ls docs/releases/ | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+\.md$' | sed 's/\.md$//' | sort -V | tail -1)
+            if [ -z "$tag" ] || gh release view "$tag" >/dev/null 2>&1; then
+              echo "::notice title=Nothing to release::Every notes file in docs/releases already has a release."
+              echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          else
+            tag="$GITHUB_REF_NAME"
+          fi
+          ver="${tag#v}"
           IFS=. read -r major minor patch <<<"$ver"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "name=$ver" >> "$GITHUB_OUTPUT"
           echo "code=$((major * 10000 + minor * 100 + patch))" >> "$GITHUB_OUTPUT"
-          test -f "docs/releases/$GITHUB_REF_NAME.md" || {
-            echo "::error title=No release notes::Add docs/releases/$GITHUB_REF_NAME.md"; exit 1; }
+          test -f "docs/releases/$tag.md" || {
+            echo "::error title=No release notes::Add docs/releases/$tag.md"; exit 1; }
 
       - name: Release key
+        if: steps.v.outputs.skip != 'true'
         env:
           KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
@@ -57,16 +73,20 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
 
       - uses: actions/setup-java@v6
+        if: steps.v.outputs.skip != 'true'
         with:
           distribution: temurin
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@v6
+        if: steps.v.outputs.skip != 'true'
 
       - name: Tests
+        if: steps.v.outputs.skip != 'true'
         run: ./gradlew --stacktrace :core-nmea:test :core-geodesy:test :core-cogo:test :core-codes:test :core-survey:test :core-io:test :core-design:test :core-instruments:test :core-pipeline:test :platform-ntrip:test :platform-opus:test :platform-gnss:testDebugUnitTest
 
       - name: Build signed APK
+        if: steps.v.outputs.skip != 'true'
         env:
           RELEASE_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
@@ -85,6 +105,7 @@ jobs:
           rm -f "$RUNNER_TEMP/release.jks"
 
       - name: Check the signature
+        if: steps.v.outputs.skip != 'true'
         run: |
           apk=app/build/outputs/apk/release/app-release.apk
           signer="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
@@ -97,10 +118,13 @@ jobs:
           echo "::notice title=APK::$(cat dist/OpenSurvey-Collector.apk.sha256) ($(stat -c%s dist/OpenSurvey-Collector.apk) bytes)"
 
       - name: Publish the release
+        if: steps.v.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/OpenSurvey-Collector.apk dist/OpenSurvey-Collector.apk.sha256 \
-            --verify-tag --latest \
+          tag="${{ steps.v.outputs.tag }}"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then where=--verify-tag; else where="--target=$GITHUB_SHA"; fi
+          gh release create "$tag" dist/OpenSurvey-Collector.apk dist/OpenSurvey-Collector.apk.sha256 \
+            "$where" --latest \
             --title "OpenSurvey Collector ${{ steps.v.outputs.name }}" \
-            --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+            --notes-file "docs/releases/$tag.md"
