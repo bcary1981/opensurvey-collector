@@ -97,18 +97,21 @@ jobs:
           }
 
       - name: Upload test and lint reports
-        if: always()
+        if: failure() || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
           name: reports
+          retention-days: 7
           path: |
             **/build/reports/
             **/build/test-results/
           if-no-files-found: ignore
 
       - name: Upload debug APK
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
           name: app-debug-apk
+          retention-days: 7
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
